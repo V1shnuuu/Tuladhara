@@ -17,3 +17,6 @@ landed_types = { workspace = true }
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
 test_support = { workspace = true }
+escrow_agent = { workspace = true }
+rate_guard = { workspace = true }
+receipts = { workspace = true }
