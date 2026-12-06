@@ -1,0 +1,136 @@
+/* Landed design tokens. Values mirror tokens.json exactly. */
+:root {
+  /* color */
+  --color-ink: #14181F;
+  --color-ink-muted: #5B6470;
+  --color-paper: #FAF7F2;
+  --color-surface: #FFFFFF;
+  --color-line: #E6E0D6;
+  --color-accent: #0E7A5F;
+  --color-accent-strong: #0A5F4A;
+  --color-accent-contrast: #FFFFFF;
+  --color-caution: #B7791F;
+  --color-caution-strong: #8A5A0B;
+  --color-danger: #B42318;
+  --color-info: #1D4ED8;
+  --color-accent-tint: #E6F2EE;
+  --color-caution-tint: #FBF1DE;
+  --color-danger-tint: #FCEDEA;
+  --color-info-tint: #EAF0FD;
+  --color-neutral-tint: #F1ECE3;
+  --color-danger-hatch: #F3C9C2;
+  --color-focus: #1D4ED8;
+  --color-shadow: #14181F;
+
+  /* font family */
+  --font-family-display: "Fraunces", Georgia, serif;
+  --font-family-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-family-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* font weight */
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+
+  /* type scale: mobile values; desktop overrides below */
+  --font-size-display: var(--font-size-display-mobile);
+  --font-size-h1: var(--font-size-h1-mobile);
+  --font-size-h2: var(--font-size-h2-mobile);
+  --font-size-h3: var(--font-size-h3-mobile);
+  --font-size-body: 16px;
+  --font-size-small: 14px;
+  --font-size-micro: 12px;
+  --font-size-mono: 14px;
+  --font-size-display-mobile: 40px;
+  --font-size-display-desktop: 56px;
+  --font-size-h1-mobile: 28px;
+  --font-size-h1-desktop: 36px;
+  --font-size-h2-mobile: 22px;
+  --font-size-h2-desktop: 28px;
+  --font-size-h3-mobile: 18px;
+  --font-size-h3-desktop: 22px;
+  --line-height-display: 1.05;
+  --line-height-h1: 1.15;
+  --line-height-h2: 1.2;
+  --line-height-h3: 1.3;
+  --line-height-body: 1.5;
+  --line-height-small: 1.45;
+  --line-height-micro: 1.35;
+  --line-height-mono: 1.45;
+  --letter-spacing-display: -0.01em;
+  --letter-spacing-micro: 0.01em;
+
+  /* space */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-14: 56px;
+  --space-18: 72px;
+
+  /* radius */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-full: 9999px;
+
+  /* size */
+  --size-touch: 44px;
+  --size-control: 48px;
+  --size-control-lg: 56px;
+  --size-content-max: 1120px;
+  --size-focus-ring: 3px;
+
+  /* shadow */
+  --shadow-1: 0px 1px 2px 0px #14181F0F;
+  --shadow-2: 0px 4px 12px 0px #14181F14;
+  --shadow-3: 0px 16px 40px 0px #14181F24;
+
+  /* motion */
+  --motion-duration-fast: 150ms;
+  --motion-duration-base: 200ms;
+  --motion-duration-slow: 250ms;
+  --motion-easing-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* breakpoint (reference only; media queries cannot read custom properties) */
+  --breakpoint-stack: 360px;
+  --breakpoint-tablet: 768px;
+  --breakpoint-desktop: 1280px;
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --font-size-display: var(--font-size-display-desktop);
+    --font-size-h1: var(--font-size-h1-desktop);
+    --font-size-h2: var(--font-size-h2-desktop);
+    --font-size-h3: var(--font-size-h3-desktop);
+  }
+}
+
+/* Dark theme: tokens only. Apply with data-theme="dark" on <html>. */
+[data-theme="dark"] {
+  --color-ink: #F2EEE6;
+  --color-ink-muted: #A7AFBA;
+  --color-paper: #12161C;
+  --color-surface: #1A1F27;
+  --color-line: #2C333D;
+  --color-accent: #3DBE96;
+  --color-accent-strong: #62D0AD;
+  --color-accent-contrast: #0B1A15;
+  --color-caution: #E0A54B;
+  --color-caution-strong: #E7B76A;
+  --color-danger: #F07065;
+  --color-info: #8EAEF7;
+  --color-accent-tint: #16302A;
+  --color-caution-tint: #33291A;
+  --color-danger-tint: #3A1E1C;
+  --color-info-tint: #1C2640;
+  --color-neutral-tint: #232932;
+  --color-danger-hatch: #5A2925;
+  --color-focus: #8EAEF7;
+  --color-shadow: #000000;
+}

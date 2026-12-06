@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Landed · S05 Refused</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../components.css">
+</head>
+<body>
+<main class="spec-page">
+<header class="spec-page__head">
+  <p class="eyebrow">S05 · Route /send (refused state of step 2)</p>
+  <h1 class="text-h1">Refused</h1>
+  <p class="spec-page__meta">The most important screen. Calm, clear, actionable. Three variants: refused for spread, refused for minimum, refused because market data is momentarily old. The sender's inputs stay visible; nothing has moved.</p>
+</header>
+
+<section class="spec-section">
+  <div class="spec-grid">
+
+    <div class="specimen"><span class="specimen__label">Refused for spread</span>
+      <div class="device">
+        <header class="page-header"><button class="page-header__back" type="button" aria-label="Back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><span class="page-header__title">Send money</span><span class="page-header__meta">2 of 4</span></header>
+        <div class="device__screen" role="alert" aria-labelledby="r1-h">
+          <div class="stack stack--tight">
+            <span class="pill pill--danger" style="align-self:flex-start"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Refused for you</span>
+            <h2 class="text-h1" id="r1-h">This offer is worse than your limit</h2>
+            <p class="muted num">This offer is 1.29% below the market rate. Your limit is 1.00%. Nothing was sent.</p>
+          </div>
+          <div class="spread-meter spread-meter--beyond" style="--quote:64.5%;--limit:50%;--minimum:78.5%">
+            <div class="spread-meter__track-wrap" role="img" aria-label="Market 12,700,000 dong. Your quote 12,535,900 dong, 1.29% below market. Your limit is 1.00%. Refused."><span class="spread-meter__track"></span><span class="spread-meter__zone"></span><span class="spread-meter__gap"></span><span class="spread-meter__limit"></span><span class="spread-meter__market"></span><span class="spread-meter__minimum"></span><span class="spread-meter__quote"></span></div>
+            <div class="spread-meter__scale" aria-hidden="true"><span>0%</span><span>0.5%</span><span class="spread-meter__scale-limit">limit 1.0%</span><span>1.5%</span><span>2.0%</span></div>
+            <dl class="quote-card__rows">
+              <div class="quote-card__row"><dt>Measured spread</dt><dd style="color:var(--color-danger)">1.29% · 129 bps</dd></div>
+              <div class="quote-card__row"><dt>Your limit</dt><dd>1.00% · 100 bps</dd></div>
+              <div class="quote-card__row"><dt>Family would get</dt><dd>12,535,900 ₫</dd></div>
+              <div class="quote-card__row"><dt>Short of your limit by</dt><dd style="color:var(--color-danger)">37,100 ₫</dd></div>
+            </dl>
+          </div>
+          <div class="card card--flat stack stack--tight">
+            <div class="cluster cluster--between"><span class="eyebrow">Your choices</span><button class="button button--quiet button--sm" type="button">Edit</button></div>
+            <p class="text-small num">Send <b>500.00 USDC</b> · at least <b>12,500,000 ₫</b> · no worse than <b>1.00%</b></p>
+          </div>
+        </div>
+        <div class="device__footer">
+          <button class="button button--primary button--block" type="button">Raise my limit to 1.30%</button>
+          <button class="button button--secondary button--block" type="button">Keep 1.00% and check again</button>
+          <p class="text-micro muted" style="text-align:center">Offers change every minute. We will not send unless an offer is within your limit.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="specimen"><span class="specimen__label">Refused for minimum</span>
+      <div class="device">
+        <header class="page-header"><button class="page-header__back" type="button" aria-label="Back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><span class="page-header__title">Send money</span><span class="page-header__meta">2 of 4</span></header>
+        <div class="device__screen" role="alert" aria-labelledby="r2-h">
+          <div class="stack stack--tight">
+            <span class="pill pill--danger" style="align-self:flex-start"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Refused for you</span>
+            <h2 class="text-h1" id="r2-h">This offer is below your minimum</h2>
+            <p class="muted num">This offer would deliver 64,100 ₫ less than your minimum. Nothing was sent.</p>
+          </div>
+          <div class="spread-meter spread-meter--beyond" style="--quote:64.5%;--limit:75%;--minimum:39.4%">
+            <div class="spread-meter__track-wrap" role="img" aria-label="Market 12,700,000 dong. Your quote 12,535,900 dong, 1.29% below market, within your 1.50% limit. Your minimum is 12,600,000 dong. Refused: the quote is 64,100 dong below your minimum."><span class="spread-meter__track"></span><span class="spread-meter__zone"></span><span class="spread-meter__gap"></span><span class="spread-meter__limit"></span><span class="spread-meter__market"></span><span class="spread-meter__minimum" style="border-color:var(--color-danger);border-width:3px"></span><span class="spread-meter__quote"></span></div>
+            <div class="spread-meter__scale" aria-hidden="true"><span>0%</span><span>0.5%</span><span>1.0%</span><span class="spread-meter__scale-limit">limit 1.5%</span><span>2.0%</span></div>
+            <dl class="quote-card__rows">
+              <div class="quote-card__row"><dt>Family would get</dt><dd style="color:var(--color-danger)">12,535,900 ₫</dd></div>
+              <div class="quote-card__row"><dt>Your minimum</dt><dd>12,600,000 ₫</dd></div>
+              <div class="quote-card__row"><dt>Short by</dt><dd style="color:var(--color-danger)">64,100 ₫</dd></div>
+              <div class="quote-card__row"><dt>Spread</dt><dd>1.29% · within your 1.50%</dd></div>
+            </dl>
+          </div>
+          <div class="card card--flat stack stack--tight">
+            <div class="cluster cluster--between"><span class="eyebrow">Your choices</span><button class="button button--quiet button--sm" type="button">Edit</button></div>
+            <p class="text-small num">Send <b>500.00 USDC</b> · at least <b>12,600,000 ₫</b> · no worse than <b>1.50%</b></p>
+          </div>
+        </div>
+        <div class="device__footer">
+          <button class="button button--primary button--block" type="button">Lower my minimum to 12,535,000 ₫</button>
+          <button class="button button--secondary button--block" type="button">Send 502.60 USDC instead</button>
+          <p class="text-micro muted num" style="text-align:center">502.60 USDC delivers about 12,601,000 ₫ at this offer.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="specimen"><span class="specimen__label">Refused: market data old</span>
+      <div class="device">
+        <header class="page-header"><button class="page-header__back" type="button" aria-label="Back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><span class="page-header__title">Send money</span><span class="page-header__meta">2 of 4</span></header>
+        <div class="device__screen" role="status" aria-labelledby="r3-h">
+          <div class="stack stack--tight">
+            <span class="pill pill--info" style="align-self:flex-start"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Paused for a moment</span>
+            <h2 class="text-h1" id="r3-h">Market data is a minute old</h2>
+            <p class="muted">We will refresh it. We only compare offers against a fresh market rate, so we paused instead of guessing.</p>
+          </div>
+          <div class="spread-meter spread-meter--stale" style="--limit:50%">
+            <div class="spread-meter__head"><span class="spread-meter__title">Spread vs. market</span><span class="pill pill--neutral">No verdict yet</span></div>
+            <div class="spread-meter__track-wrap" role="img" aria-label="Market data is 74 seconds old. No verdict until it refreshes."><span class="spread-meter__track"></span><span class="spread-meter__limit"></span><span class="spread-meter__market"></span></div>
+            <dl class="quote-card__rows">
+              <div class="quote-card__row"><dt>Last market reading</dt><dd>74 s ago</dd></div>
+              <div class="quote-card__row"><dt>We accept up to</dt><dd>60 s</dd></div>
+              <div class="quote-card__row"><dt>Next try</dt><dd>in 5 s</dd></div>
+            </dl>
+          </div>
+          <div class="card card--flat stack stack--tight">
+            <div class="cluster cluster--between"><span class="eyebrow">Your choices</span><button class="button button--quiet button--sm" type="button">Edit</button></div>
+            <p class="text-small num">Send <b>500.00 USDC</b> · at least <b>12,500,000 ₫</b> · no worse than <b>1.00%</b></p>
+          </div>
+        </div>
+        <div class="device__footer">
+          <button class="button button--primary button--block" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Refresh now</button>
+          <p class="text-micro muted" style="text-align:center">Your money has not moved.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="specimen"><span class="specimen__label">Confirm raising the limit (modal)</span>
+      <div class="device">
+        <div class="scrim" style="flex:1">
+          <div class="modal" role="dialog" aria-modal="true" aria-labelledby="r4-h">
+            <h3 class="modal__title" id="r4-h">Raise your limit to 1.30%?</h3>
+            <p class="muted num">Your family would receive 12,535,900 ₫, which is 164,100 ₫ below the market amount. This applies to this payment only.</p>
+            <div class="modal__actions"><button class="button button--primary" type="button">Raise to 1.30% and review</button><button class="button button--secondary" type="button">Keep 1.00%</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+</main>
+</body>
+</html>

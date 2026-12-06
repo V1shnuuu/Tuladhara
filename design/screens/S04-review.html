@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Landed · S04 Send, step 3: Review and authorize</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../components.css">
+</head>
+<body>
+<main class="spec-page">
+<header class="spec-page__head">
+  <p class="eyebrow">S04 · Route /send (step 3)</p>
+  <h1 class="text-h1">Send, step 3: Review and authorize</h1>
+  <p class="spec-page__meta">States: review, "Under the hood" open, system passkey sheet, approving.</p>
+</header>
+
+<section class="spec-section">
+  <div class="spec-grid">
+
+    <div class="specimen"><span class="specimen__label">Review</span>
+      <div class="device">
+        <header class="page-header"><button class="page-header__back" type="button" aria-label="Back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><span class="page-header__title">Send money</span><span class="page-header__meta">3 of 4</span></header>
+        <div class="device__screen">
+          <ol class="stepper" aria-label="Step 3 of 4"><li class="stepper__step stepper__step--done"><span class="stepper__bar"></span>Recipient</li><li class="stepper__step stepper__step--done"><span class="stepper__bar"></span>Amount</li><li class="stepper__step stepper__step--current" aria-current="step"><span class="stepper__bar"></span>Review</li><li class="stepper__step"><span class="stepper__bar"></span>Track</li></ol>
+          <div class="quote-card">
+            <div class="quote-card__hero"><span class="quote-card__label">Nguyễn Thị Lan receives</span><span class="quote-card__amount">12,623,800 ₫</span><span class="text-small muted num">Guaranteed at least 12,573,000 ₫</span></div>
+            <hr class="divider">
+            <dl class="quote-card__rows">
+              <div class="quote-card__row"><dt>You send</dt><dd>500.00 USDC</dd></div>
+              <div class="quote-card__row"><dt>Market would give</dt><dd>12,700,000 ₫</dd></div>
+              <div class="quote-card__row"><dt>Difference from market</dt><dd>0.60% · 76,200 ₫</dd></div>
+              <div class="quote-card__row"><dt>Time to arrive</dt><dd>Usually under 15 min</dd></div>
+            </dl>
+            <div class="spread-meter spread-meter--compact spread-meter--bare" style="--quote:30%;--limit:50%;--minimum:78.5%">
+              <div class="spread-meter__track-wrap" role="img" aria-label="Quote 0.60% below market, limit 1.00%, minimum 12,500,000 dong. Within your limit."><span class="spread-meter__track"></span><span class="spread-meter__zone"></span><span class="spread-meter__gap"></span><span class="spread-meter__limit"></span><span class="spread-meter__market"></span><span class="spread-meter__minimum"></span><span class="spread-meter__quote"></span></div>
+            </div>
+          </div>
+          <div class="alert alert--info"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><div class="alert__body"><p class="alert__title">If it fails, you can reclaim your funds</p><p>Your 500.00 USDC is held, not spent, until your family is paid. If the payout does not happen within 1 hour, you can take it back.</p></div></div>
+          <details class="disclosure">
+            <summary class="disclosure__summary">Under the hood<svg class="icon icon--sm disclosure__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+            <div class="disclosure__body"><p>Closed.</p></div>
+          </details>
+        </div>
+        <div class="device__footer"><span class="countdown" style="align-self:center;--progress:50%"><span class="countdown__ring" aria-hidden="true"></span><span><span class="visually-hidden">Quote valid for </span>0:30</span></span><button class="button button--primary button--block" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3a8 8 0 01-1.5 4.5"/><path d="M8.5 8.5A5 5 0 0117 12v1.5a12 12 0 01-.8 4.3"/><path d="M5.5 15.5A11 11 0 007 12a5 5 0 011-3"/><path d="M5 5.5A9 9 0 0121 12v.5"/></svg>Approve with fingerprint or face</button></div>
+      </div>
+    </div>
+
+    <div class="specimen"><span class="specimen__label">"Under the hood" open</span>
+      <div class="device">
+        <header class="page-header"><button class="page-header__back" type="button" aria-label="Back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><span class="page-header__title">Send money</span><span class="page-header__meta">3 of 4</span></header>
+        <div class="device__screen">
+          <details class="disclosure" open>
+            <summary class="disclosure__summary">Under the hood<svg class="icon icon--sm disclosure__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+            <div class="disclosure__body">
+              <p class="eyebrow">Market reading</p>
+              <dl class="disclosure__list">
+                <div class="disclosure__row"><dt>Rate</dt><dd class="num">1 USDC = 25,400 ₫</dd></div>
+                <div class="disclosure__row"><dt>Age</dt><dd class="num">12 s (accepted up to 60 s)</dd></div>
+                <div class="disclosure__row"><dt>Read at</dt><dd class="num">6 Dec 2026, 14:31:48 UTC</dd></div>
+              </dl>
+              <hr class="divider">
+              <p class="eyebrow">Checks that will run when you approve</p>
+              <ul class="disclosure__checks">
+                <li>Offer is no more than 100 bps under market</li>
+                <li>Family receives at least 12,500,000 ₫</li>
+                <li>Market reading is under 60 s old</li>
+                <li>Amount is within the test limit of 1,000.00 USDC</li>
+                <li>Funds stay held until payout or reclaim</li>
+              </ul>
+              <hr class="divider">
+              <p class="eyebrow">Identifiers</p>
+              <dl class="disclosure__list">
+                <div class="disclosure__row"><dt>Payment contract</dt><dd class="mono">0x7a3f…c91e</dd></div>
+                <div class="disclosure__row"><dt>Market feed</dt><dd class="mono">0x3e08…a1f2</dd></div>
+                <div class="disclosure__row"><dt>Quote signer</dt><dd class="mono">0x91c4…2b7d</dd></div>
+                <div class="disclosure__row"><dt>Network</dt><dd>Test network</dd></div>
+              </dl>
+            </div>
+          </details>
+        </div>
+        <div class="device__footer"><button class="button button--primary button--block" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3a8 8 0 01-1.5 4.5"/><path d="M8.5 8.5A5 5 0 0117 12v1.5a12 12 0 01-.8 4.3"/><path d="M5.5 15.5A11 11 0 007 12a5 5 0 011-3"/><path d="M5 5.5A9 9 0 0121 12v.5"/></svg>Approve with fingerprint or face</button></div>
+      </div>
+    </div>
+
+    <div class="specimen"><span class="specimen__label">System passkey sheet<small>Placeholder frame. The device draws the real sheet.</small></span>
+      <div class="device">
+        <div class="device__screen" style="opacity:.35" aria-hidden="true">
+          <div class="quote-card"><span class="quote-card__label">Nguyễn Thị Lan receives</span><span class="quote-card__amount">12,623,800 ₫</span></div>
+        </div>
+        <div class="passkey">
+          <span class="passkey__label">System sheet · drawn by the device</span>
+          <svg class="icon passkey__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3a8 8 0 01-1.5 4.5"/><path d="M8.5 8.5A5 5 0 0117 12v1.5a12 12 0 01-.8 4.3"/><path d="M5.5 15.5A11 11 0 007 12a5 5 0 011-3"/><path d="M5 5.5A9 9 0 0121 12v.5"/></svg>
+          <p class="text-h3">Approve sending 500.00 USDC</p>
+          <p class="text-small muted">Use your fingerprint or face. Landed never sees it.</p>
+          <div style="width:100%;height:48px;border:1px dashed var(--color-ink-muted);border-radius:var(--radius-md);display:flex;align-items:center;justify-content:center" class="text-small muted">System buttons</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="specimen"><span class="specimen__label">Approving</span>
+      <div class="device device--short" style="min-height:0">
+        <div class="device__screen">
+          <div class="alert alert--info" role="status"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><div class="alert__body"><p class="alert__title">Securing your funds</p><p>This takes a few seconds. Keep this page open.</p></div></div>
+          <button class="button button--primary button--block is-loading" type="button" disabled aria-busy="true"><span class="button__spinner" aria-hidden="true"></span>Approving</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+</main>
+</body>
+</html>

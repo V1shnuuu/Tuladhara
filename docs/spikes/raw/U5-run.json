@@ -1,0 +1,26 @@
+{
+  "wallet": "CCPXCXNXCF4CWXIKO3NNWF66N2AUQSRIOEP2RQ2TGLGUD7ET76V3PQZE",
+  "walletDeployTx": "cb7b41033a172adafd8a0773342d531d9a632f48aecbe32343aad088f13620e9",
+  "contextRules": [
+    {
+      "id": 0,
+      "name": "multisig",
+      "type": "{\"tag\":\"Default\"}"
+    }
+  ],
+  "fundWalletTx": "5e7040b8e67af33ca47e24d13ad28578d87064c14d8cfcf00bbd66137d8eb495",
+  "walletBefore": "50000000",
+  "authEntries": 1,
+  "authTree": {
+    "root": "",
+    "subInvocations": [
+      ""
+    ]
+  },
+  "authContexts": 2,
+  "pullTx": "843f31398253e5217d3f9782704e2caa0592fee8722d05f9b92f6d70ceb4efeb",
+  "walletAfter": "40000000",
+  "walletDelta": "-10000000",
+  "operatorDelta": "10000000",
+  "pass": true
+}

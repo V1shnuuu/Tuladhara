@@ -1,0 +1,21 @@
+﻿stellar : ℹ️  Uploading contract WASM…
+At line:1 char:575
++ ... a-operator; stellar contract deploy --wasm docs\spikes\code\hello\tar ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (ℹ️  Uploading contract WASM…:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: e8a6bd537694df63634e3c4dc0672fbbe307106e6d6c7b55eed0e9d6f9bfe25b
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/e8a6bd537694df63634e3c4dc0672fbbe307106e6d6c7b55eed0e9d6f9bfe25b
+ℹ️  Deploying contract using wasm hash d27a2e64a847983b355a057284621d8acb2bc5b31fce821f53224960ec7e9f8a
+ℹ️  Simulating transaction…
+ℹ️  Signing transaction: fd7d468e34a70a629da9b5aa02c1af1356c55ea4ce4f8b697eb415d2fff906a6
+🌎 Sending transaction…
+✅ Transaction submitted successfully!
+🔗 https://stellar.expert/explorer/testnet/tx/fd7d468e34a70a629da9b5aa02c1af1356c55ea4ce4f8b697eb415d2fff906a6
+🔗 https://lab.stellar.org/r/testnet/contract/CBYKUMDDSCTLUOEBT66D4BUT7KYO4BBZ3JS4IMCJTTIHB5HHUWSESIMZ
+✅ Deployed!
+CBYKUMDDSCTLUOEBT66D4BUT7KYO4BBZ3JS4IMCJTTIHB5HHUWSESIMZ

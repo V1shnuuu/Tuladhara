@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Landed · S07 Recipient: invitation and confirmation</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../components.css">
+</head>
+<body>
+<main class="spec-page">
+<header class="spec-page__head">
+  <p class="eyebrow">S07 · Route /r/[id]</p>
+  <h1 class="text-h1">Recipient: invitation and confirmation</h1>
+  <p class="spec-page__meta">For a family member who may be older, on a low-end phone, and new to all of this. One clear action per screen, large text, no jargon. States: first visit (creates the secure sign-in), nothing paid yet, returning visit with confirmation, success, it was less, shortfall explained, link invalid or expired.</p>
+</header>
+
+<section class="spec-section">
+  <div class="spec-grid">
+
+    <div class="specimen"><span class="specimen__label">First visit</span>
+      <div class="device">
+        <div class="device__screen" style="padding-top:var(--space-10)">
+          <svg class="logo" style="width:40px;height:40px" viewBox="0 0 32 32" aria-hidden="true"><rect class="logo__bg" x="1" y="1" width="30" height="30" rx="9"/><path class="logo__fg" d="M8 20h16" stroke-width="2.5" stroke-linecap="round"/><circle class="logo__fg" cx="13" cy="20" r="3.5"/><path class="logo__fg" d="M21 9v7" stroke-width="2.5" stroke-linecap="round"/></svg>
+          <h1 class="text-h1">Minh is sending you money</h1>
+          <p style="font-size:var(--font-size-h3);line-height:var(--line-height-h3)">At least <b class="num">12,573,000 ₫</b> will arrive in your Sông Hồng Bank account. When it does, tell us how much came, so Minh knows.</p>
+          <div class="card card--flat stack stack--tight">
+            <p class="text-small" style="font-weight:600">First, keep this page safe</p>
+            <p class="text-small muted">Your phone will ask for your fingerprint or face. That is all. No password, nothing to write down.</p>
+          </div>
+        </div>
+        <div class="device__footer"><button class="button button--primary button--block" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3a8 8 0 01-1.5 4.5"/><path d="M8.5 8.5A5 5 0 0117 12v1.5a12 12 0 01-.8 4.3"/><path d="M5.5 15.5A11 11 0 007 12a5 5 0 011-3"/><path d="M5 5.5A9 9 0 0121 12v.5"/></svg>Continue with fingerprint or face</button><p class="text-micro muted" style="text-align:center">Phone without fingerprint or face? <a href="#">Use a code by text message</a></p></div>
+      </div>
+    </div>
+
+    <div class="specimen"><span class="specimen__label">Nothing paid yet (signed in)</span>
+      <div class="device">
+        <div class="device__screen" style="padding-top:var(--space-10)">
+          <div class="big-check big-check--neutral"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+          <h1 class="text-h1">The money is on its way</h1>
+          <p style="font-size:var(--font-size-h3);line-height:var(--line-height-h3)">You should receive at least <b class="num">12,573,000 ₫</b>. It usually arrives within 15 minutes.</p>
+          <p class="muted">We will send you a message when it has been paid. You can close this page.</p>
+          <ol class="timeline" aria-label="Progress">
+            <li class="timeline__item timeline__item--done"><span class="timeline__marker"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><div class="timeline__body"><span class="timeline__title">Minh sent it</span></div></li>
+            <li class="timeline__item timeline__item--current"><span class="timeline__marker"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div class="timeline__body"><span class="timeline__title">Paying to your bank</span></div></li>
+            <li class="timeline__item timeline__item--upcoming"><span class="timeline__marker"></span><div class="timeline__body"><span class="timeline__title">You confirm</span></div></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <div class="specimen"><span class="specimen__label">Confirm (returning visit)</span>
+      <div class="device">
+        <div class="device__screen" style="padding-top:var(--space-8)">
+          <p class="text-small muted">Welcome back, Lan</p>
+          <h1 class="text-h1">Did the money arrive?</h1>
+          <div class="quote-card">
+            <span class="quote-card__label">You should receive at least</span>
+            <span class="quote-card__amount">12,573,000 ₫</span>
+            <span class="text-small muted num">Paid to Sông Hồng Bank ··· 4821 at 14:39. Minh's offer was 12,623,800 ₫.</span>
+          </div>
+          <div class="field field--amount">
+            <label class="field__label" for="r-got" style="font-size:var(--font-size-body)">How much arrived in your account?</label>
+            <div class="field__control"><input class="field__input" id="r-got" inputmode="numeric" value="12,623,800" aria-describedby="r-got-h"><span class="field__unit">₫</span></div>
+            <span class="field__helper" id="r-got-h">Check your bank app. Type the amount you see.</span>
+          </div>
+        </div>
+        <div class="device__footer"><button class="button button--primary button--block" type="button" style="min-height:56px;font-size:var(--font-size-h3)">Yes, it arrived</button><button class="button button--secondary button--block" type="button">It was less</button></div>
+      </div>
+    </div>
+
+    <div class="specimen"><span class="specimen__label">Success</span>
+      <div class="device">
+        <div class="device__screen" style="padding-top:var(--space-14);align-items:center;text-align:center">
+          <div class="big-check"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+          <h1 class="text-h1">Thank you, Lan</h1>
+          <p style="font-size:var(--font-size-h3);line-height:var(--line-height-h3)">We told Minh that <b class="num">12,623,800 ₫</b> arrived.</p>
+          <p class="muted">You do not need to do anything else.</p>
+        </div>
+        <div class="device__footer"><a class="button button--secondary button--block" href="S08-receipt.html">See the receipt</a></div>
+      </div>
+    </div>
+
+    <div class="specimen"><span class="specimen__label">It was less · tell us</span>
+      <div class="device">
+        <header class="page-header"><button class="page-header__back" type="button" aria-label="Back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><span class="page-header__title">It was less</span><span></span></header>
+        <div class="device__screen">
+          <p style="font-size:var(--font-size-h3);line-height:var(--line-height-h3)">Tell us what arrived. Someone who does not work for either side will check it.</p>
+          <div class="field field--amount">
+            <label class="field__label" for="r-less">Amount that arrived</label>
+            <div class="field__control"><input class="field__input" id="r-less" inputmode="numeric" value="12,400,000"><span class="field__unit">₫</span></div>
+          </div>
+          <div class="alert alert--caution"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16.5h.01"/></svg><div class="alert__body"><p class="alert__title num">That is 173,000 ₫ less than promised</p><p class="num">At least 12,573,000 ₫ was promised. Your bank may also show a fee; include only what reached your account.</p></div></div>
+          <div class="field"><label class="field__label" for="r-note">Anything else? (optional)</label><textarea class="textarea" id="r-note">The bank app shows 12,400,000.</textarea></div>
+        </div>
+        <div class="device__footer"><button class="button button--primary button--block" type="button">Send to a reviewer</button></div>
+      </div>
+    </div>
+
+    <div class="specimen"><span class="specimen__label">Shortfall explained</span>
+      <div class="device">
+        <div class="device__screen" style="padding-top:var(--space-10)">
+          <div class="big-check big-check--caution"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M5 8h14"/><path d="M5 8l-3 6a3 3 0 006 0zM19 8l-3 6a3 3 0 006 0z"/></svg></div>
+          <h1 class="text-h1">We are checking it</h1>
+          <p style="font-size:var(--font-size-h3);line-height:var(--line-height-h3)">You said <b class="num">12,400,000 ₫</b> arrived. A reviewer will compare it with the bank's payout record.</p>
+          <ul class="how-steps" style="list-style:none">
+            <li class="how-steps__item"><span class="how-steps__num">1</span><div><p class="how-steps__title">Within 5 days</p><p class="how-steps__text">The reviewer decides. We tell you and Minh.</p></div></li>
+            <li class="how-steps__item"><span class="how-steps__num">2</span><div><p class="how-steps__title">If you are right</p><p class="how-steps__text">The missing amount is recorded and the payout partner must make it up.</p></div></li>
+          </ul>
+        </div>
+        <div class="device__footer"><a class="button button--secondary button--block" href="S10-dispute.html">See the review</a></div>
+      </div>
+    </div>
+
+    <div class="specimen"><span class="specimen__label">Link invalid or expired</span>
+      <div class="device">
+        <div class="device__screen" style="padding-top:var(--space-14);align-items:center;text-align:center">
+          <div class="big-check big-check--neutral"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15l-1.5 1.5a3.5 3.5 0 01-5-5L4 10M15 9l1.5-1.5a3.5 3.5 0 015 5L20 14M4 4l16 16"/></svg></div>
+          <h1 class="text-h1">This link no longer works</h1>
+          <p style="font-size:var(--font-size-h3);line-height:var(--line-height-h3)">It may be old or copied wrong. Ask the person who sent you money to share it again.</p>
+          <p class="muted">If you already confirmed, nothing else is needed.</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+</main>
+</body>
+</html>
