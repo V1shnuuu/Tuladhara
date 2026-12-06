@@ -1,6 +1,13 @@
 [workspace]
 resolver = "2"
-members = ["contracts/*"]
+members = [
+  "contracts/landed_types",
+  "contracts/rate_guard",
+  "contracts/receipts",
+  "contracts/escrow_agent",
+  "contracts/remittance",
+  "contracts/test_support",
+]
 
 [workspace.package]
 version = "0.1.0"
@@ -13,6 +20,9 @@ publish = false
 soroban-sdk = "=30.0.0"
 landed_types = { path = "contracts/landed_types" }
 test_support = { path = "contracts/test_support" }
+escrow_agent = { path = "contracts/escrow_agent" }
+rate_guard = { path = "contracts/rate_guard" }
+receipts = { path = "contracts/receipts" }
 
 [profile.release]
 opt-level = "z"

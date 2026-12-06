@@ -723,6 +723,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2bfcf67fea2815c2fc3b90873fae90957be12ff417335dfadc7f52927feb03b2"
 
 [[package]]
+name = "escrow_agent"
+version = "0.1.0"
+dependencies = [
+ "landed_types",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "ethnum"
 version = "1.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1443,7 +1451,10 @@ dependencies = [
 name = "remittance"
 version = "0.1.0"
 dependencies = [
+ "escrow_agent",
  "landed_types",
+ "rate_guard",
+ "receipts",
  "soroban-sdk",
  "test_support",
 ]
@@ -1995,6 +2006,7 @@ dependencies = [
 name = "test_support"
 version = "0.1.0"
 dependencies = [
+ "landed_types",
  "soroban-sdk",
 ]
 

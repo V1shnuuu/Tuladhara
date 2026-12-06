@@ -10,7 +10,8 @@
   "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "vitest run --passWithNoTests",
+    "test": "vitest run",
     "lint": "eslint src"
-  }
+  },
+  "dependencies": { "@stellar/stellar-sdk": "17.5.0", "@tuladhara/bindings-remittance": "workspace:*", "@tuladhara/bindings-receipts": "workspace:*", "@tuladhara/bindings-rate-guard": "workspace:*" }
 }

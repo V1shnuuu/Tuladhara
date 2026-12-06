@@ -7,8 +7,16 @@
   "type": "module",
   "scripts": {
     "start": "tsx src/main.ts",
-    "build": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run --passWithNoTests",
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
     "lint": "eslint src"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0",
+    "@tuladhara/config": "workspace:*",
+    "@tuladhara/gaian": "workspace:*",
+    "@tuladhara/sdk": "workspace:*",
+    "pino": "10.4.0",
+    "zod": "4.6.7"
   }
 }

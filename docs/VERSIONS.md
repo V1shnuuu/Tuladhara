@@ -12,4 +12,4 @@
 | GitHub CLI | 2.106.1 |
 | MSVC Build Tools | 2026 (18.12.1) |
 
-JavaScript packages resolved from npm on this date, to be pinned exactly at install: @stellar/stellar-sdk 17.5.0, next 16.5.0, react/react-dom 19.3.1, tailwindcss 4.3.5, @tanstack/react-query 5.108.6, zod 4.6.7, tsx 4.23.15, pino 10.4.0, vitest 5.1.2, eslint 10.16.0, prettier 3.10.2, @playwright/test 1.65.2, typescript 7.0.2, smart-account-kit 0.11.0 (U5 candidate), @trustless-work/escrow 3.0.5.
+JavaScript packages resolved from npm on this date, to be pinned exactly at install: @stellar/stellar-sdk 17.5.0, next 16.5.0, react/react-dom 19.3.1, tailwindcss 4.3.5, @tanstack/react-query 5.108.6, zod 4.6.7, tsx 4.23.15, pino 10.4.0, vitest 5.1.2, eslint 10.16.0, prettier 3.10.2, @playwright/test 1.65.2, typescript 6.0.3 (7.x is outside the typescript-eslint 8.74 peer range), smart-account-kit 0.11.0 (U5 candidate). The Trustless Work escrow is used as a pinned wasm (contracts/vendor, sha256 d7b5b8d4f00e654b51b117a0c656cf6e43db73026d80c900480cef1e2c4bff50, built from Trustless-Work-Smart-Escrow single-release-develop-v2 at a61ca9e); no REST client is used.
