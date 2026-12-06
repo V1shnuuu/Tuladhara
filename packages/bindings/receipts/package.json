@@ -1,0 +1,11 @@
+{
+  "name": "@tuladhara/bindings-receipts",
+  "version": "0.1.0",
+  "private": true,
+  "author": "V1shnuuu",
+  "license": "MIT",
+  "type": "module",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "scripts": { "build": "tsc" },
+  "dependencies": { "@stellar/stellar-sdk": "17.5.0", "buffer": "6.0.3" }
+}
