@@ -1,0 +1,12 @@
+{
+  "name": "@tuladhara/scripts",
+  "version": "0.1.0",
+  "private": true,
+  "author": "V1shnuuu",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint ."
+  }
+}

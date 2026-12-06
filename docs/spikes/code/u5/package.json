@@ -1,0 +1,1 @@
+{"name":"u5-spike","private":true,"type":"module","dependencies":{"@stellar/stellar-sdk":"17.5.0","smart-account-kit":"0.11.0","tsx":"4.23.15"}}

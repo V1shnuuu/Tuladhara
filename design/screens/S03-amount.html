@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Landed · S03 Send, step 2: Amount and guarantee</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="../tokens.css">
+<link rel="stylesheet" href="../components.css">
+</head>
+<body>
+<main class="spec-page">
+<header class="spec-page__head">
+  <p class="eyebrow">S03 · Route /send (step 2)</p>
+  <h1 class="text-h1">Send, step 2: Amount and guarantee</h1>
+  <p class="spec-page__meta">States: within the limit, at the limit, loading quote, quote refreshed, quote expired, beyond the limit (hands off to S05). Example: 500.00 USDC to Vietnam, market 1 USDC = 25,400 ₫.</p>
+</header>
+
+<section class="spec-section">
+  <div class="spec-grid">
+
+    <div class="specimen"><span class="specimen__label">Within the limit</span>
+      <div class="device">
+        <header class="page-header"><button class="page-header__back" type="button" aria-label="Back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><span class="page-header__title">Send money</span><span class="page-header__meta">2 of 4</span></header>
+        <div class="device__screen">
+          <ol class="stepper" aria-label="Step 2 of 4"><li class="stepper__step stepper__step--done"><span class="stepper__bar"></span>Recipient</li><li class="stepper__step stepper__step--current" aria-current="step"><span class="stepper__bar"></span>Amount</li><li class="stepper__step"><span class="stepper__bar"></span>Review</li><li class="stepper__step"><span class="stepper__bar"></span>Track</li></ol>
+          <div class="field field--amount">
+            <label class="field__label" for="a1">You send</label>
+            <div class="field__control"><input class="field__input" id="a1" inputmode="decimal" value="500.00"><span class="field__unit">USDC</span></div>
+          </div>
+          <div class="stack" style="gap:var(--space-3)">
+            <div class="field">
+              <label class="field__label" for="a1m">My family must receive at least</label>
+              <div class="field__control"><input class="field__input num" id="a1m" inputmode="numeric" value="12,500,000" style="text-align:right"><span class="field__unit">₫</span></div>
+            </div>
+            <div class="field">
+              <label class="field__label" for="a1l">No worse than this under the market rate</label>
+              <div class="field__control"><input class="field__input num" id="a1l" inputmode="decimal" value="1.00" style="text-align:right"><span class="field__unit">%</span></div>
+              <span class="field__helper">1.00% is 100 basis points. Your family gets at least 12,573,000 ₫ at today's market.</span>
+            </div>
+          </div>
+          <div class="spread-meter" style="--quote:30%;--limit:50%;--minimum:78.5%" aria-live="polite">
+            <div class="spread-meter__head"><span class="countdown" style="--progress:70%"><span class="countdown__ring" aria-hidden="true"></span><span><span class="visually-hidden">Quote valid for </span>0:42</span></span><span class="pill pill--success"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Within your limit</span></div>
+            <div class="spread-meter__track-wrap" role="img" aria-label="Market 12,700,000 dong. Your quote 12,623,800 dong, 0.60% below market. Your limit is 1.00%. Your minimum is 12,500,000 dong. Within your limit."><span class="spread-meter__track"></span><span class="spread-meter__zone"></span><span class="spread-meter__gap"></span><span class="spread-meter__limit"></span><span class="spread-meter__market"></span><span class="spread-meter__minimum"></span><span class="spread-meter__quote"></span></div>
+            <div class="spread-meter__scale" aria-hidden="true"><span>0%</span><span>0.5%</span><span class="spread-meter__scale-limit">limit 1.0%</span><span>1.5%</span><span>2.0%</span></div>
+            <dl class="spread-meter__legend">
+              <div class="spread-meter__legend-item"><dt class="spread-meter__legend-label">Market</dt><dd class="spread-meter__legend-value" style="margin:0">12,700,000 ₫</dd></div>
+              <div class="spread-meter__legend-item"><dt class="spread-meter__legend-label">Your quote</dt><dd class="spread-meter__legend-value" style="margin:0">12,623,800 ₫</dd><dd class="spread-meter__legend-note" style="margin:0">0.60% · 60 bps</dd></div>
+              <div class="spread-meter__legend-item"><dt class="spread-meter__legend-label">Your minimum</dt><dd class="spread-meter__legend-value" style="margin:0">12,500,000 ₫</dd></div>
+            </dl>
+          </div>
+        </div>
+        <div class="device__footer"><p class="text-small num" style="text-align:center">Your family receives <b>12,623,800 ₫</b></p><button class="button button--primary button--block" type="button">Review</button></div>
+      </div>
+    </div>
+
+    <div class="specimen"><span class="specimen__label">At the limit</span>
+      <div class="device">
+        <header class="page-header"><button class="page-header__back" type="button" aria-label="Back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><span class="page-header__title">Send money</span><span class="page-header__meta">2 of 4</span></header>
+        <div class="device__screen">
+          <ol class="stepper" aria-label="Step 2 of 4"><li class="stepper__step stepper__step--done"><span class="stepper__bar"></span>Recipient</li><li class="stepper__step stepper__step--current" aria-current="step"><span class="stepper__bar"></span>Amount</li><li class="stepper__step"><span class="stepper__bar"></span>Review</li><li class="stepper__step"><span class="stepper__bar"></span>Track</li></ol>
+          <div class="field field--amount"><label class="field__label" for="a2">You send</label><div class="field__control"><input class="field__input" id="a2" value="500.00"><span class="field__unit">USDC</span></div></div>
+          <div class="cluster" style="gap:var(--space-2)"><span class="pill pill--neutral">At least 12,500,000 ₫</span><span class="pill pill--neutral">No worse than 1.00%</span><button class="button button--quiet button--sm" type="button">Edit</button></div>
+          <div class="spread-meter spread-meter--at-limit" style="--quote:47%;--limit:50%;--minimum:78.5%" aria-live="polite">
+            <div class="spread-meter__head"><span class="countdown" style="--progress:55%"><span class="countdown__ring" aria-hidden="true"></span>0:33</span><span class="pill pill--caution"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16.5h.01"/></svg>Close to your limit</span></div>
+            <div class="spread-meter__track-wrap" role="img" aria-label="Market 12,700,000 dong. Your quote 12,580,000 dong, 0.94% below market. Your limit is 1.00%. Close to your limit, still allowed."><span class="spread-meter__track"></span><span class="spread-meter__zone"></span><span class="spread-meter__gap"></span><span class="spread-meter__limit"></span><span class="spread-meter__market"></span><span class="spread-meter__minimum"></span><span class="spread-meter__quote"></span></div>
+            <div class="spread-meter__scale" aria-hidden="true"><span>0%</span><span>0.5%</span><span class="spread-meter__scale-limit">limit 1.0%</span><span>1.5%</span><span>2.0%</span></div>
+            <dl class="spread-meter__legend">
+              <div class="spread-meter__legend-item"><dt class="spread-meter__legend-label">Market</dt><dd class="spread-meter__legend-value" style="margin:0">12,700,000 ₫</dd></div>
+              <div class="spread-meter__legend-item"><dt class="spread-meter__legend-label">Your quote</dt><dd class="spread-meter__legend-value" style="margin:0">12,580,000 ₫</dd><dd class="spread-meter__legend-note" style="margin:0">0.94% · 94 bps</dd></div>
+              <div class="spread-meter__legend-item"><dt class="spread-meter__legend-label">Your minimum</dt><dd class="spread-meter__legend-value" style="margin:0">12,500,000 ₫</dd></div>
+            </dl>
+          </div>
+          <div class="alert alert--caution"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16.5h.01"/></svg><div class="alert__body"><p class="alert__title">Close to your limit</p><p>This offer is 0.94% below the market rate. Your limit is 1.00%. If the market moves before you approve, we may refuse it.</p></div></div>
+        </div>
+        <div class="device__footer"><p class="text-small num" style="text-align:center">Your family receives <b>12,580,000 ₫</b></p><button class="button button--primary button--block" type="button">Review</button></div>
+      </div>
+    </div>
+
+    <div class="specimen"><span class="specimen__label">Loading quote</span>
+      <div class="device">
+        <header class="page-header"><button class="page-header__back" type="button" aria-label="Back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><span class="page-header__title">Send money</span><span class="page-header__meta">2 of 4</span></header>
+        <div class="device__screen">
+          <ol class="stepper" aria-label="Step 2 of 4"><li class="stepper__step stepper__step--done"><span class="stepper__bar"></span>Recipient</li><li class="stepper__step stepper__step--current" aria-current="step"><span class="stepper__bar"></span>Amount</li><li class="stepper__step"><span class="stepper__bar"></span>Review</li><li class="stepper__step"><span class="stepper__bar"></span>Track</li></ol>
+          <div class="field field--amount"><label class="field__label" for="a3">You send</label><div class="field__control"><input class="field__input" id="a3" value="500.00"><span class="field__unit">USDC</span></div></div>
+          <div class="spread-meter" aria-busy="true">
+            <div class="spread-meter__head"><span class="spread-meter__title" role="status">Getting a quote…</span><span class="skeleton skeleton--text" style="width:96px;height:28px;border-radius:var(--radius-full)"></span></div>
+            <span class="skeleton skeleton--text" style="width:100%;height:12px;border-radius:var(--radius-full);margin-block:14px"></span>
+            <div class="spread-meter__legend"><span class="skeleton skeleton--text" style="width:90%"></span><span class="skeleton skeleton--text" style="width:90%;justify-self:center"></span><span class="skeleton skeleton--text" style="width:90%;justify-self:end"></span></div>
+          </div>
+        </div>
+        <div class="device__footer"><button class="button button--primary button--block is-loading" type="button" disabled aria-busy="true"><span class="button__spinner" aria-hidden="true"></span>Getting a quote</button></div>
+      </div>
+    </div>
+
+    <div class="specimen"><span class="specimen__label">Quote refreshed<small>Every 60 s. Marker animates to its new position.</small></span>
+      <div class="device device--short" style="min-height:0">
+        <div class="device__screen">
+          <div class="toast" role="status"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/></svg><span class="toast__text num">Quote refreshed. Your family now receives 12,631,400 ₫ (+7,600 ₫).</span></div>
+          <div class="spread-meter spread-meter--compact" style="--quote:27%;--limit:50%;--minimum:78.5%">
+            <div class="cluster cluster--between"><span class="countdown" style="--progress:100%"><span class="countdown__ring" aria-hidden="true"></span>1:00</span><span class="pill pill--success">Within your limit</span></div>
+            <div class="spread-meter__track-wrap" role="img" aria-label="Your quote is 0.54% below market. Limit 1.00%. Within your limit."><span class="spread-meter__track"></span><span class="spread-meter__zone"></span><span class="spread-meter__gap"></span><span class="spread-meter__limit"></span><span class="spread-meter__market"></span><span class="spread-meter__minimum"></span><span class="spread-meter__quote"></span></div>
+            <p class="spread-meter__summary num"><b style="color:var(--color-accent)">0.54%</b> under market · 54 bps · limit 1.00%</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="specimen"><span class="specimen__label">Quote expired</span>
+      <div class="device device--short" style="min-height:0">
+        <div class="device__screen">
+          <div class="spread-meter spread-meter--compact spread-meter--stale" style="--limit:50%">
+            <div class="cluster cluster--between"><span class="countdown countdown--expired"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Expired</span><span class="pill pill--neutral">No quote</span></div>
+            <div class="spread-meter__track-wrap" role="img" aria-label="Quote expired. No verdict until you get a fresh one."><span class="spread-meter__track"></span><span class="spread-meter__limit"></span><span class="spread-meter__market"></span></div>
+            <p class="spread-meter__summary">This quote expired. Get a fresh one.</p>
+          </div>
+          <button class="button button--primary button--block" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Get a fresh quote</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="specimen"><span class="specimen__label">Beyond the limit<small>Review is replaced by the refusal; tapping opens S05.</small></span>
+      <div class="device device--short" style="min-height:0">
+        <div class="device__screen">
+          <div class="spread-meter spread-meter--compact spread-meter--beyond" style="--quote:64.5%;--limit:50%;--minimum:78.5%">
+            <div class="cluster cluster--between"><span class="countdown" style="--progress:60%"><span class="countdown__ring" aria-hidden="true"></span>0:36</span><span class="pill pill--danger"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Refused</span></div>
+            <div class="spread-meter__track-wrap" role="img" aria-label="Your quote is 1.29% below market. Your limit is 1.00%. Refused."><span class="spread-meter__track"></span><span class="spread-meter__zone"></span><span class="spread-meter__gap"></span><span class="spread-meter__limit"></span><span class="spread-meter__market"></span><span class="spread-meter__minimum"></span><span class="spread-meter__quote"></span></div>
+            <p class="spread-meter__summary num"><b style="color:var(--color-danger)">1.29%</b> under market · limit 1.00%</p>
+          </div>
+          <a class="button button--primary button--block" href="S05-refused.html">See your options</a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+</main>
+</body>
+</html>

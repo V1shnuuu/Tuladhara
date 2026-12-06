@@ -1,0 +1,13 @@
+# secrets
+.env*
+!.env.example
+# local agent notes
+.agent/
+# build output
+target/
+node_modules/
+.next/
+dist/
+*.tsbuildinfo
+# operator journal (runtime data)
+apps/operator/data/

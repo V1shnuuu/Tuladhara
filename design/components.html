@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Landed · Components</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="components.css">
+</head>
+<body>
+<main class="spec-page">
+
+<header class="spec-page__head">
+  <p class="eyebrow">Landed · component catalog</p>
+  <h1 class="text-display">Components</h1>
+  <p class="muted">Every component from the brief with its variants, states and sizes. Semantic HTML, plain CSS, tokens only. Class names follow <span class="mono">component</span>, <span class="mono">component--variant</span>, <span class="mono">component__part</span>.</p>
+</header>
+
+<!-- Button -->
+<section class="spec-section" id="button">
+  <h2 class="spec-section__title">Button</h2>
+  <p class="spec-section__note">Height 48 px (44 px for <span class="mono">button--sm</span>). One primary button per screen. Quiet buttons are for links such as "View record".</p>
+  <div class="spec-grid">
+    <div class="specimen"><span class="specimen__label">Primary</span><button class="button button--primary" type="button">Send money</button></div>
+    <div class="specimen"><span class="specimen__label">Secondary</span><button class="button button--secondary" type="button">Change amount</button></div>
+    <div class="specimen"><span class="specimen__label">Quiet</span><button class="button button--quiet" type="button">View record</button></div>
+    <div class="specimen"><span class="specimen__label">Destructive</span><button class="button button--destructive" type="button">Report a problem</button></div>
+    <div class="specimen"><span class="specimen__label">Loading</span><button class="button button--primary is-loading" type="button" aria-busy="true"><span class="button__spinner" aria-hidden="true"></span>Getting a quote</button></div>
+    <div class="specimen"><span class="specimen__label">Disabled</span><button class="button button--primary" type="button" disabled>Continue</button></div>
+    <div class="specimen"><span class="specimen__label">Small</span><button class="button button--secondary button--sm" type="button"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>Remind them</button></div>
+    <div class="specimen" style="width:350px"><span class="specimen__label">Block, with icon</span><button class="button button--primary button--block" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3a8 8 0 01-1.5 4.5"/><path d="M8.5 8.5A5 5 0 0117 12v1.5a12 12 0 01-.8 4.3"/><path d="M5.5 15.5A11 11 0 007 12a5 5 0 011-3"/><path d="M5 5.5A9 9 0 0121 12v.5"/></svg>Approve with fingerprint or face</button></div>
+  </div>
+</section>
+
+<!-- Inputs -->
+<section class="spec-section" id="input">
+  <h2 class="spec-section__title">Text and amount input</h2>
+  <div class="spec-grid">
+    <div class="field" style="width:340px">
+      <label class="field__label" for="c-amt">Amount to send</label>
+      <div class="field__control"><input class="field__input num" id="c-amt" inputmode="decimal" value="500.00" style="text-align:right;font-weight:600"><span class="field__unit">USDC</span></div>
+      <span class="field__helper" id="c-amt-h">This test version allows up to 1,000.00 USDC per payment.</span>
+    </div>
+    <div class="field field--amount" style="width:340px">
+      <label class="field__label" for="c-min">My family must receive at least</label>
+      <div class="field__control"><input class="field__input" id="c-min" inputmode="numeric" value="12,500,000"><span class="field__unit">₫ VND</span></div>
+      <span class="field__helper">Vietnamese dong has no decimals.</span>
+    </div>
+    <div class="field" style="width:340px">
+      <label class="field__label" for="c-lim">No worse than this under the market rate</label>
+      <div class="field__control"><input class="field__input num" id="c-lim" inputmode="decimal" value="1.00" style="text-align:right"><span class="field__unit">%</span></div>
+      <span class="field__helper">1.00% is 100 basis points.</span>
+    </div>
+    <div class="field field--error" style="width:340px">
+      <label class="field__label" for="c-err">Amount to send</label>
+      <div class="field__control"><input class="field__input num" id="c-err" value="2,500.00" aria-invalid="true" aria-describedby="c-err-m" style="text-align:right;font-weight:600"><span class="field__unit">USDC</span></div>
+      <span class="field__error" id="c-err-m"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16.5h.01"/></svg>This test version has a small limit: 1,000.00 USDC per payment.</span>
+    </div>
+    <div class="field field--disabled" style="width:340px">
+      <label class="field__label" for="c-dis">Recipient</label>
+      <div class="field__control"><input class="field__input" id="c-dis" value="Nguyễn Thị Lan · Sông Hồng Bank" disabled></div>
+    </div>
+  </div>
+</section>
+
+<!-- Segmented -->
+<section class="spec-section" id="segmented">
+  <h2 class="spec-section__title">Segmented control</h2>
+  <div class="spec-grid">
+    <fieldset class="segmented"><legend class="visually-hidden">Guarantee by</legend>
+      <label class="segmented__option"><input type="radio" name="seg1" checked><span>Percent</span></label>
+      <label class="segmented__option"><input type="radio" name="seg1"><span>Amount</span></label>
+    </fieldset>
+    <fieldset class="segmented"><legend class="visually-hidden">Chart range</legend>
+      <label class="segmented__option"><input type="radio" name="seg2"><span>Last 20</span></label>
+      <label class="segmented__option"><input type="radio" name="seg2" checked><span>Last 50</span></label>
+      <label class="segmented__option"><input type="radio" name="seg2"><span>All</span></label>
+    </fieldset>
+  </div>
+</section>
+
+<!-- Spread Meter -->
+<section class="spec-section" id="spread-meter">
+  <h2 class="spec-section__title">Spread Meter</h2>
+  <p class="spec-section__note">Scale runs from market (0%) to 2.0% below market. Set <span class="mono">--quote</span>, <span class="mono">--limit</span> and <span class="mono">--minimum</span> as percentages of the scale. Markers differ by shape: market bar, quote dot (square when refused), minimum diamond, limit rule with hatched zone. The track carries one <span class="mono">role="img"</span> sentence for screen readers. The quote marker slides in from market over 250 ms; reduced motion shows it in place. Below 360 px the meter switches to the stacked list.</p>
+  <div class="spec-grid">
+    <div class="specimen" style="width:400px"><span class="specimen__label">Large · within</span>
+      <div class="spread-meter" style="--quote:30%;--limit:50%;--minimum:78.5%">
+        <div class="spread-meter__head"><span class="spread-meter__title">Spread vs. market</span><span class="pill pill--success"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Within your limit</span></div>
+        <div class="spread-meter__track-wrap" role="img" aria-label="Market 12,700,000 dong. Your quote 12,623,800 dong, 0.60% below market. Your limit is 1.00%. Your minimum is 12,500,000 dong. Within your limit.">
+          <span class="spread-meter__track"></span><span class="spread-meter__zone"></span><span class="spread-meter__gap"></span><span class="spread-meter__limit"></span><span class="spread-meter__market"></span><span class="spread-meter__minimum"></span><span class="spread-meter__quote"></span>
+        </div>
+        <div class="spread-meter__scale" aria-hidden="true"><span>0%</span><span>0.5%</span><span class="spread-meter__scale-limit">limit 1.0%</span><span>1.5%</span><span>2.0%</span></div>
+        <dl class="spread-meter__legend">
+          <div class="spread-meter__legend-item"><dt class="spread-meter__legend-label">Market</dt><dd class="spread-meter__legend-value" style="margin:0">12,700,000 ₫</dd></div>
+          <div class="spread-meter__legend-item"><dt class="spread-meter__legend-label">Your quote</dt><dd class="spread-meter__legend-value" style="margin:0">12,623,800 ₫</dd><dd class="spread-meter__legend-note" style="margin:0">0.60% · 60 bps</dd></div>
+          <div class="spread-meter__legend-item"><dt class="spread-meter__legend-label">Your minimum</dt><dd class="spread-meter__legend-value" style="margin:0">12,500,000 ₫</dd></div>
+        </dl>
+        <div class="spread-meter__stacked">
+          <div class="spread-meter__stacked-row"><span><i class="spread-meter__glyph spread-meter__glyph--market"></i>Market</span><b>12,700,000 ₫</b></div>
+          <div class="spread-meter__stacked-row"><span><i class="spread-meter__glyph spread-meter__glyph--quote"></i>Your quote −0.60%</span><b>12,623,800 ₫</b></div>
+          <div class="spread-meter__stacked-row"><span><i class="spread-meter__glyph spread-meter__glyph--limit"></i>Limit −1.00%</span><b>12,573,000 ₫</b></div>
+          <div class="spread-meter__stacked-row"><span><i class="spread-meter__glyph spread-meter__glyph--minimum"></i>Your minimum</span><b>12,500,000 ₫</b></div>
+        </div>
+      </div>
+    </div>
+    <div class="specimen" style="width:400px"><span class="specimen__label">Large · at the limit</span>
+      <div class="spread-meter spread-meter--at-limit" style="--quote:47%;--limit:50%;--minimum:78.5%">
+        <div class="spread-meter__head"><span class="spread-meter__title">Spread vs. market</span><span class="pill pill--caution"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16.5h.01"/></svg>Close to your limit</span></div>
+        <div class="spread-meter__track-wrap" role="img" aria-label="Market 12,700,000 dong. Your quote 12,580,000 dong, 0.94% below market. Your limit is 1.00%. Close to your limit, still allowed.">
+          <span class="spread-meter__track"></span><span class="spread-meter__zone"></span><span class="spread-meter__gap"></span><span class="spread-meter__limit"></span><span class="spread-meter__market"></span><span class="spread-meter__minimum"></span><span class="spread-meter__quote"></span>
+        </div>
+        <div class="spread-meter__scale" aria-hidden="true"><span>0%</span><span>0.5%</span><span class="spread-meter__scale-limit">limit 1.0%</span><span>1.5%</span><span>2.0%</span></div>
+        <dl class="spread-meter__legend">
+          <div class="spread-meter__legend-item"><dt class="spread-meter__legend-label">Market</dt><dd class="spread-meter__legend-value" style="margin:0">12,700,000 ₫</dd></div>
+          <div class="spread-meter__legend-item"><dt class="spread-meter__legend-label">Your quote</dt><dd class="spread-meter__legend-value" style="margin:0">12,580,000 ₫</dd><dd class="spread-meter__legend-note" style="margin:0">0.94% · 94 bps</dd></div>
+          <div class="spread-meter__legend-item"><dt class="spread-meter__legend-label">Your minimum</dt><dd class="spread-meter__legend-value" style="margin:0">12,500,000 ₫</dd></div>
+        </dl>
+      </div>
+    </div>
+    <div class="specimen" style="width:400px"><span class="specimen__label">Large · beyond (refused)</span>
+      <div class="spread-meter spread-meter--beyond" style="--quote:64.5%;--limit:50%;--minimum:78.5%">
+        <div class="spread-meter__head"><span class="spread-meter__title">Spread vs. market</span><span class="pill pill--danger"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Refused</span></div>
+        <div class="spread-meter__track-wrap" role="img" aria-label="Market 12,700,000 dong. Your quote 12,535,900 dong, 1.29% below market. Your limit is 1.00%. Refused: the quote is beyond your limit.">
+          <span class="spread-meter__track"></span><span class="spread-meter__zone"></span><span class="spread-meter__gap"></span><span class="spread-meter__limit"></span><span class="spread-meter__market"></span><span class="spread-meter__minimum"></span><span class="spread-meter__quote"></span>
+        </div>
+        <div class="spread-meter__scale" aria-hidden="true"><span>0%</span><span>0.5%</span><span class="spread-meter__scale-limit">limit 1.0%</span><span>1.5%</span><span>2.0%</span></div>
+        <dl class="spread-meter__legend">
+          <div class="spread-meter__legend-item"><dt class="spread-meter__legend-label">Market</dt><dd class="spread-meter__legend-value" style="margin:0">12,700,000 ₫</dd></div>
+          <div class="spread-meter__legend-item"><dt class="spread-meter__legend-label">Your quote</dt><dd class="spread-meter__legend-value" style="margin:0">12,535,900 ₫</dd><dd class="spread-meter__legend-note" style="margin:0">1.29% · 129 bps</dd></div>
+          <div class="spread-meter__legend-item"><dt class="spread-meter__legend-label">Your minimum</dt><dd class="spread-meter__legend-value" style="margin:0">12,500,000 ₫</dd></div>
+        </dl>
+      </div>
+    </div>
+    <div class="specimen" style="width:340px"><span class="specimen__label">Compact · no minimum marker</span>
+      <div class="spread-meter spread-meter--compact" style="--quote:30%;--limit:50%">
+        <div class="spread-meter__track-wrap" role="img" aria-label="Your quote is 0.60% below market. Your limit is 1.00%. Within your limit.">
+          <span class="spread-meter__track"></span><span class="spread-meter__zone"></span><span class="spread-meter__gap"></span><span class="spread-meter__limit"></span><span class="spread-meter__market"></span><span class="spread-meter__quote"></span>
+        </div>
+        <p class="spread-meter__summary num"><b style="color:var(--color-accent)">0.60%</b> under market · limit 1.00%</p>
+      </div>
+    </div>
+    <div class="specimen" style="width:340px"><span class="specimen__label">Compact · beyond, with minimum</span>
+      <div class="spread-meter spread-meter--compact spread-meter--beyond" style="--quote:64.5%;--limit:50%;--minimum:78.5%">
+        <div class="spread-meter__track-wrap" role="img" aria-label="Your quote is 1.29% below market. Your limit is 1.00%. Refused.">
+          <span class="spread-meter__track"></span><span class="spread-meter__zone"></span><span class="spread-meter__gap"></span><span class="spread-meter__limit"></span><span class="spread-meter__market"></span><span class="spread-meter__minimum"></span><span class="spread-meter__quote"></span>
+        </div>
+        <p class="spread-meter__summary num"><b style="color:var(--color-danger)">1.29%</b> under market · limit 1.00% · refused</p>
+      </div>
+    </div>
+    <div class="specimen" style="width:340px"><span class="specimen__label">Compact · stale market data</span>
+      <div class="spread-meter spread-meter--compact spread-meter--stale" style="--quote:30%;--limit:50%">
+        <div class="spread-meter__track-wrap" role="img" aria-label="Market data is a minute old. No verdict until it refreshes.">
+          <span class="spread-meter__track"></span><span class="spread-meter__limit"></span><span class="spread-meter__market"></span>
+        </div>
+        <p class="spread-meter__summary">Market data is a minute old. We will refresh it.</p>
+      </div>
+    </div>
+    <div class="specimen" style="width:320px"><span class="specimen__label">Stacked · container under 360 px<small>Same markup as Large; the container query swaps the view.</small></span>
+      <div class="spread-meter" style="--quote:30%;--limit:50%;--minimum:78.5%">
+        <div class="spread-meter__head"><span class="spread-meter__title">Spread vs. market</span><span class="pill pill--success">Within</span></div>
+        <div class="spread-meter__track-wrap" role="img" aria-label="Market 12,700,000 dong. Your quote 12,623,800 dong, 0.60% below market. Limit 1.00%. Minimum 12,500,000 dong. Within your limit."><span class="spread-meter__track"></span><span class="spread-meter__quote"></span></div>
+        <div class="spread-meter__stacked num">
+          <div class="spread-meter__stacked-row"><span><i class="spread-meter__glyph spread-meter__glyph--market"></i>Market</span><b>12,700,000 ₫</b></div>
+          <div class="spread-meter__stacked-row"><span><i class="spread-meter__glyph spread-meter__glyph--quote"></i>Your quote −0.60%</span><b>12,623,800 ₫</b></div>
+          <div class="spread-meter__stacked-row"><span><i class="spread-meter__glyph spread-meter__glyph--limit"></i>Limit −1.00%</span><b>12,573,000 ₫</b></div>
+          <div class="spread-meter__stacked-row"><span><i class="spread-meter__glyph spread-meter__glyph--minimum"></i>Your minimum</span><b>12,500,000 ₫</b></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Quote card -->
+<section class="spec-section" id="quote-card">
+  <h2 class="spec-section__title">Quote card</h2>
+  <div class="spec-grid">
+    <div class="quote-card" style="width:350px">
+      <div class="cluster cluster--between"><span class="quote-card__label">Your family receives</span><span class="countdown" style="--progress:70%"><span class="countdown__ring" aria-hidden="true"></span>0:42</span></div>
+      <span class="quote-card__amount">12,623,800 ₫</span>
+      <dl class="quote-card__rows">
+        <div class="quote-card__row"><dt>Market amount</dt><dd>12,700,000 ₫</dd></div>
+        <div class="quote-card__row"><dt>Spread</dt><dd>0.60% · 60 bps</dd></div>
+        <div class="quote-card__row"><dt>Rate</dt><dd>1 USDC = 25,248 ₫</dd></div>
+      </dl>
+    </div>
+    <div class="quote-card quote-card--loading" style="width:350px" aria-busy="true">
+      <span class="quote-card__label">Getting a quote</span>
+      <span class="skeleton skeleton--amount"></span>
+      <span class="skeleton skeleton--text"></span><span class="skeleton skeleton--text" style="width:55%"></span>
+    </div>
+  </div>
+</section>
+
+<!-- Countdown -->
+<section class="spec-section" id="countdown">
+  <h2 class="spec-section__title">Countdown chip</h2>
+  <div class="spec-grid">
+    <span class="countdown" style="--progress:70%"><span class="countdown__ring" aria-hidden="true"></span><span><span class="visually-hidden">Quote valid for </span>0:42</span></span>
+    <span class="countdown countdown--warning" style="--progress:15%"><span class="countdown__ring" aria-hidden="true"></span><span><span class="visually-hidden">Quote valid for </span>0:09</span></span>
+    <span class="countdown countdown--expired"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Expired</span>
+    <span class="countdown"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Refreshed just now</span>
+  </div>
+</section>
+
+<!-- Stepper -->
+<section class="spec-section" id="stepper">
+  <h2 class="spec-section__title">Stepper (4 steps)</h2>
+  <ol class="stepper" style="max-width:350px" aria-label="Send money, step 2 of 4">
+    <li class="stepper__step stepper__step--done"><span class="stepper__bar"></span>Recipient</li>
+    <li class="stepper__step stepper__step--current" aria-current="step"><span class="stepper__bar"></span>Amount</li>
+    <li class="stepper__step"><span class="stepper__bar"></span>Review</li>
+    <li class="stepper__step"><span class="stepper__bar"></span>Track</li>
+  </ol>
+</section>
+
+<!-- Timeline -->
+<section class="spec-section" id="timeline">
+  <h2 class="spec-section__title">Timeline</h2>
+  <p class="spec-section__note">Item states: done, current, waiting, problem, upcoming. Each item has a time, one plain sentence and a "View record" link once it has happened.</p>
+  <ol class="timeline" style="max-width:360px">
+    <li class="timeline__item timeline__item--done"><span class="timeline__marker"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><div class="timeline__body"><div class="timeline__head"><span class="timeline__title">Funds secured</span><span class="timeline__time">14:33</span></div><p class="timeline__text">Your 500.00 USDC is held safely until your family is paid.</p><a class="timeline__link" href="#">View record</a></div></li>
+    <li class="timeline__item timeline__item--current"><span class="timeline__marker"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div class="timeline__body"><div class="timeline__head"><span class="timeline__title">Paying out</span><span class="timeline__time">now</span></div><p class="timeline__text">The payout partner is sending 12,623,800 ₫.</p></div></li>
+    <li class="timeline__item timeline__item--waiting"><span class="timeline__marker"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 20a2 2 0 004 0"/></svg></span><div class="timeline__body"><div class="timeline__head"><span class="timeline__title">Waiting for family</span><span class="timeline__time">since 14:41</span></div><p class="timeline__text">Waiting for your family to confirm.</p></div></li>
+    <li class="timeline__item timeline__item--problem"><span class="timeline__marker"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16.5h.01"/></svg></span><div class="timeline__body"><div class="timeline__head"><span class="timeline__title">Payout window ending</span><span class="timeline__time">12 min left</span></div><p class="timeline__text">If it is not paid by 15:33, you can reclaim your funds.</p></div></li>
+    <li class="timeline__item timeline__item--upcoming"><span class="timeline__marker"></span><div class="timeline__body"><div class="timeline__head"><span class="timeline__title">Done</span></div></div></li>
+  </ol>
+</section>
+
+<!-- Receipt and stamp -->
+<section class="spec-section" id="receipt">
+  <h2 class="spec-section__title">Receipt card and stamps</h2>
+  <div class="spec-grid">
+    <article class="receipt" style="width:380px" aria-label="Receipt">
+      <div class="receipt__perf" aria-hidden="true"></div>
+      <div class="receipt__body">
+        <div class="receipt__head">
+          <div class="stack stack--tight" style="gap:2px"><span class="text-micro muted">Receipt · USDC → VND</span><span class="receipt__amount">12,623,800 ₫</span><span class="text-small muted">delivered to Nguyễn Thị Lan</span></div>
+          <div class="stamp stamp--family" role="img" aria-label="Confirmed by family on 6 December 2026"><div class="stamp__inner">Confirmed<br>by family<span class="stamp__date">06 Dec 2026</span></div></div>
+        </div>
+        <hr class="receipt__divider">
+        <dl class="receipt__rows">
+          <div class="receipt__row"><dt>Sent</dt><dd>500.00 USDC</dd></div>
+          <div class="receipt__row"><dt>Market amount at the time</dt><dd>12,700,000 ₫</dd></div>
+          <div class="receipt__row"><dt>Quoted</dt><dd>12,623,800 ₫</dd></div>
+          <div class="receipt__row"><dt>Paid out</dt><dd>12,623,800 ₫</dd></div>
+          <div class="receipt__row"><dt>Family confirmed</dt><dd>12,623,800 ₫</dd></div>
+          <div class="receipt__row receipt__row--total"><dt>Spread at open · paid</dt><dd>60 bps · 60 bps</dd></div>
+        </dl>
+        <p class="receipt__foot">6 Dec 2026, 14:32 UTC · <span class="mono" style="font-size:inherit">LND-7A3F-C91E</span></p>
+      </div>
+      <div class="receipt__perf receipt__perf--bottom" aria-hidden="true"></div>
+    </article>
+    <div class="cluster" style="gap:32px">
+      <div class="specimen"><span class="specimen__label">Family</span><div class="stamp stamp--family" role="img" aria-label="Confirmed by family"><div class="stamp__inner">Confirmed<br>by family</div></div></div>
+      <div class="specimen"><span class="specimen__label">Optimistic</span><div class="stamp stamp--auto" role="img" aria-label="Auto-confirmed"><div class="stamp__inner">Auto-<br>confirmed</div></div></div>
+      <div class="specimen"><span class="specimen__label">Arbiter</span><div class="stamp stamp--reviewer" role="img" aria-label="Resolved by reviewer"><div class="stamp__inner">Resolved<br>by<br>reviewer</div></div></div>
+      <div class="specimen"><span class="specimen__label">Refunded</span><div class="stamp stamp--refunded" role="img" aria-label="Refunded"><div class="stamp__inner">Refunded</div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Status pill -->
+<section class="spec-section" id="pill">
+  <h2 class="spec-section__title">Status pill</h2>
+  <p class="spec-section__note">Pills always carry words; icons are optional. Mapping to payment state: Opened → neutral, EscrowReady and Funded → info, Paid → info, Delivered and Finalized → success, Disputed → danger, Resolved → caution, Refunded → neutral.</p>
+  <div class="cluster">
+    <span class="pill pill--neutral">Opened</span>
+    <span class="pill pill--info">Funds secured</span>
+    <span class="pill pill--success"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Delivered</span>
+    <span class="pill pill--caution">Waiting for family</span>
+    <span class="pill pill--danger">Disputed</span>
+    <span class="pill pill--neutral">Refunded</span>
+  </div>
+</section>
+
+<!-- Disclosure -->
+<section class="spec-section" id="disclosure">
+  <h2 class="spec-section__title">Disclosure ("Under the hood")</h2>
+  <div class="spec-grid">
+    <details class="disclosure" style="width:380px">
+      <summary class="disclosure__summary">Under the hood<svg class="icon icon--sm disclosure__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="disclosure__body"><p>Closed by default.</p></div>
+    </details>
+    <details class="disclosure" style="width:380px" open>
+      <summary class="disclosure__summary">Under the hood<svg class="icon icon--sm disclosure__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <div class="disclosure__body">
+        <dl class="disclosure__list">
+          <div class="disclosure__row"><dt>Market reading</dt><dd class="num">1 USDC = 25,400 ₫ · 12 s old</dd></div>
+          <div class="disclosure__row"><dt>Payment contract</dt><dd class="mono">0x7a3f…c91e</dd></div>
+          <div class="disclosure__row"><dt>Request ID</dt><dd class="mono">0x5d21…08ab</dd></div>
+        </dl>
+      </div>
+    </details>
+  </div>
+</section>
+
+<!-- Alerts and toasts -->
+<section class="spec-section" id="alert">
+  <h2 class="spec-section__title">Inline alert and toast</h2>
+  <div class="spec-grid">
+    <div class="stack" style="width:380px">
+      <div class="alert alert--info" role="status"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/></svg><div class="alert__body"><p class="alert__title">Market data is a minute old</p><p>We will refresh it before you pay.</p></div></div>
+      <div class="alert alert--success" role="status"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><div class="alert__body"><p class="alert__title">Your family confirmed</p><p>12,623,800 ₫ arrived.</p></div></div>
+      <div class="alert alert--caution" role="status"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16.5h.01"/></svg><div class="alert__body"><p class="alert__title">Close to your limit</p><p>This offer is 0.94% below the market rate. Your limit is 1.00%.</p></div></div>
+      <div class="alert alert--danger" role="alert"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16.5h.01"/></svg><div class="alert__body"><p class="alert__title">Something went wrong</p><p>Your money has not moved.</p><div class="alert__actions"><button class="button button--secondary button--sm" type="button">Try again</button></div></div></div>
+    </div>
+    <div class="stack" style="width:360px">
+      <div class="toast toast--success" role="status"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="toast__text">Link copied</span></div>
+      <div class="toast" role="status"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v7h-7"/></svg><span class="toast__text">Quote refreshed</span><button class="toast__action" type="button">Undo</button></div>
+      <div class="toast toast--danger" role="alert"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18"/><path d="M8.5 16.5a5 5 0 017 0M5 12.5a10 10 0 015-2.8M14.5 9.9A10 10 0 0119 12.5"/><path d="M12 20h.01"/></svg><span class="toast__text">You are offline</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- Modal and sheet -->
+<section class="spec-section" id="modal">
+  <h2 class="spec-section__title">Modal and bottom sheet</h2>
+  <div class="spec-grid">
+    <div class="scrim" style="width:420px">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="m-t">
+        <h3 class="modal__title" id="m-t">Raise your limit to 1.30%?</h3>
+        <p class="muted">Your family would receive 12,535,900 ₫. That is 37,100 ₫ less than your current limit allows.</p>
+        <div class="modal__actions"><button class="button button--primary" type="button">Raise to 1.30% and continue</button><button class="button button--secondary" type="button">Keep 1.00%</button></div>
+      </div>
+    </div>
+    <div class="scrim scrim--sheet" style="width:390px">
+      <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="s-t">
+        <span class="sheet__handle" aria-hidden="true"></span>
+        <h3 class="sheet__title" id="s-t">Remind your family</h3>
+        <p class="muted">Send them the link again. It opens a page where they confirm what arrived.</p>
+        <div class="copy-field"><span class="copy-field__value">landed.example/r/7A3F</span><button class="copy-field__button" type="button">Copy</button></div>
+        <button class="button button--primary button--block" type="button">Share link</button>
+      </div>
+    </div>
+    <div style="width:390px" class="specimen"><span class="specimen__label">System passkey sheet (placeholder)</span>
+      <div class="passkey">
+        <span class="passkey__label">System sheet · drawn by the device</span>
+        <svg class="icon passkey__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v3a8 8 0 01-1.5 4.5"/><path d="M8.5 8.5A5 5 0 0117 12v1.5a12 12 0 01-.8 4.3"/><path d="M5.5 15.5A11 11 0 007 12a5 5 0 011-3"/><path d="M5 5.5A9 9 0 0121 12v.5"/></svg>
+        <p class="text-small muted">Use your fingerprint or face to approve sending 500.00 USDC.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Corridor row and chart -->
+<section class="spec-section" id="corridor">
+  <h2 class="spec-section__title">Corridor row and mini chart</h2>
+  <div class="spec-grid">
+    <ul class="corridor-list" style="width:420px">
+      <li class="corridor-row corridor-row--active"><span class="corridor-row__code">VN</span><div><p class="corridor-row__name">USDC → Vietnamese dong</p><p class="corridor-row__meta">128 receipts · 61,400 USDC</p></div><p class="corridor-row__spread">0.58%<small>avg spread</small></p></li>
+      <li class="corridor-row"><span class="corridor-row__code">PH</span><div><p class="corridor-row__name">USDC → Philippine peso</p><p class="corridor-row__meta">74 receipts · 29,850 USDC</p></div><p class="corridor-row__spread">0.71%<small>avg spread</small></p></li>
+      <li class="corridor-row corridor-row--low-sample"><span class="corridor-row__code">MX</span><div><p class="corridor-row__name">USDC → Mexican peso</p><p class="corridor-row__meta">3 receipts · low sample</p></div><p class="corridor-row__spread">0.92%<small>3 receipts</small></p></li>
+    </ul>
+    <figure class="card" style="width:420px;margin:0">
+      <figcaption class="text-small" style="font-weight:600;margin-bottom:8px">Spread paid, last 12 receipts (bps)</figcaption>
+      <svg class="mini-chart" viewBox="0 0 380 140" role="img" aria-label="Spread paid on the last 12 receipts ranged from 44 to 78 basis points, average 58.">
+        <line class="mini-chart__grid" x1="28" y1="20" x2="380" y2="20"/><line class="mini-chart__grid" x1="28" y1="70" x2="380" y2="70"/><line class="mini-chart__grid" x1="28" y1="120" x2="380" y2="120"/>
+        <text class="mini-chart__label" x="0" y="24">100</text><text class="mini-chart__label" x="8" y="74">50</text><text class="mini-chart__label" x="16" y="124">0</text>
+        <line class="mini-chart__avg" x1="28" y1="62" x2="380" y2="62"/>
+        <polyline class="mini-chart__line" points="36,58 68,52 100,64 132,48 164,60 196,42 228,66 260,56 292,61 324,70 356,63 376,60"/>
+        <circle class="mini-chart__dot" cx="376" cy="60" r="4"/>
+      </svg>
+    </figure>
+  </div>
+</section>
+
+<!-- Skeleton + empty -->
+<section class="spec-section" id="skeleton">
+  <h2 class="spec-section__title">Skeleton loaders and empty state</h2>
+  <div class="spec-grid">
+    <div class="card stack" style="width:360px" aria-busy="true" aria-label="Loading">
+      <span class="skeleton skeleton--title"></span><span class="skeleton skeleton--text"></span><span class="skeleton skeleton--block"></span>
+      <div class="cluster"><span class="skeleton skeleton--circle"></span><span class="skeleton skeleton--text" style="flex:1"></span></div>
+    </div>
+    <div class="empty-state" style="width:360px">
+      <svg class="icon empty-state__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>
+      <p class="empty-state__title">No receipts yet</p>
+      <p class="empty-state__text">When the first payment is confirmed, its receipt and real spread appear here.</p>
+      <a class="button button--secondary" href="#">How it works</a>
+    </div>
+  </div>
+</section>
+
+<!-- Copy field -->
+<section class="spec-section" id="copy-field">
+  <h2 class="spec-section__title">Copy-to-clipboard field</h2>
+  <div class="spec-grid">
+    <div class="copy-field" style="width:360px"><span class="copy-field__value">landed.example/receipt/7A3F-C91E</span><button class="copy-field__button" type="button"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 011-1h9"/></svg>Copy</button></div>
+    <div class="copy-field copy-field--copied" style="width:360px"><span class="copy-field__value">landed.example/receipt/7A3F-C91E</span><button class="copy-field__button" type="button"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Copied</button></div>
+  </div>
+</section>
+
+<!-- Header + nav -->
+<section class="spec-section" id="nav">
+  <h2 class="spec-section__title">Page header and navigation</h2>
+  <div class="spec-grid">
+    <div class="device device--short" style="min-height:0">
+      <header class="page-header"><button class="page-header__back" type="button" aria-label="Back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button><span class="page-header__title">Send money</span><span class="page-header__meta">2 of 4</span></header>
+      <div style="height:120px"></div>
+      <nav class="bottom-nav" aria-label="Main">
+        <a class="bottom-nav__item" href="#"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9a1 1 0 01-1 1h-4v-6h-6v6H5a1 1 0 01-1-1z"/></svg>Home</a>
+        <a class="bottom-nav__item" href="#" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14M13 6l6 6-6 6"/></svg>Send</a>
+        <a class="bottom-nav__item" href="#"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M6 16l4-5 4 3 5-7"/></svg>Board</a>
+      </nav>
+    </div>
+    <div style="width:760px;border:1px solid var(--color-line);border-radius:var(--radius-md);overflow:hidden">
+      <header class="top-bar">
+        <a class="top-bar__brand" href="#"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect class="logo__bg" x="1" y="1" width="30" height="30" rx="9"/><path class="logo__fg" d="M8 20h16" stroke-width="2.5" stroke-linecap="round"/><circle class="logo__fg" cx="13" cy="20" r="3.5"/><path class="logo__fg" d="M21 9v7" stroke-width="2.5" stroke-linecap="round"/></svg>Landed</a>
+        <nav class="top-bar__links" aria-label="Main"><a class="top-bar__link" href="#">How it works</a><a class="top-bar__link" href="#" aria-current="page">Spread Board</a><a class="top-bar__link" href="#">Track a payment</a></nav>
+        <a class="button button--primary button--sm" href="#">Send money</a>
+      </header>
+    </div>
+  </div>
+</section>
+
+</main>
+</body>
+</html>
