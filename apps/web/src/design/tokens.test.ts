@@ -20,7 +20,7 @@ describe("design tokens", () => {
 
   it("emits every token as a custom property", () => {
     const css = tokensCss();
-    expect(css).toContain("--color-accent: #0e7a5f;");
+    expect(css).toContain("--color-accent: #4338ca;");
     expect(css).toContain('[data-theme="dark"]');
     expect(css).toContain("--space-6: 24px;");
   });

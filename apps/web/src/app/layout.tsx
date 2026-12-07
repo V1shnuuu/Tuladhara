@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Inter, JetBrains_Mono } from "next/font/google";
 import type { ReactNode } from "react";
-import { dark, light, tokensCss } from "@/design/tokens";
+import { light, tokensCss } from "@/design/tokens";
 import { APP_NAME } from "@/lib/config";
 import "./globals.css";
 
@@ -15,10 +15,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: light.paper },
-    { media: "(prefers-color-scheme: dark)", color: dark.paper },
-  ],
+  themeColor: light.paper,
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

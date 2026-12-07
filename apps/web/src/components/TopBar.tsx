@@ -98,8 +98,8 @@ export function TopBar({ scene, reached, theme, onTheme, onNavigate }: Props) {
                   <strong>The market rate is live.</strong> It is read from the Reflector price oracle on Stellar testnet.
                 </p>
                 <p>
-                  <strong>Offers, payouts and confirmations are simulated</strong> in your browser until the payout partner and
-                  contracts are connected. No money moves.
+                  <strong>The contracts are deployed on testnet.</strong> This preview does not submit transactions yet: offers, payouts
+                  and confirmations are simulated in your browser until the payout partner is connected. No money moves.
                 </p>
                 <button type="button" className="link" onClick={() => setAbout(false)}>
                   Close

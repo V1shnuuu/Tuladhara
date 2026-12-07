@@ -1,3 +1,5 @@
+import deployment from "../../../../deployments/testnet.json";
+
 export const APP_NAME = "Tuladhara";
 
 export const NETWORK = {
@@ -6,7 +8,10 @@ export const NETWORK = {
   explorer: "https://stellar.expert/explorer/testnet",
 } as const;
 
-export const REFLECTOR_FIAT_TESTNET = "CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W";
+export const REFLECTOR_FIAT_TESTNET = deployment.external.reflectorFiat;
+
+/** Contract addresses written by scripts/deploy.ts. */
+export const CONTRACTS = deployment.contracts;
 
 export const CORRIDOR = {
   code: "THB",

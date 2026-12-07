@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
-import { LIMITS, NETWORK, REFLECTOR_FIAT_TESTNET } from "@/lib/config";
+import { CONTRACTS, LIMITS, NETWORK, REFLECTOR_FIAT_TESTNET } from "@/lib/config";
 import { formatDate, formatPercent, formatThb, formatUsdc, shortId } from "@/lib/format";
 import { thbPerUsd } from "@/lib/journey";
 import type { Journey } from "../Experience";
@@ -103,6 +103,9 @@ export function ReviewScene({ j }: { j: Journey }) {
                   ))}
               </ul>
               <h3 className="h3">Identifiers</h3>
+              <Row k="Payment contract" v={shortId(CONTRACTS.remittance)} href={`${NETWORK.explorer}/contract/${CONTRACTS.remittance}`} />
+              <Row k="Rate guard" v={shortId(CONTRACTS.rateGuard)} href={`${NETWORK.explorer}/contract/${CONTRACTS.rateGuard}`} />
+              <Row k="Receipts" v={shortId(CONTRACTS.receipts)} href={`${NETWORK.explorer}/contract/${CONTRACTS.receipts}`} />
               <Row k="Market feed" v={shortId(REFLECTOR_FIAT_TESTNET)} href={`${NETWORK.explorer}/contract/${REFLECTOR_FIAT_TESTNET}`} />
               <Row k="Network" v={NETWORK.name} />
               <h3 className="h3">Preview outcome</h3>

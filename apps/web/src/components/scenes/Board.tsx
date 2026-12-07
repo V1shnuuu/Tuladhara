@@ -129,7 +129,7 @@ export function BoardScene({ j }: { j: Journey }) {
           )}
         </div>
       </div>
-      <p className="footnote">In this preview the board shows receipts from this browser session. Once the contracts are live, it reads them from the network.</p>
+      <p className="footnote">In this preview the board shows receipts from this browser session. It will read the deployed receipts contract once payments run on testnet.</p>
     </section>
   );
 }

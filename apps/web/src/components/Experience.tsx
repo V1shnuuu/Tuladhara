@@ -109,11 +109,10 @@ export function Experience() {
     });
   }, [ready, quote, usdc, limitBps, minimumMinor]);
 
-  // Theme: follow the system until the user picks.
+  // Theme: bright by default; dark only when the user picks it.
   useEffect(() => {
     const saved = localStorage.getItem("theme");
-    const t = saved === "dark" || saved === "light" ? saved : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-    setTheme(t);
+    setTheme(saved === "dark" ? "dark" : "light");
   }, []);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;

@@ -157,9 +157,23 @@ flowchart LR
     H --> BD
 ```
 
-**Live today:** the market rate, read from the Reflector oracle on testnet through `/api/market`, and the rate math, which mirrors the contracts and passes the same golden vectors. PromptPay QR payloads are parsed and checksum-verified.
+**Live today:** the market rate, read from the Reflector oracle on testnet through `/api/market`, and the rate math, which mirrors the contracts and passes the same golden vectors. PromptPay QR payloads are parsed and checksum-verified. "Under the hood" links to the deployed contracts.
 
-**Preview today:** offers, payouts and confirmations are simulated in the browser, and the app labels them so. They connect to the payout partner and the deployed contracts next.
+**Preview today:** offers, payouts and confirmations are simulated in the browser, and the app labels them so. They move on chain once the payout partner is connected.
+
+---
+
+## Deployed on Stellar testnet
+
+| Contract | Address |
+|---|---|
+| remittance | [`CCKZYKGKLOWRGT7AEGPFJESS6I5XN3EZXXLVSS3VFIL77Y23IKE4HTUL`](https://stellar.expert/explorer/testnet/contract/CCKZYKGKLOWRGT7AEGPFJESS6I5XN3EZXXLVSS3VFIL77Y23IKE4HTUL) |
+| rate_guard | [`CBXFR7JYNVBRZC3ULUAI6U7Z62CIVT676KZ5NDMMQCRZCT6LCHJQTEHU`](https://stellar.expert/explorer/testnet/contract/CBXFR7JYNVBRZC3ULUAI6U7Z62CIVT676KZ5NDMMQCRZCT6LCHJQTEHU) |
+| receipts | [`CCEIVRN3VCL2A3BIFH7MMTJWPSYH2LINHJO4Q3ATIU63KT4Z5L3PTZUB`](https://stellar.expert/explorer/testnet/contract/CCEIVRN3VCL2A3BIFH7MMTJWPSYH2LINHJO4Q3ATIU63KT4Z5L3PTZUB) |
+| escrow_agent | [`CBETMFGA4GOJKBR4DIVODH42CPN7DD3HXXH3NELCLQMUX6KJVGZHBXBR`](https://stellar.expert/explorer/testnet/contract/CBETMFGA4GOJKBR4DIVODH42CPN7DD3HXXH3NELCLQMUX6KJVGZHBXBR) |
+| Trustless Work escrow wasm (uploaded) | `d7b5b8d4f00e654b51b117a0c656cf6e43db73026d80c900480cef1e2c4bff50` |
+
+Wiring and parameters (THB corridor enabled with 2 minor decimals, 600 s maximum oracle age, 200 USDC cap, 1 h pay window, 24 h challenge window) are recorded in [`deployments/testnet.json`](deployments/testnet.json). Redeploy with `pnpm --filter @tuladhara/scripts run deploy`; keys stay in the Stellar CLI keystore.
 
 ---
 
