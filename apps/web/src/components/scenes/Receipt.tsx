@@ -1,0 +1,153 @@
+"use client";
+
+import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
+import { useState } from "react";
+import { formatDate, formatPercent, formatThb, formatUsdc } from "@/lib/format";
+import type { ReceiptView } from "@/lib/journey";
+import type { Journey } from "../Experience";
+import { SpreadMeter } from "../SpreadMeter";
+import { Button, SplitHeadline } from "../ui";
+
+const STAMPS = {
+  Recipient: { lines: ["CONFIRMED", "BY FAMILY"], tone: "accent" },
+  Optimistic: { lines: ["CONFIRMED", "AUTOMATICALLY"], tone: "info" },
+  Arbiter: { lines: ["DECIDED BY", "REVIEWER"], tone: "caution" },
+  Refunded: { lines: ["REFUNDED", "IN FULL"], tone: "neutral" },
+} as const;
+
+function Stamp({ kind }: { kind: keyof typeof STAMPS }) {
+  const s = STAMPS[kind];
+  return (
+    <motion.svg
+      className={`stamp stamp--${s.tone}`}
+      width="132"
+      height="132"
+      viewBox="0 0 120 120"
+      role="img"
+      aria-label={s.lines.join(" ").toLowerCase()}
+      initial={{ scale: 2.4, opacity: 0, rotate: -30 }}
+      animate={{ scale: 1, opacity: 1, rotate: -10 }}
+      transition={{ type: "spring", stiffness: 260, damping: 16, delay: 0.7 }}
+    >
+      <circle cx="60" cy="60" r="54" fill="none" strokeWidth="2.5" />
+      <circle cx="60" cy="60" r="46" fill="none" strokeWidth="1" strokeDasharray="2 3" />
+      <text x="60" y="56" textAnchor="middle">
+        {s.lines[0]}
+      </text>
+      <text x="60" y="70" textAnchor="middle">
+        {s.lines[1]}
+      </text>
+    </motion.svg>
+  );
+}
+
+export function ReceiptScene({ j }: { j: Journey }) {
+  const r = j.receipt;
+  const reduce = useReducedMotion();
+  const mx = useMotionValue(0);
+  const my = useMotionValue(0);
+  const rx = useSpring(useTransform(my, [-0.5, 0.5], [6, -6]), { stiffness: 150, damping: 20 });
+  const ry = useSpring(useTransform(mx, [-0.5, 0.5], [-8, 8]), { stiffness: 150, damping: 20 });
+  const [copied, setCopied] = useState(false);
+  if (!r) return null;
+  const kind = r.refunded ? "Refunded" : (r.basis ?? "Recipient");
+
+  const copy = async () => {
+    await navigator.clipboard.writeText(summary(r));
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <section className="panel-scene" aria-labelledby="receipt-title">
+      <div className="scene-head">
+        <span className="eyebrow">Receipt {r.id}</span>
+        <SplitHeadline as="h1" id="receipt-title" className="h1" text={r.refunded ? "Your money came back." : "Here is what really arrived."} />
+      </div>
+
+      <div className="receipt-stage">
+        <motion.article
+          className="receipt"
+          style={reduce ? {} : { rotateX: rx, rotateY: ry, transformPerspective: 1200 }}
+          onPointerMove={(e) => {
+            const b = e.currentTarget.getBoundingClientRect();
+            mx.set((e.clientX - b.left) / b.width - 0.5);
+            my.set((e.clientY - b.top) / b.height - 0.5);
+          }}
+          onPointerLeave={() => (mx.set(0), my.set(0))}
+          initial={{ clipPath: "inset(0 0 100% 0)", y: -30 }}
+          animate={{ clipPath: "inset(0 0 0% 0)", y: 0 }}
+          transition={{ duration: 1.1, ease: [0.65, 0, 0.35, 1] }}
+        >
+          <header className="receipt__head">
+            <span className="receipt__brand">Tuladhara receipt</span>
+            <span className="tabular muted">{formatDate(r.closedAt)}</span>
+          </header>
+          <p className="receipt__kicker">{r.refunded ? "Returned to you" : `${r.recipient.holderName ?? "Your family"} received`}</p>
+          <p className="receipt__amount tabular">{r.refunded ? formatUsdc(r.usdc) : formatThb(r.deliveredMinor ?? 0n)}</p>
+          <Stamp kind={kind} />
+          <div className="receipt__rows">
+            <Line k="You sent" v={formatUsdc(r.usdc)} />
+            <Line k="Market at send" v={formatThb(r.marketMinor)} />
+            <Line k="Offer" v={`${formatThb(r.quotedMinor)} · ${formatPercent(r.spreadOpenBps)} under`} />
+            <Line k="Guaranteed at least" v={formatThb(r.floorMinor)} />
+            {r.paidMinor !== null ? <Line k="Paid out" v={formatThb(r.paidMinor)} /> : null}
+            {r.deliveredMinor !== null ? <Line k="Arrived" v={formatThb(r.deliveredMinor)} /> : null}
+            {r.spreadPaidBps !== null ? <Line k="Real spread" v={formatPercent(r.spreadPaidBps)} strong /> : null}
+            {r.compensationUsdc !== null ? <Line k="Returned for the gap" v={formatUsdc(r.compensationUsdc)} strong /> : null}
+          </div>
+          <footer className="receipt__foot">
+            <span>PromptPay ••{r.recipient.last4}</span>
+            <span>Basis: {kind === "Recipient" ? "family confirmed" : kind === "Optimistic" ? "no reply in the window" : kind === "Arbiter" ? "reviewer" : "refund"}</span>
+          </footer>
+        </motion.article>
+
+        {r.deliveredMinor !== null && r.spreadPaidBps !== null ? (
+          <SpreadMeter
+            title="The real spread"
+            marketMinor={r.marketMinor}
+            quotedMinor={r.deliveredMinor}
+            spreadBps={r.spreadPaidBps}
+            limitBps={r.limitBps}
+            minimumMinor={r.minimumMinor}
+            quoteLabel="Arrived"
+            verdict={r.deliveredMinor >= r.floorMinor ? "within" : "beyond"}
+          />
+        ) : null}
+      </div>
+
+      <div className="scene-actions no-print">
+        <Button variant="secondary" icon={copied ? "check" : "copy"} onClick={() => void copy()}>
+          {copied ? "Copied" : "Copy summary"}
+        </Button>
+        <Button variant="secondary" icon="print" onClick={() => window.print()}>
+          Print or save as PDF
+        </Button>
+        <Button variant="secondary" icon="chart" onClick={() => j.go("board")}>
+          Spread Board
+        </Button>
+        <Button size="lg" icon="arrowRight" onClick={j.sendAgain}>
+          Send again
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+function Line({ k, v, strong }: { k: string; v: string; strong?: boolean }) {
+  return (
+    <div className={`receipt__line ${strong ? "is-strong" : ""}`}>
+      <span>{k}</span>
+      <span className="receipt__dots" aria-hidden="true" />
+      <span className="tabular">{v}</span>
+    </div>
+  );
+}
+
+function summary(r: ReceiptView): string {
+  return [
+    `Tuladhara receipt ${r.id}`,
+    `Sent ${formatUsdc(r.usdc)}; market ${formatThb(r.marketMinor)}; offer ${formatThb(r.quotedMinor)} (${formatPercent(r.spreadOpenBps)} under)`,
+    r.deliveredMinor !== null ? `Arrived ${formatThb(r.deliveredMinor)}; real spread ${formatPercent(r.spreadPaidBps ?? 0)}` : "Refunded in full",
+  ].join("\n");
+}

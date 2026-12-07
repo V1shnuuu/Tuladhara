@@ -11,3 +11,9 @@ dist/
 *.tsbuildinfo
 # operator journal (runtime data)
 apps/operator/data/
+
+# framework-generated notes
+AGENTS.md
+test-results/
+playwright-report/
+next-env.d.ts
