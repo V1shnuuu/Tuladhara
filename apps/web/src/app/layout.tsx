@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Inter, JetBrains_Mono } from "next/font/google";
 import type { ReactNode } from "react";
+import { dark, light, tokensCss } from "@/design/tokens";
 import { APP_NAME } from "@/lib/config";
 import "./globals.css";
 
@@ -15,14 +16,17 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FAF7F2" },
-    { media: "(prefers-color-scheme: dark)", color: "#12161C" },
+    { media: "(prefers-color-scheme: light)", color: light.paper },
+    { media: "(prefers-color-scheme: dark)", color: dark.paper },
   ],
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${display.variable} ${ui.variable} ${mono.variable}`} suppressHydrationWarning>
+      <head>
+        <style id="tokens" dangerouslySetInnerHTML={{ __html: tokensCss() }} />
+      </head>
       <body>{children}</body>
     </html>
   );

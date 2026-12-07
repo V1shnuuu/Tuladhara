@@ -3,7 +3,9 @@
 import { animate, motion, useInView, useMotionValue, useReducedMotion, type HTMLMotionProps, type Variants } from "motion/react";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 
-export const EASE = [0.2, 0.8, 0.2, 1] as const;
+import { EASE_OUT } from "@/design/tokens";
+
+export const EASE = EASE_OUT;
 
 const PATHS = {
   arrowRight: "M5 12h14M13 6l6 6-6 6",
