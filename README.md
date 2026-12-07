@@ -1,2 +1,209 @@
 # Tuladhara
-Remittances on Stellar, bounded against a decentralized price oracle, with recipient-confirmed delivery receipts.
+
+**See the rate before you send. Refuse it if it is worse.**
+
+Tuladhara sends USDC on Stellar to a family member in Thailand, paid out in Thai baht. Before any money moves, the sender sets two limits: the least the family must receive, and how far below the market rate they will accept. Every offer is measured against a live market rate on chain, and the payment stops if the offer is worse. After payout, the recipient confirms what arrived, and a public receipt records the real spread.
+
+> Payments are bounded against a decentralized price oracle, and delivery is attested by the recipient.
+
+![Rust](https://img.shields.io/badge/contracts-Rust%20%2F%20Soroban-B7410E) ![TypeScript](https://img.shields.io/badge/app-TypeScript%20%2F%20React-3178C6) ![Network](https://img.shields.io/badge/network-Stellar%20testnet-0E7A5F) ![License](https://img.shields.io/badge/license-MIT-lightgrey)
+
+---
+
+## How it fits together
+
+```mermaid
+flowchart LR
+    subgraph Client["Web app · Next.js + React (TypeScript)"]
+        UI["Single-page journey<br/>recipient → amount → review → track → receipt"]
+        API["/api/market<br/>server route"]
+    end
+
+    subgraph Chain["Stellar · Soroban contracts (Rust)"]
+        RG["rate_guard<br/>spread and freshness check"]
+        REM["remittance<br/>state machine"]
+        ESC["Trustless Work escrow<br/>one per transfer"]
+        AG["escrow_agent<br/>dispute resolver"]
+        RC["receipts<br/>public record + corridor stats"]
+    end
+
+    ORA[("Reflector<br/>fiat price oracle")]
+    OP["Operator worker<br/>(TypeScript)"]
+    PAY["Payout partner<br/>PromptPay, THB"]
+
+    UI --> API --> ORA
+    UI -->|"open · fund · attest"| REM
+    REM -->|"check(quote)"| RG --> ORA
+    REM -->|"deploys + funds"| ESC
+    REM -->|"refund / split"| AG --> ESC
+    REM -->|"record"| RC
+    OP -->|"attach escrow · mark paid"| REM
+    OP --> PAY
+```
+
+| Part | Language | Role |
+|---|---|---|
+| `contracts/rate_guard` | Rust (Soroban) | Converts the USDC amount at the oracle rate and refuses offers whose spread is over the sender's limit, or whose market reading is stale. |
+| `contracts/remittance` | Rust (Soroban) | Owns each transfer's lifecycle. Deploys a dedicated escrow from a pinned wasm, re-checks the spread at payout, and enforces who may call what. |
+| `contracts/escrow_agent` | Rust (Soroban) | Holds the escrow's dispute-resolver role, and acts only when the remittance contract asks. |
+| `contracts/receipts` | Rust (Soroban) | Append-only receipts plus per-corridor count, volume and volume-weighted spread. |
+| `contracts/landed_types` | Rust | Shared types and the checked integer rate math, tested against independent golden vectors (`scripts/golden.py`). |
+| `apps/web` | TypeScript (React, Next.js) | The single-page sender experience. |
+| `packages/bindings/*` | TypeScript | Generated contract clients. |
+
+---
+
+## A transfer, start to finish
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor S as Sender
+    participant W as Web app
+    participant R as remittance
+    participant G as rate_guard
+    participant O as Reflector
+    participant E as Escrow
+    participant P as Operator + payout partner
+    actor F as Family
+
+    S->>W: amount, minimum, max spread
+    W->>P: request offer
+    P-->>W: quoted THB
+    S->>R: open(quote, limits)
+    R->>G: check(local, usdc, quote, max)
+    G->>O: lastprice(THB)
+    O-->>G: price, timestamp
+    alt spread over limit, below minimum, or stale reading
+        G-->>R: error
+        R-->>S: refused, nothing moves
+    else within limits
+        G-->>R: evaluation
+        P->>R: attach_escrow
+        R->>E: deploy + initialize
+        S->>R: fund
+        R->>E: fund_escrow(USDC)
+        P->>F: pay THB by PromptPay
+        P->>R: mark_paid(order, paid amount)
+        R->>G: re-check spread at payout
+        F->>R: attest_delivery(amount received)
+        R->>E: release
+        R->>R: record receipt
+    end
+```
+
+---
+
+## On-chain states
+
+```mermaid
+stateDiagram-v2
+    [*] --> Opened: open (rate guard passes)
+    Opened --> EscrowReady: attach_escrow (operator)
+    EscrowReady --> Funded: fund (sender)
+    Funded --> Paid: mark_paid (operator, spread re-checked)
+    Funded --> Refunded: refund_unpaid (after the pay window)
+    Paid --> Delivered: attest_delivery at or above floor (recipient)
+    Paid --> Disputed: attest_delivery below floor (recipient)
+    Paid --> Finalized: finalize_unchallenged (after the challenge window)
+    Delivered --> Finalized: finalize
+    Disputed --> Resolved: resolve (arbiter splits the escrow)
+    Finalized --> [*]
+    Resolved --> [*]
+    Refunded --> [*]
+```
+
+Every other transition is rejected. The contract tests walk all of them.
+
+---
+
+## The rate check
+
+The oracle quotes US dollars per one local unit. All math is integer, checked for overflow, and rounds against the payout partner:
+
+```text
+market_local = ceil( usdc × 10^(oracle_decimals + local_decimals) / (price × 10^7) )
+spread_bps   = ceil( (market_local − quoted_local) × 10 000 / market_local )
+```
+
+```mermaid
+flowchart TD
+    A[Offer arrives] --> B{Market reading<br/>younger than 600 s?}
+    B -- no --> X1[Paused: refresh market]
+    B -- yes --> C{spread_bps ≤ sender's limit?}
+    C -- no --> X2[Refused: offer worse than limit]
+    C -- yes --> D{quoted ≥ sender's minimum?}
+    D -- no --> X3[Refused: below minimum]
+    D -- yes --> OK[Approved: open the transfer]
+```
+
+---
+
+## The web app
+
+One page, no route changes. Each step is a scene that animates into the next, with a shared spread meter, a step rail, light and dark themes, and reduced-motion support.
+
+```mermaid
+flowchart LR
+    H((Home)) --> RC[Recipient<br/>PromptPay QR]
+    RC --> AM[Amount<br/>limits + live meter]
+    AM -->|beyond limit or stale| RF[Refused<br/>two ways forward]
+    RF -->|raise limit| RV
+    RF -->|adjust| AM
+    AM -->|within| RV[Review<br/>under the hood]
+    RV --> TR[Track<br/>timeline + family's screen]
+    TR --> RT[Receipt<br/>stamped by basis]
+    RT --> BD[Spread Board]
+    H --> BD
+```
+
+**Live today:** the market rate, read from the Reflector oracle on testnet through `/api/market`, and the rate math, which mirrors the contracts and passes the same golden vectors. PromptPay QR payloads are parsed and checksum-verified.
+
+**Preview today:** offers, payouts and confirmations are simulated in the browser, and the app labels them so. They connect to the payout partner and the deployed contracts next.
+
+---
+
+## Run it
+
+Requirements: Node 26, pnpm 10 (via corepack), Rust 1.100 with the `wasm32v1-none` target, and the Stellar CLI. Exact versions are in [`docs/VERSIONS.md`](docs/VERSIONS.md).
+
+```bash
+pnpm install
+pnpm --filter @tuladhara/web dev        # http://localhost:3000
+```
+
+```bash
+cargo test --workspace                  # 56 contract tests: golden, property, transition, auth, budget
+pnpm --filter @tuladhara/web test       # unit tests: rate math, PromptPay, suggestions, design tokens
+pnpm --filter @tuladhara/web e2e        # browser journeys (Playwright)
+bash scripts/bindings.sh                # rebuild wasm and regenerate TypeScript clients
+```
+
+Secrets go in a git-ignored `.env.local`; see `.env.example` for the names.
+
+---
+
+## Repository
+
+```text
+contracts/      Soroban contracts (Rust) and the pinned escrow wasm
+apps/web        Single-page web app (TypeScript, React)
+apps/operator   Operator worker (TypeScript)
+packages/       Config, payout-partner client, SDK and generated bindings
+scripts/        Golden-vector generator, bindings script
+docs/           Versions, design system, spike evidence
+```
+
+## Trust
+
+| Verified on chain | Not verified on chain |
+|---|---|
+| The offer was within the sender's spread limit and minimum, against a fresh oracle reading, at open and again at payout. | That the payout partner's reported payout matches the bank transfer. The recipient's confirmation stands in for this. |
+| Funds sit in an escrow that releases to the operator only after the recipient confirms or the challenge window passes unchallenged, and returns to the sender if the pay window ends unpaid. | The oracle's own sources. Reflector aggregates them off chain. |
+| The receipt's numbers are the ones the contract checked. | The identity behind a recipient's key. |
+
+Dispute amounts are decided by a named arbiter, and the escrow takes a 0.3% fee on release and on resolution.
+
+## License
+
+MIT © V1shnuuu
