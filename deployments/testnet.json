@@ -1,0 +1,41 @@
+{
+  "network": "testnet",
+  "deployedAt": "2026-12-07T12:46:23.452Z",
+  "contracts": {
+    "remittance": "CCKZYKGKLOWRGT7AEGPFJESS6I5XN3EZXXLVSS3VFIL77Y23IKE4HTUL",
+    "rateGuard": "CBXFR7JYNVBRZC3ULUAI6U7Z62CIVT676KZ5NDMMQCRZCT6LCHJQTEHU",
+    "receipts": "CCEIVRN3VCL2A3BIFH7MMTJWPSYH2LINHJO4Q3ATIU63KT4Z5L3PTZUB",
+    "escrowAgent": "CBETMFGA4GOJKBR4DIVODH42CPN7DD3HXXH3NELCLQMUX6KJVGZHBXBR"
+  },
+  "escrowWasmHash": "d7b5b8d4f00e654b51b117a0c656cf6e43db73026d80c900480cef1e2c4bff50",
+  "accounts": {
+    "admin": "GCJQNWHRMEZ2YCHMGQPCUVZNWYHUDJS3ZFWHJAAV22IXG3YGMFO3RCTB",
+    "arbiter": "GCBWAMVHXOXBO5LP7MTFRMLH2JEQYDWB63AI6BX7LVZXZM3IQ74TD3BL",
+    "operator": "GCWYLCMCUYLO7ORE56JZMGNQTHYWH4ZZF6OEAW22HUJTD4ARTHF5QN22",
+    "platform": "GCA2XJBVR5ORLRGMYLDR7KKLZMR7VZM5G5LYCXJP2QXEDARAS6AUOCXS"
+  },
+  "external": {
+    "reflectorFiat": "CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W",
+    "usdcSac": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    "usdcIssuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
+  },
+  "params": {
+    "maxOracleAgeSecs": 600,
+    "maxUsdcAmount": "2000000000",
+    "payWindowSecs": 3600,
+    "challengeWindowSecs": 86400,
+    "corridor": {
+      "local": "THB",
+      "minorDecimals": 2
+    }
+  },
+  "smokeCheck": {
+    "fn": "rate_guard.evaluate(THB, 1 USDC, 0)",
+    "result": {
+      "oracle_local_minor": "3386",
+      "oracle_price": "2953660153559",
+      "oracle_timestamp": 1796647500,
+      "spread_bps": "10000"
+    }
+  }
+}
