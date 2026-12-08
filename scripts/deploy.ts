@@ -83,6 +83,7 @@ ensureUsdcTrustline(ID.platform);
 
 stellar(["contract", "build"]);
 const escrowWasmHash = lastLine(stellar(["contract", "upload", "--wasm", ESCROW_WASM, "--source", ID.admin, "--network", NETWORK]));
+const passkeyWalletWasmHash = lastLine(stellar(["contract", "upload", "--wasm", `${RELEASE}/passkey_wallet.wasm`, "--source", ID.admin, "--network", NETWORK]));
 
 const receipts = deploy(`${RELEASE}/receipts.wasm`, ["--admin", admin]);
 const rateGuard = deploy(`${RELEASE}/rate_guard.wasm`, [
@@ -130,6 +131,7 @@ const out = {
   deployedAt: new Date().toISOString(),
   contracts: { remittance, rateGuard, receipts, escrowAgent },
   escrowWasmHash,
+  passkeyWalletWasmHash,
   accounts: { admin, arbiter, operator, platform },
   external: { reflectorFiat: REFLECTOR_FIAT, usdcSac: USDC_SAC, usdcIssuer: USDC_ISSUER },
   params: { ...PARAMS, maxUsdcAmount: PARAMS.maxUsdcAmount.toString() },

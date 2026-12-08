@@ -6,6 +6,7 @@ members = [
   "contracts/receipts",
   "contracts/escrow_agent",
   "contracts/remittance",
+  "contracts/passkey_wallet",
   "contracts/test_support",
 ]
 

@@ -55,7 +55,7 @@ export function AmountScene({ j }: { j: Journey }) {
   return (
     <section className="panel-scene panel-scene--wide" aria-labelledby="amount-title">
       <div className="scene-head">
-        <span className="eyebrow">Step 2 of 4 · to {j.recipient?.holderName ?? `PromptPay ••${j.recipient?.last4 ?? ""}`}</span>
+        <span className="eyebrow">Step 2 of 5 · to {j.recipient?.holderName ?? `PromptPay ••${j.recipient?.last4 ?? ""}`}</span>
         <SplitHeadline as="h1" id="amount-title" className="h1" text="How much, and how far from market?" />
       </div>
 

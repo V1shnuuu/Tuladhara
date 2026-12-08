@@ -12,6 +12,7 @@ import { AnimatedNumber, Button, Countdown, EASE, Icon, SplitHeadline } from "..
 export function ReviewScene({ j }: { j: Journey }) {
   const [open, setOpen] = useState(false);
   const [approving, setApproving] = useState(false);
+  const [asked, setAsked] = useState<string | null>(null);
   const a = j.assessment;
   if (!a || !j.quote || !j.ready || !j.recipient) return null;
   const name = j.recipient.holderName ?? `PromptPay ••${j.recipient.last4}`;
@@ -28,7 +29,7 @@ export function ReviewScene({ j }: { j: Journey }) {
   return (
     <section className="panel-scene" aria-labelledby="review-title">
       <div className="scene-head">
-        <span className="eyebrow">Step 3 of 4</span>
+        <span className="eyebrow">Step 3 of 5</span>
         <SplitHeadline as="h1" id="review-title" className="h1" text={`${name} receives`} />
       </div>
 
@@ -65,6 +66,59 @@ export function ReviewScene({ j }: { j: Journey }) {
           the payout does not happen within 1 hour, you can take it back{j.mode === "testnet" ? " from the contract yourself" : ""}.
         </p>
       </div>
+
+      {j.mode === "testnet" && j.chainEnabled ? (
+        <div className="card signer" role="radiogroup" aria-labelledby="signer-title">
+          <h2 className="h3" id="signer-title">
+            How you&rsquo;ll approve
+          </h2>
+          <div className="signer__options">
+            {WALLETS.filter((w) => w.id !== "passkey" || j.passkeys).map((w) => {
+              const on = j.senderWallet === w.id;
+              const busy = asked === w.id && j.connecting;
+              return (
+                <button
+                  key={w.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  aria-label={w.badge ? `${w.label}, ${w.badge.toLowerCase()}` : w.label}
+                  aria-describedby={`signer-${w.id}`}
+                  className={`signer__option${on ? " is-on" : ""}`}
+                  disabled={j.connecting}
+                  onClick={() => {
+                    setAsked(w.id);
+                    j.chooseSenderWallet(w.id);
+                  }}
+                >
+                  <span className="signer__icon" aria-hidden="true">
+                    <Icon name={w.icon} size={20} />
+                  </span>
+                  <span className="signer__text">
+                    <span className="signer__name">{w.label}</span>
+                    <span className="signer__desc" id={`signer-${w.id}`}>
+                      {busy ? (w.id === "passkey" ? "Creating your wallet…" : "Connecting…") : w.desc}
+                    </span>
+                  </span>
+                  {w.badge ? <span className="signer__badge">{w.badge}</span> : null}
+                  <span className="signer__check" aria-hidden="true">
+                    {on ? <Icon name="check" size={16} /> : null}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <p className={`signer__note small${j.walletError ? " signer__error" : " muted"}`} role="status">
+            {j.walletError
+              ? j.walletError
+              : j.senderWallet === "passkey" && j.passkeyAddress
+                ? `Passkey wallet ${shortId(j.passkeyAddress)}: a contract that only your passkey can move. No seed phrase, no XLM: the operator pays every fee.`
+                : j.senderWallet === "freighter" && j.freighterAddress
+                  ? `Freighter ${shortId(j.freighterAddress)} on Testnet. Freighter asks you to approve opening and funding, and the first time, adding USDC and buying test USDC.`
+                  : ""}
+          </p>
+        </div>
+      ) : null}
 
       <div className="disclosure card">
         <button type="button" className="disclosure__head" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
@@ -134,42 +188,9 @@ export function ReviewScene({ j }: { j: Journey }) {
               <p className="muted small">
                 {!j.chainEnabled && j.chainPaused ? `${j.chainPaused} ` : ""}
                 {j.mode === "testnet"
-                  ? `Real contracts and test USDC. ${j.senderWallet === "freighter" ? "You sign in Freighter" : "A test wallet in this browser signs for you"}; the payout partner is simulated, every on-chain check is real.`
+                  ? `Real contracts and test USDC. ${j.senderWallet === "freighter" ? "You sign in Freighter" : j.senderWallet === "passkey" ? "You sign with your passkey" : "A test wallet in this browser signs for you"}; the payout partner is simulated, every on-chain check is real.`
                   : "Runs in your browser with compressed timings. Nothing goes on chain."}
               </p>
-              {j.mode === "testnet" && j.chainEnabled ? (
-                <>
-                  <h3 className="h3">Your wallet</h3>
-                  <div className="segmented" role="radiogroup" aria-label="Your wallet">
-                    {(
-                      [
-                        ["browser", "Test wallet"],
-                        ["freighter", "Freighter"],
-                      ] as const
-                    ).map(([v, label]) => (
-                      <button
-                        key={v}
-                        type="button"
-                        role="radio"
-                        aria-checked={j.senderWallet === v}
-                        className={j.senderWallet === v ? "is-on" : ""}
-                        disabled={j.connecting}
-                        onClick={() => j.chooseSenderWallet(v)}
-                      >
-                        {j.senderWallet === v ? <motion.span layoutId="seg-wallet" className="segmented__pill" /> : null}
-                        <span>{v === "freighter" && j.connecting ? "Connecting…" : label}</span>
-                      </button>
-                    ))}
-                  </div>
-                  <p className="muted small" role="status">
-                    {j.freighterError
-                      ? j.freighterError
-                      : j.senderWallet === "freighter" && j.freighterAddress
-                        ? `Freighter ${shortId(j.freighterAddress)} on Testnet. Freighter asks you to approve opening and funding, and the first time, adding USDC and buying test USDC.`
-                        : "A key kept in this browser, funded by friendbot. Nothing to install."}
-                  </p>
-                </>
-              ) : null}
               <h3 className="h3">Outcome</h3>
               <div className="segmented" role="radiogroup" aria-label="Outcome">
                 {(
@@ -210,12 +231,20 @@ export function ReviewScene({ j }: { j: Journey }) {
       </div>
       <p className="footnote">
         {j.mode === "testnet"
-          ? "Runs on Stellar testnet with test USDC. Your test wallet lives in this browser; the live version asks for your device passkey, which we never see."
-          : "In this preview, approval is simulated. The live version asks for your device passkey, which we never see."}
+          ? j.senderWallet === "passkey"
+            ? "Runs on Stellar testnet with test USDC. Your passkey never leaves your device; we only see its public key and signatures."
+            : "Runs on Stellar testnet with test USDC. Your keys stay with you: in this browser, or in Freighter."
+          : "In this preview, approval is simulated and nothing goes on chain. Switch to Stellar testnet under “Under the hood” to sign for real."}
       </p>
     </section>
   );
 }
+
+const WALLETS = [
+  { id: "passkey", label: "Passkey", icon: "fingerprint", badge: "Recommended", desc: "Face ID, fingerprint or security key. No seed phrase, no fees." },
+  { id: "browser", label: "Test wallet", icon: "lock", badge: null, desc: "A throwaway key in this browser. Nothing to set up." },
+  { id: "freighter", label: "Freighter", icon: "external", badge: null, desc: "Sign in the Freighter browser extension." },
+] as const;
 
 function Row({ k, v, href }: { k: string; v: string; href?: string }) {
   return (

@@ -12,6 +12,37 @@ import { AnimatedNumber, Button, Icon, InView, SplitHeadline, rise, stagger } fr
 const SAMPLE_USDC = 500;
 const HOUSE_BPS = 60n;
 
+const RIBBON = [
+  "Rate checked against a live oracle",
+  "Money held, not spent, until your family is paid",
+  "Approve with a passkey",
+  "No XLM needed",
+  "Every payout leaves a public receipt",
+];
+
+const FEATURES = [
+  {
+    icon: "fingerprint",
+    title: "Sign with a passkey",
+    body: "Your wallet is a Soroban contract that only your device's passkey can move. Face ID or a fingerprint, no seed phrase.",
+  },
+  {
+    icon: "shield",
+    title: "The contract refuses bad rates",
+    body: "Each payment is checked on chain against Reflector's price feed. Worse than your limit, and it never opens.",
+  },
+  {
+    icon: "lock",
+    title: "Nobody needs XLM",
+    body: "We pay the network fees and your family's account reserve, so neither of you has to buy a token first.",
+  },
+  {
+    icon: "receipt",
+    title: "Receipts anyone can check",
+    body: "Your family's confirmation is a contract event. The Spread Board reads them live from the network.",
+  },
+] as const;
+
 const STEPS = [
   { title: "Set your guarantee.", body: "Choose the least your family should get and how far from market you accept." },
   { title: "We check every offer.", body: "If it is worse than your limit, the payment does not go ahead." },
@@ -105,8 +136,12 @@ export function Home({ j }: { j: Journey }) {
         <motion.div className="ribbon__track" animate={{ x: ["0%", "-50%"] }} transition={{ duration: 38, repeat: Infinity, ease: "linear" }}>
           {Array.from({ length: 2 }, (_, k) => (
             <span key={k}>
-              Payments are bounded against a decentralized price oracle, and delivery is attested by the recipient. ·{" "}
-              Payments are bounded against a decentralized price oracle, and delivery is attested by the recipient. ·{" "}
+              {RIBBON.map((r) => (
+                <span key={r} className="ribbon__item">
+                  {r}
+                  <span className="ribbon__dot">·</span>
+                </span>
+              ))}
             </span>
           ))}
         </motion.div>
@@ -128,6 +163,26 @@ export function Home({ j }: { j: Journey }) {
             </InView>
           ))}
         </ol>
+      </section>
+
+      <section className="features" aria-labelledby="stellar">
+        <InView className="features__head">
+          <h2 id="stellar" className="h1">
+            Built on Stellar
+          </h2>
+          <p className="lede">The guarantees are in the contracts, not in our promises.</p>
+        </InView>
+        <ul className="features__list">
+          {FEATURES.map((f, i) => (
+            <InView key={f.title} as="li" delay={i * 0.08} className="feature card">
+              <span className="feature__icon" aria-hidden="true">
+                <Icon name={f.icon} size={22} />
+              </span>
+              <h3 className="h3">{f.title}</h3>
+              <p className="muted">{f.body}</p>
+            </InView>
+          ))}
+        </ul>
       </section>
 
       <InView className="stats card">

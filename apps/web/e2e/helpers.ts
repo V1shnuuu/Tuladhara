@@ -4,8 +4,30 @@ export const shots = "test-results/scenes";
 
 export function watchConsole(page: Page): string[] {
   const errors: string[] = [];
+  // A sponsored account is signed with the operator's next sequence number; when
+  // another visitor's transaction takes it first, the route answers 409 with
+  // retry and the page builds it again. The browser logs that 409; it is not an error.
+  let retries = 0;
+  page.on("response", (r) => {
+    if (r.status() === 409 && r.url().includes("/api/chain/sponsor"))
+      void r
+        .json()
+        .then((b: { retry?: boolean }) => {
+          if (!b.retry) return;
+          // The console message may have come first.
+          const i = errors.findIndex((e) => /status of 409/.test(e));
+          if (i >= 0) errors.splice(i, 1);
+          else retries++;
+        })
+        .catch(() => undefined);
+  });
   page.on("console", (m) => {
-    if (m.type() === "error") errors.push(m.text());
+    if (m.type() !== "error") return;
+    if (/status of 409/.test(m.text()) && retries > 0) {
+      retries--;
+      return;
+    }
+    errors.push(m.text());
   });
   page.on("pageerror", (e) => errors.push(e.message));
   return errors;

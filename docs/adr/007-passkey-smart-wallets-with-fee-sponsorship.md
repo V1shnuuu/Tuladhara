@@ -1,17 +1,18 @@
 # ADR-007: Passkey smart wallets with server-side fee sponsorship
 
-Status: Proposed (evidence from spike U5; not built yet)
+Status: Accepted (testnet). Built for the sender; the family still uses the sponsored test wallet of [ADR-009](009-the-family-needs-no-xlm.md).
 
 ## Context
-Senders and families should not manage seed phrases or hold XLM for fees. Spike U5 showed a passkey smart wallet (`smart-account-kit` 0.11, on the audited OpenZeppelin `stellar-accounts` contracts) authorizing a nested USDC transfer of the same shape as `remittance.fund`, verified on testnet with real P-256 WebAuthn signatures.
+Senders should not manage seed phrases or hold XLM for fees. Spike U5 showed a passkey smart wallet (`smart-account-kit` 0.11, on the OpenZeppelin `stellar-accounts` contracts) authorizing a nested USDC transfer of the same shape as `remittance.fund`, verified on testnet with real P-256 WebAuthn signatures.
 
-## Decision (proposed)
-- Each sender and recipient gets a passkey smart wallet. The device's passkey signs only Soroban **auth entries**.
-- A server-side **sponsor** is the transaction source and pays fees; it submits `{func, auth}` payloads and deploys wallets. The sponsor key never reaches the browser.
-- The SDK derives `contextRuleIds` from the simulated auth tree: one id per invocation, root and nested (U5 failed with `ContextRuleIdsLengthMismatch` until it did).
-- The WebAuthn `rpId` and origin are the deployed web origin.
+## Decision
+- **Our own minimal wallet contract.** `contracts/passkey_wallet` is a Soroban custom account that stores one secp256r1 public key. Its `__check_auth` checks that `clientDataJSON` is a `webauthn.get` whose challenge is the base64url of the authorization payload, that the user-presence flag is set, and that the signature verifies over `authenticatorData ‖ sha256(clientDataJSON)`. About 150 lines with 7 tests, against a kit with context rules, policies and many signers. That generality is not needed for one key per wallet, and the U5 spike showed it costs an extra step, deriving `contextRuleIds`.
+- **The device signs only auth entries.** The browser builds the `open`, `fund` or `refund_unpaid` call, simulates it, and asks the passkey to sign the authorization payload. The private key never leaves the authenticator.
+- **The operator is source and fee payer.** `/api/chain/passkey` deploys a wallet for a public key (salt = sha256 of the key, so one wallet per passkey), tops it up with test USDC, and submits signed calls. Because the passkey's signature covers the authorization and not the envelope, the server rebuilds the envelope with a fresh sequence number inside its single operator lane.
+- **The wasm is uploaded once** by `scripts/deploy.ts` (`passkeyWalletWasmHash` in `deployments/testnet.json`). The constructor stores the key and nothing else, so a deploy costs about 0.005 XLM. Every authorized call extends the wallet's TTL.
+- The WebAuthn `rpId` is the page's host, so a passkey made on `localhost` works only there.
 
 ## Consequences
-- Replaces the browser keypairs of ADR-006 for anything beyond testnet.
-- The sponsor endpoint needs the same abuse limits as the operator endpoint, plus per-wallet quotas.
-- Until this is built, Freighter (a browser extension) is the interim option for people who want to sign with their own wallet. It is available on testnet as the "Your wallet" choice ([ADR-006](006-testnet-demo-wallets-and-simulated-payout.md)).
+- The sender needs neither a seed phrase nor XLM. Passkey, browser test wallet and Freighter are the three choices on the Review screen; the passkey is recommended where the browser supports it.
+- The operator co-signs nothing a passkey did not authorize. `/api/chain/passkey` refuses any call that is not one of the three remittance functions, that asks for the operator's own authorization, that bids more than 2 XLM, or, for `open` and `fund`, whose sender is not a passkey wallet that signed it. Same-origin and rate limits match the other operator routes.
+- The wallet has not been audited. Losing the passkey loses the wallet; there is no recovery signer. Both are acceptable on testnet and would need the audited kit, or a second signer, before mainnet.

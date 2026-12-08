@@ -5,7 +5,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { LIMITS } from "@/lib/config";
 import { ContractError } from "@tuladhara/sdk";
 import type { ChainEvent } from "@/lib/events";
-import { callOperator, connectFreighter, freighterSigner, prepareWallets, senderSigner, sponsoredAttest, tuladhara, wallets, type SenderWallet } from "@/lib/chain";
+import { callOperator, connectFreighter, prepareWallets, sponsoredAttest, tuladhara, wallets, type SenderWallet } from "@/lib/chain";
+import { createPasskeyWallet, passkeysAvailable, savedPasskey } from "@/lib/passkey";
+import { senderFor } from "@/lib/sender";
 import {
   chainReceiptId,
   chainReceiptView,
@@ -74,8 +76,12 @@ export interface Journey {
   senderWallet: SenderWallet;
   /** The connected Freighter address, once the sender has connected. */
   freighterAddress: string | null;
-  /** Why connecting Freighter failed, if it did. */
-  freighterError: string | null;
+  /** The passkey wallet (C…), once created on this device. */
+  passkeyAddress: string | null;
+  /** Whether this browser and deployment support passkey wallets. */
+  passkeys: boolean;
+  /** Why connecting a wallet failed, if it did. */
+  walletError: string | null;
   connecting: boolean;
   chooseSenderWallet: (w: SenderWallet) => void;
   /** The remittance contract's latest events, newest first, while the board is open. */
@@ -121,8 +127,11 @@ export function Experience() {
   const [mode, setMode] = useState<Mode>("preview");
   const [senderWallet, setSenderWallet] = useState<SenderWallet>("browser");
   const [freighterAddress, setFreighterAddress] = useState<string | null>(null);
-  const [freighterError, setFreighterError] = useState<string | null>(null);
+  const [passkeyAddress, setPasskeyAddress] = useState<string | null>(null);
+  const [walletError, setWalletError] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(false);
+  const [passkeys, setPasskeys] = useState(false);
+  useEffect(() => setPasskeys(passkeysAvailable()), []);
   const [chainReceipts, setChainReceipts] = useState<ReceiptView[]>([]);
   const [events, setEvents] = useState<ChainEvent[]>([]);
   const [eventsLive, setEventsLive] = useState(false);
@@ -218,19 +227,29 @@ export function Experience() {
   }, [chainEnabled, mode, senderWallet, scene, usdc]);
 
   const chooseSenderWallet = useCallback((w: SenderWallet) => {
-    setFreighterError(null);
+    setWalletError(null);
     if (w === "browser") {
       setSenderWallet("browser");
       return;
     }
+    if (w === "passkey") {
+      const saved = savedPasskey();
+      if (saved) {
+        setPasskeyAddress(saved.wallet);
+        setSenderWallet("passkey");
+        return;
+      }
+    }
     setConnecting(true);
-    connectFreighter()
+    const connect = w === "passkey" ? createPasskeyWallet().then((pk) => pk.wallet) : connectFreighter();
+    connect
       .then((address) => {
-        setFreighterAddress(address);
-        setSenderWallet("freighter");
+        if (w === "passkey") setPasskeyAddress(address);
+        else setFreighterAddress(address);
+        setSenderWallet(w);
       })
       .catch((e: unknown) => {
-        setFreighterError(e instanceof Error ? e.message : "Could not connect Freighter.");
+        setWalletError(e instanceof Error ? e.message : "Could not connect this wallet.");
         setSenderWallet("browser");
       })
       .finally(() => setConnecting(false));
@@ -383,16 +402,16 @@ export function Experience() {
 
   const runTestnet = useCallback(
     async (my: number, t: Transfer, q: Quote) => {
-      const w = { sender: senderSigner(t.chain!.sender), family: wallets().family };
-      const viaFreighter = w.sender.address !== wallets().sender.address;
-      const ask = viaFreighter ? " Approve it in Freighter." : "";
+      const family = wallets().family;
       try {
-        progress(my, viaFreighter ? "Preparing your Freighter account. Freighter may ask to add USDC and buy test USDC." : "Preparing your test wallet");
-        await prepareWallets(t.usdc, w.sender);
+        const sender = senderFor(t.chain!.sender);
+        const { ask } = sender;
+        progress(my, sender.preparing);
+        await sender.prepare(t.usdc);
         if (Date.now() >= q.expiresAt - 3000) throw new Error("The quote expired while your wallet was being prepared. Go back and get a fresh one.");
         progress(my, `Checking the rate and opening the payment on Stellar.${ask}`);
-        const opened = await tuladhara().open(w.sender, {
-          recipient: w.family.address,
+        const opened = await sender.open({
+          recipient: family.address,
           usdcStroops: usdcToStroops(t.usdc),
           quotedMinor: t.quotedMinor,
           maxSpreadBps: t.limitBps,
@@ -400,13 +419,13 @@ export function Experience() {
           quoteExpiresAt: Math.floor(q.expiresAt / 1000),
           quoteId: `preview-${t.id}`,
         });
-        const id = opened.value;
+        const id = opened.id;
         reach(my, "Opened", opened.hash, { id: chainReceiptId(id), chain: { ...t.chain!, id } });
         progress(my, "Setting up escrow for this payment");
         const attached = await callOperator("attach", id);
         reach(my, "EscrowReady", attached.hash, { chain: { ...t.chain!, id, escrow: attached.escrow ?? null } });
         progress(my, `Moving your USDC into escrow.${ask}`);
-        const funded = await tuladhara().fund(w.sender, id);
+        const funded = await sender.fund(id);
         reach(my, "Funded", funded.hash, { payWindowEndsAt: Date.now() + LIMITS.payWindowSecs * 1000 });
         if (t.scenario !== "on-time") return;
         progress(my, "The payout partner is paying");
@@ -441,12 +460,13 @@ export function Experience() {
     if (stale || assessment.verdict === "beyond") return "refused";
     const testnet = mode === "testnet" && chainEnabled;
     if (!testnet) await new Promise((r) => setTimeout(r, 1400));
-    const w = testnet
-      ? {
-          sender: senderWallet === "freighter" && freighterAddress ? freighterSigner(freighterAddress) : wallets().sender,
-          family: wallets().family,
-        }
-      : null;
+    const senderAddress =
+      senderWallet === "passkey" && passkeyAddress
+        ? passkeyAddress
+        : senderWallet === "freighter" && freighterAddress
+          ? freighterAddress
+          : wallets().sender.address;
+    const w = testnet ? { sender: senderAddress, family: wallets().family.address } : null;
     const t: Transfer = {
       id: newId(),
       recipient,
@@ -466,7 +486,7 @@ export function Experience() {
       basis: null,
       compensationUsdc: null,
       mode: testnet ? "testnet" : "preview",
-      chain: w ? { id: null, escrow: null, txs: {}, sender: w.sender.address, recipient: w.family.address } : null,
+      chain: w ? { id: null, escrow: null, txs: {}, sender: w.sender, recipient: w.family } : null,
       progress: null,
       error: null,
     };
@@ -477,7 +497,7 @@ export function Experience() {
     show("track", true);
     if (testnet) void runTestnet(my, t, quote);
     return "ok";
-  }, [quote, recipient, ready, assessment, stale, usdc, limitBps, minimumMinor, scenario, show, mode, chainEnabled, runTestnet, senderWallet, freighterAddress]);
+  }, [quote, recipient, ready, assessment, stale, usdc, limitBps, minimumMinor, scenario, show, mode, chainEnabled, runTestnet, senderWallet, freighterAddress, passkeyAddress]);
 
   const familyConfirm = useCallback(
     (deliveredMinor: bigint) => {
@@ -522,9 +542,9 @@ export function Experience() {
     const my = run.current;
     void (async () => {
       try {
-        const signer = senderSigner(transfer.chain!.sender);
-        progress(my, signer.address === wallets().sender.address ? "Returning your USDC from escrow" : "Returning your USDC from escrow. Approve it in Freighter.");
-        const r = await tuladhara().refundUnpaid(signer, id);
+        const sender = senderFor(transfer.chain!.sender);
+        progress(my, `Returning your USDC from escrow.${sender.kind === "passkey" ? "" : sender.ask}`);
+        const r = await sender.refund(id);
         reach(my, "Refunded", r.hash);
       } catch (e) {
         fail(my, e);
@@ -577,7 +597,9 @@ export function Experience() {
     setMode,
     senderWallet,
     freighterAddress,
-    freighterError,
+    passkeyAddress,
+    passkeys,
+    walletError,
     connecting,
     chooseSenderWallet,
     events,

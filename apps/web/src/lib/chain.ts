@@ -66,7 +66,7 @@ export function wallets(): Wallets {
 // The sender can sign with their own Freighter account instead of the test
 // wallet. The family keeps the in-browser wallet: it confirms receipt in this app.
 
-export type SenderWallet = "browser" | "freighter";
+export type SenderWallet = "browser" | "freighter" | "passkey";
 
 const freighterApi = () => import("@stellar/freighter-api");
 
@@ -144,17 +144,51 @@ async function sponsor<T>(kind: "account" | "attest", xdr: string): Promise<T> {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ kind, xdr }),
   });
-  const body = (await res.json()) as T & { error?: string };
-  if (!res.ok) throw Object.assign(new Error(body.error ?? `sponsor ${kind} failed`), { status: res.status });
+  const body = (await res.json()) as T & { error?: string; retry?: boolean };
+  if (!res.ok) throw Object.assign(new Error(body.error ?? `sponsor ${kind} failed`), { status: res.status, retry: body.retry === true });
   return body;
 }
 
+/** Make sure the family's account exists (sponsored, no XLM). */
+export function prepareFamily(): Promise<void> {
+  return ensureFamily(wallets().family);
+}
+
+/**
+ * Wait for a family account creation already under way. Its envelope carries
+ * the operator's next sequence number, so another operator transaction started
+ * meanwhile would make it build again.
+ */
+export function familySettled(): Promise<void> {
+  return (familyPending ?? Promise.resolve()).catch(() => undefined);
+}
+
+let familyPending: Promise<void> | null = null;
+
 /** Create the family's account with a sponsored reserve and no XLM. Friendbot if sponsoring fails. */
-async function ensureFamily(family: Signer): Promise<void> {
+function ensureFamily(family: Signer): Promise<void> {
+  // Callers share one attempt, so two of them never race each other.
+  familyPending ??= createFamily(family).finally(() => {
+    familyPending = null;
+  });
+  return familyPending;
+}
+
+async function createFamily(family: Signer): Promise<void> {
   if (await accountExists(TESTNET, family.address)) return;
   try {
-    const xdr = await sponsoredAccount(TESTNET, DEPLOYMENT.accounts.operator, family);
-    await sponsor<{ hash: string }>("account", xdr);
+    // The envelope carries the operator's sequence; if another operator
+    // transaction took it first, build it again.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const xdr = await sponsoredAccount(TESTNET, DEPLOYMENT.accounts.operator, family);
+        await sponsor<{ hash: string }>("account", xdr);
+        return;
+      } catch (e) {
+        if (!(e as { retry?: boolean }).retry || attempt >= 4) throw e;
+        await new Promise((r) => setTimeout(r, 1500 * attempt));
+      }
+    }
   } catch {
     await fundWithFriendbot(TESTNET, family.address);
   }

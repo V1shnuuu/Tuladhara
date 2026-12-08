@@ -10,7 +10,7 @@ Short records of the decisions that shape Tuladhara: what was decided, why, and 
 | [004](004-one-escrow-per-remittance-no-key-can-alter-it.md) | One Trustless Work escrow per remittance; no key can alter it | Accepted |
 | [005](005-recipient-attests-delivery.md) | The recipient attests delivery; silence finalizes, shortfalls go to an arbiter | Accepted |
 | [006](006-testnet-demo-wallets-and-simulated-payout.md) | Testnet demo: browser test wallets, server-side operator, simulated baht payout | Accepted (testnet only) |
-| [007](007-passkey-smart-wallets-with-fee-sponsorship.md) | Passkey smart wallets with server-side fee sponsorship | Proposed |
+| [007](007-passkey-smart-wallets-with-fee-sponsorship.md) | Passkey smart wallets with server-side fee sponsorship | Accepted (testnet) |
 | [008](008-receipts-contract-is-the-source-of-truth.md) | The receipts contract is the source of truth; no indexer | Accepted |
 | [009](009-the-family-needs-no-xlm.md) | The family needs no XLM: sponsored reserves and fee bumps | Accepted (testnet) |
 

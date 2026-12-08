@@ -22,6 +22,8 @@ export const TESTNET: NetworkConfig = {
 export interface Deployment {
   network: string;
   contracts: { remittance: string; rateGuard: string; receipts: string; escrowAgent: string };
+  /** Uploaded passkey wallet wasm: one wallet per passkey is deployed from it (ADR-007). */
+  passkeyWalletWasmHash?: string;
   accounts: { admin: string; arbiter: string; operator: string; platform: string };
   external: { reflectorFiat: string; usdcSac: string; usdcIssuer: string };
   params: {

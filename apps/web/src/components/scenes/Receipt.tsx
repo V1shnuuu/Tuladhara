@@ -77,9 +77,9 @@ export function ReceiptScene({ j }: { j: Journey }) {
             my.set((e.clientY - b.top) / b.height - 0.5);
           }}
           onPointerLeave={() => (mx.set(0), my.set(0))}
-          initial={{ clipPath: "inset(0 0 100% 0)", y: -30 }}
-          animate={{ clipPath: "inset(0 0 0% 0)", y: 0 }}
-          transition={{ duration: 1.1, ease: [0.65, 0, 0.35, 1] }}
+          initial={reduce ? { opacity: 0 } : { clipPath: "inset(0 0 100% 0)", y: -30 }}
+          animate={reduce ? { opacity: 1 } : { clipPath: "inset(0 0 0% 0)", y: 0 }}
+          transition={reduce ? { duration: 0.2 } : { duration: 1.1, ease: [0.65, 0, 0.35, 1] }}
         >
           <header className="receipt__head">
             <span className="receipt__brand">Tuladhara receipt</span>

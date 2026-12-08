@@ -43,7 +43,7 @@ export async function POST(req: Request): Promise<Response> {
   try {
     return Response.json(kind === "account" ? await sponsorAccount(envelope) : await sponsorAttest(envelope));
   } catch (e) {
-    if (e instanceof Refused) return refuse(e.status, e.message);
+    if (e instanceof Refused) return e.retry ? Response.json({ error: e.message, retry: true }, { status: e.status }) : refuse(e.status, e.message);
     if (e instanceof ContractError) return Response.json({ error: e.message, code: e.code }, { status: 409 });
     console.error(`sponsor ${kind} failed:`, e instanceof Error ? e.message : e);
     return refuse(503, "The network did not accept this step. Try again.");

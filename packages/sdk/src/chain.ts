@@ -103,6 +103,15 @@ export class Tuladhara {
     return new RemittanceClient(this.options(this.deployment.contracts.remittance, signer));
   }
 
+  /**
+   * A remittance client that simulates with `source` as the transaction's
+   * source but signs nothing: for calls a sponsor submits and pays for while
+   * someone else (a passkey wallet) authorizes.
+   */
+  remittanceFrom(source: string): RemittanceClient {
+    return new RemittanceClient({ ...this.options(this.deployment.contracts.remittance), publicKey: source });
+  }
+
   receipts(): ReceiptsClient {
     return new ReceiptsClient(this.options(this.deployment.contracts.receipts));
   }
@@ -113,9 +122,9 @@ export class Tuladhara {
 
   // ---- writes -------------------------------------------------------------
 
-  async open(sender: Signer, p: OpenParams): Promise<Sent<bigint>> {
-    const tx = await this.remittance(sender).open({
-      sender: sender.address,
+  private openArgs(sender: string, p: OpenParams) {
+    return {
+      sender,
       recipient: p.recipient,
       local: this.local,
       usdc_amount: p.usdcStroops,
@@ -124,8 +133,25 @@ export class Tuladhara {
       guaranteed_min_local_minor: p.minimumMinor,
       quote_expires_at: BigInt(p.quoteExpiresAt),
       gaian_quote_id: p.quoteId,
-    });
-    return submit(tx);
+    };
+  }
+
+  async open(sender: Signer, p: OpenParams): Promise<Sent<bigint>> {
+    return submit(await this.remittance(sender).open(this.openArgs(sender.address, p)));
+  }
+
+  // Unsent calls for a sponsor (`source`) to submit while `sender`, a smart
+  // wallet, authorizes them: see signWithPasskey.
+  openFrom(source: string, sender: string, p: OpenParams) {
+    return this.remittanceFrom(source).open(this.openArgs(sender, p));
+  }
+
+  fundFrom(source: string, sender: string, id: bigint) {
+    return this.remittanceFrom(source).fund({ sender, id });
+  }
+
+  refundFrom(source: string, id: bigint) {
+    return this.remittanceFrom(source).refund_unpaid({ id });
   }
 
   async attachEscrow(operator: Signer, id: bigint): Promise<Sent<string>> {

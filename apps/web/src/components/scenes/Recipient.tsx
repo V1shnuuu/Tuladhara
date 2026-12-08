@@ -35,7 +35,7 @@ export function RecipientScene({ j }: { j: Journey }) {
   return (
     <section className="panel-scene" aria-labelledby="recipient-title">
       <div className="scene-head">
-        <span className="eyebrow">Step 1 of 4</span>
+        <span className="eyebrow">Step 1 of 5</span>
         <SplitHeadline as="h1" id="recipient-title" className="h1" text={parsed ? "Is this the right person?" : "Who are you sending to?"} />
         <p className="lede">Ask your family for the PromptPay QR from their banking app. Scan it, or paste the code.</p>
       </div>

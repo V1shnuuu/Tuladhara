@@ -132,6 +132,35 @@ test("a real transfer on Stellar testnet: open, escrow, fund, payout, confirm, r
   expect(account.num_sponsored).toBeGreaterThanOrEqual(2);
 });
 
+test.describe("passkey wallet", () => {
+  // WebAuthn refuses IP addresses as the relying party, so this runs on localhost.
+  test.use({ baseURL: "http://localhost:3000" });
+
+  test("a real transfer signed with a passkey: no seed phrase, no XLM", async ({ page, request }) => {
+    const status = (await (await request.get("http://127.0.0.1:3000/api/chain/status")).json()) as { enabled: boolean };
+    test.skip(!status.enabled, "testnet transfers are off here");
+    test.setTimeout(300_000);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("WebAuthn.enable");
+    await cdp.send("WebAuthn.addVirtualAuthenticator", {
+      options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true },
+    });
+    const errors = watchConsole(page);
+    await toAmount(page);
+    await approve(page);
+    await runIn(page, "Stellar testnet");
+    await page.getByRole("radio", { name: "Passkey" }).click();
+    await expect(page.getByText(/Passkey wallet C\w{3}…\w{4}: a contract that only your passkey can move/)).toBeVisible({ timeout: 60_000 });
+    await page.getByRole("button", { name: "Approve this payment" }).click();
+    await expect(page.getByText("Did ฿")).toBeVisible({ timeout: 180_000 });
+    await expect(page.getByRole("link", { name: /view transaction on Stellar Expert/ })).toHaveCount(4);
+    await page.getByRole("button", { name: "Yes, it arrived" }).click();
+    await page.getByRole("button", { name: "View receipt" }).click({ timeout: 90_000 });
+    await expect(page.getByText(/Recorded on Stellar testnet as receipt \d+/)).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+});
+
 test("choosing Freighter without the extension explains and keeps the test wallet", async ({ page, request }) => {
   const status = (await (await request.get("/api/chain/status")).json()) as { enabled: boolean };
   test.skip(!status.enabled, "the wallet choice appears only when testnet transfers are on");

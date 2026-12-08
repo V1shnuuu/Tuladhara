@@ -5,13 +5,20 @@ import {
   coSign,
   ContractError,
   contractCall,
+  contractWasmHash,
+  deployPasskeyWallet,
   feeBump,
   keypairSigner,
+  rebuildForSource,
   sendAndWait,
+  sendAndWaitResult,
   SponsorRefused,
+  tokenBalance,
+  toStroops,
+  transferToken,
   type Signer,
 } from "@tuladhara/sdk";
-import { Keypair } from "@stellar/stellar-sdk";
+import { type Account, Keypair, rpc, scValToNative } from "@stellar/stellar-sdk";
 import { DEPLOYMENT, tuladhara, TESTNET } from "./chain";
 import { CONTRACTS } from "./config";
 import { freshEnough } from "./guard";
@@ -28,10 +35,26 @@ export class Refused extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** The caller can rebuild its request and send it again. */
+    readonly retry = false,
   ) {
     super(message);
     this.name = "Refused";
   }
+}
+
+// Every transaction with the operator as source uses its next sequence
+// number, so they go out one at a time: in parallel, two would be built with
+// the same number and the network would drop one. Fee bumps do not use it.
+let lane: Promise<unknown> = Promise.resolve();
+function serial<T>(fn: () => Promise<T>): Promise<T> {
+  const run = lane.then(fn, fn);
+  lane = run.catch(() => undefined);
+  return run;
+}
+
+async function operatorAccount(address: string): Promise<Account> {
+  return new rpc.Server(TESTNET.rpcUrl).getAccount(address);
 }
 
 let signer: Signer | null | undefined;
@@ -97,7 +120,11 @@ export interface ActionResult {
   paidMinor?: string | undefined;
 }
 
-export async function runOperator(action: OperatorAction, id: bigint): Promise<ActionResult> {
+export function runOperator(action: OperatorAction, id: bigint): Promise<ActionResult> {
+  return serial(() => operate(action, id));
+}
+
+async function operate(action: OperatorAction, id: bigint): Promise<ActionResult> {
   const op = operator();
   if (!op) throw new Refused(503, "Testnet payouts are not configured on this server.");
   if ((await operatorXlm().catch(() => minXlm())) < minXlm())
@@ -166,7 +193,13 @@ export async function sponsorAccount(envelope: string): Promise<{ hash: string; 
   await fueled();
   const { account, tx } = checked(() => checkSponsoredAccount(TESTNET, envelope, op.address));
   if (await accountExists(TESTNET, account)) throw new Refused(409, "This account already exists.");
-  const hash = await sendAndWait(TESTNET, await coSign(TESTNET, tx, op));
+  // The family signed this envelope, sequence included, so it cannot be rebuilt here.
+  const hash = await serial(async () => {
+    const current = await operatorAccount(op.address);
+    if (BigInt(tx.sequence) !== BigInt(current.sequenceNumber()) + 1n)
+      throw new Refused(409, "The operator's sequence moved on. Build the transaction again.", true);
+    return sendAndWait(TESTNET, await coSign(TESTNET, tx, op));
+  });
   fuel = null;
   return { hash, account };
 }
@@ -191,4 +224,97 @@ export async function sponsorAttest(envelope: string): Promise<{ hash: string; s
   fuel = null;
   const after = await tuladhara().get(id);
   return { hash, state: after.state };
+}
+
+// ---- passkey wallets (ADR-007) -----------------------------------------------
+// The operator deploys one passkey_wallet per passkey, tops it up with test
+// USDC (testnet only: a contract cannot buy on the DEX), and is the source and
+// fee payer of the remittance calls the passkey authorizes.
+
+/** Most a passkey call may bid: 2 XLM. They cost well under 1. */
+const MAX_PASSKEY_FEE = 20_000_000n;
+const PASSKEY_CALLS = new Set(["open", "fund", "refund_unpaid"]);
+const knownWallets = new Set<string>();
+
+async function isPasskeyWallet(address: string): Promise<boolean> {
+  if (knownWallets.has(address)) return true;
+  if (!/^C[A-Z2-7]{55}$/.test(address) || !DEPLOYMENT.passkeyWalletWasmHash) return false;
+  try {
+    const ok = (await contractWasmHash(TESTNET, address)) === DEPLOYMENT.passkeyWalletWasmHash;
+    if (ok) knownWallets.add(address);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function passkeyDeploy(publicKeyHex: string): Promise<{ hash: string; wallet: string }> {
+  const op = ready();
+  await fueled();
+  if (!DEPLOYMENT.passkeyWalletWasmHash) throw new Refused(503, "Passkey wallets are not deployed here.");
+  if (!/^04[0-9a-f]{128}$/i.test(publicKeyHex)) throw new Refused(400, "Expected a 65-byte uncompressed P-256 key.");
+  const publicKey = Uint8Array.from(publicKeyHex.match(/../g)!, (h) => parseInt(h, 16));
+  const salt = new Uint8Array(await crypto.subtle.digest("SHA-256", publicKey));
+  try {
+    const deployed = await serial(() => deployPasskeyWallet(TESTNET, DEPLOYMENT.passkeyWalletWasmHash!, op, publicKey, salt));
+    knownWallets.add(deployed.wallet);
+    fuel = null;
+    return deployed;
+  } catch (e) {
+    if (/ExistingValue|already exists/i.test(e instanceof Error ? e.message : String(e)))
+      throw new Refused(409, "A wallet for this passkey already exists.");
+    throw e;
+  }
+}
+
+/** Make sure a passkey wallet holds `usdc`, sending the shortfall from the operator. */
+export async function passkeyTopUp(wallet: string, usdc: string): Promise<{ hash: string | null }> {
+  const op = ready();
+  await fueled();
+  if (!(await isPasskeyWallet(wallet))) throw new Refused(400, "Only passkey wallets can be topped up.");
+  let want: bigint;
+  try {
+    want = toStroops(usdc);
+  } catch {
+    throw new Refused(400, "Expected a USDC amount.");
+  }
+  if (want <= 0n || want > BigInt(DEPLOYMENT.params.maxUsdcAmount))
+    throw new Refused(400, "That amount is outside the testnet limit.");
+  const token = DEPLOYMENT.external.usdcSac;
+  const have = await tokenBalance(TESTNET, token, wallet, op.address);
+  if (have >= want) return { hash: null };
+  const { usdc: operatorUsdc } = await balances(TESTNET, DEPLOYMENT, op.address);
+  if ((operatorUsdc ?? 0n) < want - have)
+    throw new Refused(503, "The testnet operator is out of test USDC. Try the test wallet.");
+  const hash = await serial(() => transferToken(TESTNET, token, op, wallet, want - have));
+  fuel = null;
+  return { hash };
+}
+
+/** Submit a remittance call a passkey wallet authorized, the operator as source and fee payer. */
+export async function passkeyCall(envelope: string): Promise<{ hash: string; value: string | null }> {
+  const op = ready();
+  await fueled();
+  const { call, tx } = checked(() => contractCall(TESTNET, envelope));
+  if (call.source !== op.address) throw new Refused(400, "The operator must be the source.");
+  if (call.contract !== CONTRACTS.remittance || !PASSKEY_CALLS.has(call.fn))
+    throw new Refused(400, "Only opening, funding or refunding a payment can be sponsored.");
+  // The operator's signature must pay the fee and nothing else.
+  if (call.sourceAuth || call.authorizers.includes(op.address))
+    throw new Refused(400, "The operator does not authorize anything here.");
+  if (call.fee > MAX_PASSKEY_FEE) throw new Refused(400, "The fee bid is too high to sponsor.");
+  if (call.fn !== "refund_unpaid") {
+    const sender = call.args[0];
+    if (typeof sender !== "string" || !(await isPasskeyWallet(sender)) || !call.authorizers.includes(sender))
+      throw new Refused(400, "The sender must be a passkey wallet that signed this call.");
+  }
+  // The passkey signed the call's authorization, not the envelope: rebuild it
+  // at the operator's current sequence, which may have moved while it signed.
+  const sent = await serial(async () => {
+    const fresh = rebuildForSource(TESTNET, tx, await operatorAccount(op.address));
+    return sendAndWaitResult(TESTNET, await coSign(TESTNET, fresh, op));
+  });
+  fuel = null;
+  const value = sent.returnValue ? (scValToNative(sent.returnValue) as unknown) : null;
+  return { hash: sent.hash, value: typeof value === "bigint" ? value.toString() : null };
 }

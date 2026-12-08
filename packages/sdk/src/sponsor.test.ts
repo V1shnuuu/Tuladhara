@@ -6,6 +6,7 @@ import {
   Keypair,
   nativeToScVal,
   Operation,
+  SorobanDataBuilder,
   TransactionBuilder,
 } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
@@ -14,6 +15,7 @@ import {
   contractCall,
   feeBump,
   keypairSigner,
+  rebuildForSource,
   SponsorRefused,
   sponsoredAccountTx,
   TESTNET,
@@ -85,12 +87,26 @@ describe("sponsored contract calls", () => {
       fn: "attest_delivery",
       args: [family.publicKey(), 13n, 6737n],
       fee: 250000n,
+      sourceAuth: false,
+      authorizers: [],
     });
   });
 
   it("refuses classic operations", () => {
     const tx = sponsoredAccountTx(TESTNET, source(), family.publicKey());
     expect(() => contractCall(TESTNET, tx.toXDR())).toThrow(SponsorRefused);
+  });
+
+  it("rebuilds a call for a newer sponsor sequence, keeping operation, resources and fee", () => {
+    const original = new TransactionBuilder(new Account(sponsor.publicKey(), "41"), { fee: "100", networkPassphrase: TESTNET.passphrase })
+      .addOperation(remittance.call("refund_unpaid", nativeToScVal(13n, { type: "u64" })))
+      .setSorobanData(new SorobanDataBuilder().setResourceFee(250_000n).build())
+      .setTimeout(60)
+      .build();
+    const rebuilt = rebuildForSource(TESTNET, original, new Account(sponsor.publicKey(), "57"));
+    expect(rebuilt.sequence).toBe("58");
+    expect(rebuilt.fee).toBe(original.fee);
+    expect(contractCall(TESTNET, rebuilt.toXDR()).call.fn).toBe("refund_unpaid");
   });
 
   it("wraps the call in a fee bump paid and signed by the sponsor", async () => {

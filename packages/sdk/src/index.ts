@@ -3,3 +3,4 @@ export * from "./errors.js";
 export * from "./chain.js";
 export * from "./wallet.js";
 export * from "./sponsor.js";
+export * from "./passkey.js";

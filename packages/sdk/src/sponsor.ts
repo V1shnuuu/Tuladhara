@@ -119,6 +119,10 @@ export interface ContractCall {
   fn: string;
   args: unknown[];
   fee: bigint;
+  /** Whether any authorization rides on the source account's signature. */
+  sourceAuth: boolean;
+  /** Addresses whose own signatures are in the auth entries. */
+  authorizers: string[];
 }
 
 /** Sponsor side: what a single-operation contract invocation calls. */
@@ -132,6 +136,15 @@ export function contractCall(net: NetworkConfig, envelope: string): { call: Cont
   if (op.func.type !== "hostFunctionTypeInvokeContract")
     throw new SponsorRefused("Only contract calls can be sponsored.");
   const invoke = op.func.invokeContract;
+  let sourceAuth = false;
+  const authorizers: string[] = [];
+  for (const entry of op.auth ?? []) {
+    const c = entry.credentials;
+    if (c.type === "sorobanCredentialsSourceAccount") sourceAuth = true;
+    else if (c.type === "sorobanCredentialsAddress") authorizers.push(Address.fromScAddress(c.address.address).toString());
+    else if (c.type === "sorobanCredentialsAddressV2") authorizers.push(Address.fromScAddress(c.addressV2.address).toString());
+    else throw new SponsorRefused("Delegated authorization cannot be sponsored.");
+  }
   return {
     tx,
     call: {
@@ -140,6 +153,8 @@ export function contractCall(net: NetworkConfig, envelope: string): { call: Cont
       fn: invoke.functionName.toString(),
       args: invoke.args.map((a: xdr.ScVal) => scValToNative(a) as unknown),
       fee: BigInt(tx.fee),
+      sourceAuth,
+      authorizers,
     },
   };
 }
@@ -187,16 +202,48 @@ export async function sendAndWait(
   net: NetworkConfig,
   tx: Transaction | FeeBumpTransaction,
 ): Promise<string> {
+  return (await sendAndWaitResult(net, tx)).hash;
+}
+
+/** Submit through Soroban RPC and wait for the ledger. Returns the hash and a contract call's return value. */
+export async function sendAndWaitResult(
+  net: NetworkConfig,
+  tx: Transaction | FeeBumpTransaction,
+): Promise<{ hash: string; returnValue: xdr.ScVal | undefined }> {
   const server = new rpc.Server(net.rpcUrl);
   const sent = await server.sendTransaction(tx);
   if (sent.status === "ERROR" || sent.status === "TRY_AGAIN_LATER")
     throw new Error(`the network refused the transaction (${sent.status})`);
   for (let i = 0; i < 40; i++) {
     const got = await server.getTransaction(sent.hash);
-    if (got.status === rpc.Api.GetTransactionStatus.SUCCESS) return sent.hash;
+    if (got.status === rpc.Api.GetTransactionStatus.SUCCESS)
+      return { hash: sent.hash, returnValue: got.returnValue };
     if (got.status === rpc.Api.GetTransactionStatus.FAILED)
       throw new Error(`transaction ${sent.hash} failed`);
     await new Promise((r) => setTimeout(r, 1000));
   }
   throw new Error(`transaction ${sent.hash} was not confirmed in time`);
+}
+
+/**
+ * Rebuild a single-operation Soroban call for `source` at its current
+ * sequence, keeping the operation (with any signed auth entries), its
+ * resources and its fee. Auth signatures cover the call, not the envelope, so
+ * a sponsor can do this when its sequence moved on while someone was signing.
+ * Envelope signatures are dropped: sign the result.
+ */
+export function rebuildForSource(net: NetworkConfig, tx: Transaction, source: Account): Transaction {
+  const env = tx.toEnvelope();
+  if (env.type !== "envelopeTypeTx") throw new SponsorRefused("Not a transaction to rebuild.");
+  const inner = env.v1.tx;
+  const [op, ...rest] = inner.operations;
+  if (!op || rest.length > 0) throw new SponsorRefused("Only one operation can be rebuilt.");
+  const builder = new TransactionBuilder(source, {
+    fee: (BigInt(tx.fee) - resourceFee(tx)).toString(),
+    networkPassphrase: net.passphrase,
+  })
+    .addOperation(op)
+    .setTimeout(SPONSOR_TIMEOUT_SECS);
+  if (inner.ext.type === "sorobanData") builder.setSorobanData(inner.ext.sorobanData);
+  return builder.build();
 }
