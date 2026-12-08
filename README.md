@@ -207,6 +207,12 @@ pnpm --filter @tuladhara/web e2e        # browser journeys (Playwright), includi
 bash scripts/bindings.sh                # rebuild wasm and regenerate TypeScript clients
 ```
 
+### Deploy the web app
+
+On Vercel: import the repository, set **Root Directory** to `apps/web` (install and build commands come from [`apps/web/vercel.json`](apps/web/vercel.json)), and add `OPERATOR_SECRET_KEY` as an environment variable. Without it the site runs in instant preview only.
+
+The operator pays every fee, so its endpoint is guarded: same-origin requests only, 15 steps a minute per client and 300 an hour in total (per server instance), escrow only for payments opened in the last 15 minutes, and a pause below `OPERATOR_MIN_XLM` (default 100) with the reason shown in the app. Top up from friendbot; the watcher warns below 500 XLM.
+
 Secrets go in a git-ignored `.env.local`; see `.env.example` for the names. CI (`.github/workflows/ci.yml`) runs the contract tests, clippy, build, lint, typecheck and unit tests on every push and pull request.
 
 ---
