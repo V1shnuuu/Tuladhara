@@ -159,7 +159,9 @@ flowchart LR
 
 **Live today:** the market rate, read from the Reflector oracle on testnet through `/api/market`, and the rate math, which mirrors the contracts and passes the same golden vectors. PromptPay QR payloads are parsed and checksum-verified. "Under the hood" links to the deployed contracts.
 
-**Preview today:** offers, payouts and confirmations are simulated in the browser, and the app labels them so. They move on chain once the payout partner is connected.
+**Runs on Stellar testnet:** with the operator key configured, Approve runs a real transfer against the deployed contracts. A test wallet kept in the browser is funded by friendbot and buys test USDC on the testnet DEX. The sender signs `open` and `fund`, the server-side operator signs `attach_escrow`, `mark_paid` and `finalize`, and the family's test wallet signs `attest_delivery`. Each step on the Track screen links to its transaction, and the Spread Board reads the receipts contract. A full send takes about a minute on a first run.
+
+**Still simulated:** the baht payout itself. Until the payout partner (Gaian) is connected, the operator reports the quoted amount as paid, and the contract still re-checks it against the oracle. Quotes are the live market rate less a house spread. "Instant preview" (under the hood on Review) runs the whole journey in the browser with compressed timings, for the 1 hour and 24 hour windows.
 
 ---
 
@@ -182,18 +184,30 @@ Wiring and parameters (THB corridor enabled with 2 minor decimals, 600 s maximum
 Requirements: Node 26, pnpm 10 (via corepack), Rust 1.100 with the `wasm32v1-none` target, and the Stellar CLI. Exact versions are in [`docs/VERSIONS.md`](docs/VERSIONS.md).
 
 ```bash
-pnpm install
+pnpm install && pnpm build
 pnpm --filter @tuladhara/web dev        # http://localhost:3000
+```
+
+Without configuration the app runs in instant preview. To run real testnet transfers, give the web server the operator key (the account recorded in `deployments/testnet.json`) in `apps/web/.env.local`:
+
+```bash
+printf 'OPERATOR_SECRET_KEY=%s\n' "$(stellar keys secret tuladhara-operator)" > apps/web/.env.local
+```
+
+```bash
+pnpm --filter @tuladhara/scripts e2e        # two real transfers on testnet: confirmed, and a shortfall resolved by the arbiter
+pnpm --filter @tuladhara/operator start     # watcher: finalizes silent payments after 24 h, refunds unpaid ones after 1 h
+pnpm --filter @tuladhara/scripts arbiter    # list disputes; `arbiter <id> <usdc>` returns <usdc> to the sender
 ```
 
 ```bash
 cargo test --workspace                  # 56 contract tests: golden, property, transition, auth, budget
-pnpm --filter @tuladhara/web test       # unit tests: rate math, PromptPay, suggestions, design tokens
-pnpm --filter @tuladhara/web e2e        # browser journeys (Playwright)
+pnpm test                               # unit tests: rate math, PromptPay, receipts, SDK, operator schedule
+pnpm --filter @tuladhara/web e2e        # browser journeys (Playwright), including one real testnet transfer
 bash scripts/bindings.sh                # rebuild wasm and regenerate TypeScript clients
 ```
 
-Secrets go in a git-ignored `.env.local`; see `.env.example` for the names.
+Secrets go in a git-ignored `.env.local`; see `.env.example` for the names. CI (`.github/workflows/ci.yml`) runs the contract tests, clippy, build, lint, typecheck and unit tests on every push and pull request.
 
 ---
 
@@ -202,9 +216,10 @@ Secrets go in a git-ignored `.env.local`; see `.env.example` for the names.
 ```text
 contracts/      Soroban contracts (Rust) and the pinned escrow wasm
 apps/web        Single-page web app (TypeScript, React)
-apps/operator   Operator worker (TypeScript)
-packages/       Config, payout-partner client, SDK and generated bindings
-scripts/        Golden-vector generator, bindings script
+apps/operator   Operator watcher: time-based settlement (TypeScript)
+packages/sdk    Typed client for the deployed contracts, test wallets, error messages
+packages/       Generated bindings; config and payout-partner client (not written yet)
+scripts/        Deploy, on-chain e2e, arbiter console, golden vectors, bindings
 docs/           Versions, design system, spike evidence
 ```
 
