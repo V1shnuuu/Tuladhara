@@ -8,6 +8,7 @@
   "scripts": {
     "deploy": "tsx deploy.ts",
     "e2e": "tsx e2e.ts",
+    "arbiter": "tsx arbiter.ts",
     "build": "tsc -p tsconfig.json",
     "lint": "eslint ."
   },
