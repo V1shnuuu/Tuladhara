@@ -12,7 +12,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { Keypair, rpc } from "@stellar/stellar-sdk";
-import { keypairSigner, TESTNET, Tuladhara, type Deployment, type Signer } from "@tuladhara/sdk";
+import { balances, keypairSigner, TESTNET, Tuladhara, type Deployment, type Signer } from "@tuladhara/sdk";
 import pino from "pino";
 import { due } from "./due.js";
 
@@ -53,6 +53,9 @@ async function pass(op: Signer): Promise<void> {
     }
   }
   log.info({ scanned: count, acted }, "pass complete");
+  const { xlm } = await balances(TESTNET, deployment, op.address);
+  const lowXlm = BigInt(Number(process.env.OPERATOR_WARN_XLM ?? "500")) * 10_000_000n;
+  if (xlm < lowXlm) log.warn({ xlm: Number(xlm) / 1e7, fund: `${TESTNET.friendbotUrl}?addr=${op.address}` }, "operator is low on XLM for fees");
 }
 
 async function main(): Promise<void> {

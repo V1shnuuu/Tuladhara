@@ -65,6 +65,8 @@ export interface Journey {
   setScenario: (s: Scenario) => void;
   /** Whether this server can run real testnet transfers (operator configured). */
   chainEnabled: boolean;
+  /** Why testnet transfers are unavailable, when they are. */
+  chainPaused: string | null;
   mode: Mode;
   setMode: (m: Mode) => void;
   approve: () => Promise<"ok" | "expired" | "refused">;
@@ -102,6 +104,7 @@ export function Experience() {
   const [receipts, setReceipts] = useState<ReceiptView[]>([]);
   const [receiptId, setReceiptId] = useState<string | null>(null);
   const [chainEnabled, setChainEnabled] = useState(false);
+  const [chainPaused, setChainPaused] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>("preview");
   const [chainReceipts, setChainReceipts] = useState<ReceiptView[]>([]);
   /** Bumped whenever a transfer is replaced, so a running testnet sequence stops updating it. */
@@ -137,9 +140,10 @@ export function Experience() {
   // Real transfers run on testnet when this server has the operator key.
   useEffect(() => {
     void fetch("/api/chain/status", { cache: "no-store" })
-      .then((r) => (r.ok ? (r.json() as Promise<{ enabled: boolean }>) : { enabled: false }))
+      .then((r) => (r.ok ? (r.json() as Promise<{ enabled: boolean; paused: string | null }>) : { enabled: false, paused: null }))
       .then((s) => {
         setChainEnabled(s.enabled);
+        setChainPaused(s.paused);
         setMode(s.enabled ? "testnet" : "preview");
       })
       .catch(() => undefined);
@@ -492,6 +496,7 @@ export function Experience() {
     scenario,
     setScenario,
     chainEnabled,
+    chainPaused,
     mode,
     setMode,
     approve,

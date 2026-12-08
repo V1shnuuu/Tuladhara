@@ -123,7 +123,7 @@ export function ReviewScene({ j }: { j: Journey }) {
                     aria-checked={j.mode === v}
                     className={j.mode === v ? "is-on" : ""}
                     disabled={v === "testnet" && !j.chainEnabled}
-                    title={v === "testnet" && !j.chainEnabled ? "Testnet payouts are not configured on this server" : undefined}
+                    title={v === "testnet" && !j.chainEnabled ? (j.chainPaused ?? "Testnet payouts are not available") : undefined}
                     onClick={() => j.setMode(v)}
                   >
                     {j.mode === v ? <motion.span layoutId="seg-mode" className="segmented__pill" /> : null}
@@ -132,6 +132,7 @@ export function ReviewScene({ j }: { j: Journey }) {
                 ))}
               </div>
               <p className="muted small">
+                {!j.chainEnabled && j.chainPaused ? `${j.chainPaused} ` : ""}
                 {j.mode === "testnet"
                   ? "Real contracts and test USDC. A test wallet in this browser signs for you; the payout partner is simulated, every on-chain check is real."
                   : "Runs in your browser with compressed timings. Nothing goes on chain."}
