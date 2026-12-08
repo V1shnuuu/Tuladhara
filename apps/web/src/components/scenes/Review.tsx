@@ -68,11 +68,11 @@ export function ReviewScene({ j }: { j: Journey }) {
       </div>
 
       {j.mode === "testnet" && j.chainEnabled ? (
-        <div className="card signer" role="radiogroup" aria-labelledby="signer-title">
+        <div className="card signer">
           <h2 className="h3" id="signer-title">
             How you&rsquo;ll approve
           </h2>
-          <div className="signer__options">
+          <div className="signer__options" role="radiogroup" aria-labelledby="signer-title">
             {WALLETS.filter((w) => w.id !== "passkey" || j.passkeys).map((w) => {
               const on = j.senderWallet === w.id;
               const busy = asked === w.id && j.connecting;
@@ -108,14 +108,52 @@ export function ReviewScene({ j }: { j: Journey }) {
               );
             })}
           </div>
-          <p className={`signer__note small${j.walletError ? " signer__error" : " muted"}`} role="status">
-            {j.walletError
-              ? j.walletError
-              : j.senderWallet === "passkey" && j.passkeyAddress
-                ? `Passkey wallet ${shortId(j.passkeyAddress)}: a contract that only your passkey can move. No seed phrase, no XLM: the operator pays every fee.`
-                : j.senderWallet === "freighter" && j.freighterAddress
-                  ? `Freighter ${shortId(j.freighterAddress)} on Testnet. Freighter asks you to approve opening and funding, and the first time, adding USDC and buying test USDC.`
-                  : ""}
+          {j.passkeys ? (
+            <div className="signer__family">
+              <span className="signer__family-label" id="family-signer">
+                Your family confirms with
+              </span>
+              <div className="segmented" role="radiogroup" aria-labelledby="family-signer">
+                {(
+                  [
+                    ["passkey", "Their passkey"],
+                    ["browser", "Their test wallet"],
+                  ] as const
+                ).map(([v, label]) => (
+                  <button
+                    key={v}
+                    type="button"
+                    role="radio"
+                    aria-checked={j.familyWallet === v}
+                    className={j.familyWallet === v ? "is-on" : ""}
+                    disabled={j.connecting}
+                    onClick={() => {
+                      setAsked(`family-${v}`);
+                      j.chooseFamilyWallet(v);
+                    }}
+                  >
+                    {j.familyWallet === v ? <motion.span layoutId="seg-family" className="segmented__pill" /> : null}
+                    <span>{asked === `family-${v}` && j.connecting ? "Creating…" : label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          <p className={`signer__note small${j.walletError || j.familyError ? " signer__error" : " muted"}`} role="status">
+            {[
+              j.walletError ??
+                (j.senderWallet === "passkey" && j.passkeyAddress
+                  ? `Passkey wallet ${shortId(j.passkeyAddress)}: a contract that only your passkey can move. No seed phrase, no XLM: the operator pays every fee.`
+                  : j.senderWallet === "freighter" && j.freighterAddress
+                    ? `Freighter ${shortId(j.freighterAddress)} on Testnet. Freighter asks you to approve opening and funding, and the first time, adding USDC and buying test USDC.`
+                    : ""),
+              j.familyError ??
+                (j.familyWallet === "passkey" && j.familyPasskeyAddress
+                  ? `Family passkey wallet ${shortId(j.familyPasskeyAddress)}: they confirm what arrived with their own passkey, and hold no XLM.`
+                  : ""),
+            ]
+              .filter(Boolean)
+              .join(" ")}
           </p>
         </div>
       ) : null}
@@ -231,8 +269,8 @@ export function ReviewScene({ j }: { j: Journey }) {
       </div>
       <p className="footnote">
         {j.mode === "testnet"
-          ? j.senderWallet === "passkey"
-            ? "Runs on Stellar testnet with test USDC. Your passkey never leaves your device; we only see its public key and signatures."
+          ? j.senderWallet === "passkey" || j.familyWallet === "passkey"
+            ? "Runs on Stellar testnet with test USDC. A passkey never leaves its device; we only see its public key and signatures."
             : "Runs on Stellar testnet with test USDC. Your keys stay with you: in this browser, or in Freighter."
           : "In this preview, approval is simulated and nothing goes on chain. Switch to Stellar testnet under “Under the hood” to sign for real."}
       </p>

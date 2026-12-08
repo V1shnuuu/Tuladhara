@@ -154,6 +154,11 @@ export class Tuladhara {
     return this.remittanceFrom(source).refund_unpaid({ id });
   }
 
+  /** The recipient's delivery confirmation, with another account as source (a passkey wallet's sponsor). */
+  attestFrom(source: string, recipient: string, id: bigint, deliveredMinor: bigint) {
+    return this.remittanceFrom(source).attest_delivery({ recipient, id, delivered_local_minor: deliveredMinor });
+  }
+
   async attachEscrow(operator: Signer, id: bigint): Promise<Sent<string>> {
     return submit(
       await this.remittance(operator).attach_escrow({ operator: operator.address, id }),

@@ -12,7 +12,16 @@ import {
 } from "@tuladhara/sdk";
 import { DEPLOYMENT, familySettled, tuladhara } from "./chain";
 
-const KEY = "tuladhara.testnet.passkey";
+/** Who confirms delivery on testnet: the family's test wallet, or their passkey wallet. */
+export type FamilyWallet = "browser" | "passkey";
+
+/** Who holds the passkey: the sender, or the family who confirms delivery. */
+export type PasskeyRole = "sender" | "family";
+
+const KEYS: Record<PasskeyRole, string> = {
+  sender: "tuladhara.testnet.passkey",
+  family: "tuladhara.testnet.family-passkey",
+};
 
 export interface PasskeyWallet {
   /** base64url credential id, to ask for this passkey again. */
@@ -31,9 +40,9 @@ export function passkeysAvailable(): boolean {
   return typeof window !== "undefined" && typeof window.PublicKeyCredential === "function" && !!DEPLOYMENT.passkeyWalletWasmHash;
 }
 
-export function savedPasskey(): PasskeyWallet | null {
+export function savedPasskey(role: PasskeyRole = "sender"): PasskeyWallet | null {
   try {
-    const v = JSON.parse(localStorage.getItem(KEY) ?? "null") as PasskeyWallet | null;
+    const v = JSON.parse(localStorage.getItem(KEYS[role]) ?? "null") as PasskeyWallet | null;
     return v && typeof v.credentialId === "string" && /^C[A-Z2-7]{55}$/.test(v.wallet) ? v : null;
   } catch {
     return null;
@@ -59,7 +68,7 @@ async function post<T>(body: Record<string, string>): Promise<T> {
 }
 
 /** Create a passkey on this device and a wallet contract that answers only to it. */
-export async function createPasskeyWallet(): Promise<PasskeyWallet> {
+export async function createPasskeyWallet(role: PasskeyRole = "sender"): Promise<PasskeyWallet> {
   let credential: PublicKeyCredential | null;
   try {
     credential = (await navigator.credentials.create({
@@ -68,8 +77,8 @@ export async function createPasskeyWallet(): Promise<PasskeyWallet> {
         rp: { name: "Tuladhara" },
         user: {
           id: crypto.getRandomValues(new Uint8Array(16)),
-          name: `Tuladhara sender · ${new Date().toISOString().slice(0, 10)}`,
-          displayName: "Tuladhara sender (testnet)",
+          name: `Tuladhara ${role} · ${new Date().toISOString().slice(0, 10)}`,
+          displayName: `Tuladhara ${role} (testnet)`,
         },
         pubKeyCredParams: [{ type: "public-key", alg: -7 }], // ES256: P-256, what the wallet verifies
         authenticatorSelection: { residentKey: "preferred", userVerification: "preferred" },
@@ -87,7 +96,7 @@ export async function createPasskeyWallet(): Promise<PasskeyWallet> {
   await familySettled();
   const { wallet } = await post<{ wallet: string }>({ kind: "wallet", publicKey: hex(point) });
   const saved: PasskeyWallet = { credentialId: b64url(new Uint8Array(credential.rawId)), wallet };
-  localStorage.setItem(KEY, JSON.stringify(saved));
+  localStorage.setItem(KEYS[role], JSON.stringify(saved));
   return saved;
 }
 
@@ -142,5 +151,11 @@ export async function passkeyFund(pk: PasskeyWallet, id: bigint): Promise<{ hash
 /** Anyone may refund an unpaid payment; the operator pays the fee. */
 export async function passkeyRefund(pk: PasskeyWallet, id: bigint): Promise<{ hash: string }> {
   const tx = await tuladhara().refundFrom(operator(), id);
+  return submit(await signWithPasskey(tx, pk.wallet, signer(pk)));
+}
+
+/** The family confirms what arrived with their passkey; the operator pays the fee. */
+export async function passkeyAttest(pk: PasskeyWallet, id: bigint, deliveredMinor: bigint): Promise<{ hash: string }> {
+  const tx = await tuladhara().attestFrom(operator(), pk.wallet, id, deliveredMinor);
   return submit(await signWithPasskey(tx, pk.wallet, signer(pk)));
 }

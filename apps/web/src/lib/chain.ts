@@ -27,7 +27,8 @@ export function txUrl(hash: string): string {
 }
 
 export function accountUrl(address: string): string {
-  return `${TESTNET.explorer}/account/${address}`;
+  // Passkey wallets are contracts (C…), shown on the explorer's contract page.
+  return `${TESTNET.explorer}/${address.startsWith("C") ? "contract" : "account"}/${address}`;
 }
 
 // ---- test wallets ----------------------------------------------------------

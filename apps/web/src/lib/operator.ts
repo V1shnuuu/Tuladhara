@@ -233,7 +233,7 @@ export async function sponsorAttest(envelope: string): Promise<{ hash: string; s
 
 /** Most a passkey call may bid: 2 XLM. They cost well under 1. */
 const MAX_PASSKEY_FEE = 20_000_000n;
-const PASSKEY_CALLS = new Set(["open", "fund", "refund_unpaid"]);
+const PASSKEY_CALLS = new Set(["open", "fund", "refund_unpaid", "attest_delivery"]);
 const knownWallets = new Set<string>();
 
 async function isPasskeyWallet(address: string): Promise<boolean> {
@@ -298,12 +298,19 @@ export async function passkeyCall(envelope: string): Promise<{ hash: string; val
   const { call, tx } = checked(() => contractCall(TESTNET, envelope));
   if (call.source !== op.address) throw new Refused(400, "The operator must be the source.");
   if (call.contract !== CONTRACTS.remittance || !PASSKEY_CALLS.has(call.fn))
-    throw new Refused(400, "Only opening, funding or refunding a payment can be sponsored.");
+    throw new Refused(400, "Only opening, funding, refunding or confirming a payment can be sponsored.");
   // The operator's signature must pay the fee and nothing else.
   if (call.sourceAuth || call.authorizers.includes(op.address))
     throw new Refused(400, "The operator does not authorize anything here.");
   if (call.fee > MAX_PASSKEY_FEE) throw new Refused(400, "The fee bid is too high to sponsor.");
-  if (call.fn !== "refund_unpaid") {
+  if (call.fn === "attest_delivery") {
+    const [recipient, id] = call.args;
+    if (typeof recipient !== "string" || typeof id !== "bigint" || !(await isPasskeyWallet(recipient)) || !call.authorizers.includes(recipient))
+      throw new Refused(400, "The confirmation must be signed by the passkey wallet it names.");
+    const r = await tuladhara().get(id);
+    if (r.recipient !== recipient) throw new Refused(403, "Only this payment's recipient can confirm it.");
+    if (r.state !== "Paid") throw new Refused(409, "This payment is not waiting for confirmation.");
+  } else if (call.fn !== "refund_unpaid") {
     const sender = call.args[0];
     if (typeof sender !== "string" || !(await isPasskeyWallet(sender)) || !call.authorizers.includes(sender))
       throw new Refused(400, "The sender must be a passkey wallet that signed this call.");

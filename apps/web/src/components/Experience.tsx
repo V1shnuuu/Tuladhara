@@ -6,7 +6,7 @@ import { LIMITS } from "@/lib/config";
 import { ContractError } from "@tuladhara/sdk";
 import type { ChainEvent } from "@/lib/events";
 import { callOperator, connectFreighter, prepareWallets, sponsoredAttest, tuladhara, wallets, type SenderWallet } from "@/lib/chain";
-import { createPasskeyWallet, passkeysAvailable, savedPasskey } from "@/lib/passkey";
+import { createPasskeyWallet, passkeyAttest, passkeysAvailable, savedPasskey, type FamilyWallet } from "@/lib/passkey";
 import { senderFor } from "@/lib/sender";
 import {
   chainReceiptId,
@@ -84,6 +84,12 @@ export interface Journey {
   walletError: string | null;
   connecting: boolean;
   chooseSenderWallet: (w: SenderWallet) => void;
+  /** Who confirms delivery on testnet: the family's test wallet, or their passkey wallet. */
+  familyWallet: FamilyWallet;
+  /** The family's passkey wallet (C…), once created on this device. */
+  familyPasskeyAddress: string | null;
+  familyError: string | null;
+  chooseFamilyWallet: (w: FamilyWallet) => void;
   /** The remittance contract's latest events, newest first, while the board is open. */
   events: ChainEvent[];
   /** Whether the last read of events succeeded. */
@@ -128,6 +134,9 @@ export function Experience() {
   const [senderWallet, setSenderWallet] = useState<SenderWallet>("browser");
   const [freighterAddress, setFreighterAddress] = useState<string | null>(null);
   const [passkeyAddress, setPasskeyAddress] = useState<string | null>(null);
+  const [familyWallet, setFamilyWallet] = useState<FamilyWallet>("browser");
+  const [familyPasskeyAddress, setFamilyPasskeyAddress] = useState<string | null>(null);
+  const [familyError, setFamilyError] = useState<string | null>(null);
   const [walletError, setWalletError] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(false);
   const [passkeys, setPasskeys] = useState(false);
@@ -251,6 +260,31 @@ export function Experience() {
       .catch((e: unknown) => {
         setWalletError(e instanceof Error ? e.message : "Could not connect this wallet.");
         setSenderWallet("browser");
+      })
+      .finally(() => setConnecting(false));
+  }, []);
+
+  const chooseFamilyWallet = useCallback((w: FamilyWallet) => {
+    setFamilyError(null);
+    if (w === "browser") {
+      setFamilyWallet("browser");
+      return;
+    }
+    const saved = savedPasskey("family");
+    if (saved) {
+      setFamilyPasskeyAddress(saved.wallet);
+      setFamilyWallet("passkey");
+      return;
+    }
+    setConnecting(true);
+    createPasskeyWallet("family")
+      .then((pk) => {
+        setFamilyPasskeyAddress(pk.wallet);
+        setFamilyWallet("passkey");
+      })
+      .catch((e: unknown) => {
+        setFamilyError(e instanceof Error ? e.message : "Could not create the family's passkey.");
+        setFamilyWallet("browser");
       })
       .finally(() => setConnecting(false));
   }, []);
@@ -402,7 +436,6 @@ export function Experience() {
 
   const runTestnet = useCallback(
     async (my: number, t: Transfer, q: Quote) => {
-      const family = wallets().family;
       try {
         const sender = senderFor(t.chain!.sender);
         const { ask } = sender;
@@ -411,7 +444,7 @@ export function Experience() {
         if (Date.now() >= q.expiresAt - 3000) throw new Error("The quote expired while your wallet was being prepared. Go back and get a fresh one.");
         progress(my, `Checking the rate and opening the payment on Stellar.${ask}`);
         const opened = await sender.open({
-          recipient: family.address,
+          recipient: t.chain!.recipient,
           usdcStroops: usdcToStroops(t.usdc),
           quotedMinor: t.quotedMinor,
           maxSpreadBps: t.limitBps,
@@ -466,7 +499,8 @@ export function Experience() {
         : senderWallet === "freighter" && freighterAddress
           ? freighterAddress
           : wallets().sender.address;
-    const w = testnet ? { sender: senderAddress, family: wallets().family.address } : null;
+    const familyAddress = familyWallet === "passkey" && familyPasskeyAddress ? familyPasskeyAddress : wallets().family.address;
+    const w = testnet ? { sender: senderAddress, family: familyAddress } : null;
     const t: Transfer = {
       id: newId(),
       recipient,
@@ -497,7 +531,7 @@ export function Experience() {
     show("track", true);
     if (testnet) void runTestnet(my, t, quote);
     return "ok";
-  }, [quote, recipient, ready, assessment, stale, usdc, limitBps, minimumMinor, scenario, show, mode, chainEnabled, runTestnet, senderWallet, freighterAddress, passkeyAddress]);
+  }, [quote, recipient, ready, assessment, stale, usdc, limitBps, minimumMinor, scenario, show, mode, chainEnabled, runTestnet, senderWallet, freighterAddress, passkeyAddress, familyWallet, familyPasskeyAddress]);
 
   const familyConfirm = useCallback(
     (deliveredMinor: bigint) => {
@@ -508,11 +542,20 @@ export function Experience() {
         return;
       }
       const id = transfer.chain.id;
+      const named = transfer.chain.recipient;
       const my = run.current;
       void (async () => {
         try {
-          progress(my, "Your family is confirming on Stellar. The operator pays the fee.");
-          const attested = await sponsoredAttest(id, deliveredMinor);
+          const family = named.startsWith("C") ? savedPasskey("family") : null;
+          if (named.startsWith("C") && family?.wallet !== named)
+            throw new Error("This payment names a family passkey wallet that is not saved in this browser.");
+          progress(
+            my,
+            family
+              ? "Your family is confirming with their passkey. The operator pays the fee."
+              : "Your family is confirming on Stellar. The operator pays the fee.",
+          );
+          const attested = family ? await passkeyAttest(family, id, deliveredMinor) : await sponsoredAttest(id, deliveredMinor);
           reach(my, ok ? "Delivered" : "Disputed", attested.hash, { deliveredMinor });
           if (!ok) return;
           progress(my, "Releasing escrow and publishing the receipt");
@@ -602,6 +645,10 @@ export function Experience() {
     walletError,
     connecting,
     chooseSenderWallet,
+    familyWallet,
+    familyPasskeyAddress,
+    familyError,
+    chooseFamilyWallet,
     events,
     eventsLive,
     approve,

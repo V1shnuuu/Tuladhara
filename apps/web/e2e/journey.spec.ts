@@ -136,7 +136,7 @@ test.describe("passkey wallet", () => {
   // WebAuthn refuses IP addresses as the relying party, so this runs on localhost.
   test.use({ baseURL: "http://localhost:3000" });
 
-  test("a real transfer signed with a passkey: no seed phrase, no XLM", async ({ page, request }) => {
+  test("a real transfer where sender and family both sign with passkeys: no seed phrase, no XLM", async ({ page, request }) => {
     const status = (await (await request.get("http://127.0.0.1:3000/api/chain/status")).json()) as { enabled: boolean };
     test.skip(!status.enabled, "testnet transfers are off here");
     test.setTimeout(300_000);
@@ -149,8 +149,11 @@ test.describe("passkey wallet", () => {
     await toAmount(page);
     await approve(page);
     await runIn(page, "Stellar testnet");
-    await page.getByRole("radio", { name: "Passkey" }).click();
+    await page.getByRole("radio", { name: "Passkey, recommended" }).click();
     await expect(page.getByText(/Passkey wallet C\w{3}…\w{4}: a contract that only your passkey can move/)).toBeVisible({ timeout: 60_000 });
+    await page.getByRole("radio", { name: "Their passkey" }).click();
+    await expect(page.getByText(/Family passkey wallet C\w{3}…\w{4}: they confirm what arrived with their own passkey/)).toBeVisible({ timeout: 60_000 });
+    await page.locator(".signer").screenshot({ path: `${shots}/12-passkey-review.png` });
     await page.getByRole("button", { name: "Approve this payment" }).click();
     await expect(page.getByText("Did ฿")).toBeVisible({ timeout: 180_000 });
     await expect(page.getByRole("link", { name: /view transaction on Stellar Expert/ })).toHaveCount(4);
@@ -170,7 +173,7 @@ test("choosing Freighter without the extension explains and keeps the test walle
   await runIn(page, "Stellar testnet");
   await page.getByRole("radio", { name: "Freighter" }).click();
   await expect(page.getByText(/Freighter is not installed in this browser/)).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByRole("radio", { name: "Test wallet" })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("radio", { name: "Test wallet", exact: true })).toHaveAttribute("aria-checked", "true");
   expect(errors).toEqual([]);
 });
 
@@ -181,6 +184,8 @@ test("dark theme and mobile layout render", async ({ page }) => {
   await page.getByRole("button", { name: "Use dark theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.getByText(/oracle reading/)).toBeVisible({ timeout: 20_000 });
+  // Let the theme's colour transition and the entrance animations finish.
+  await page.waitForTimeout(1500);
   await page.screenshot({ path: `${shots}/09-mobile-dark.png`, fullPage: true });
   expect(errors).toEqual([]);
 });
