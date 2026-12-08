@@ -32,7 +32,26 @@ export function RefusedScene({ j }: { j: Journey }) {
     if (!stale && (!a || a.verdict !== "beyond")) go(thenReview && a ? "review" : "amount");
   }, [stale, a, thenReview, go]);
 
-  if (!a || !j.quote || !j.ready) return null;
+  if (!j.ready) return null;
+  if (!a || !j.quote) {
+    // Stale market data before any quote exists: nothing to compare yet, only the pause to explain.
+    if (variant !== "stale") return null;
+    const waited = Math.round(j.now / 1000 - j.ready.timestamp);
+    return (
+      <section className="panel-scene refused" role="status" aria-labelledby="refused-title">
+        <div className="scene-head">
+          <Pill tone="caution">Paused for a moment</Pill>
+          <SplitHeadline as="h1" id="refused-title" className="h1" text="Market data is a minute old" />
+          <p className="lede">We will refresh it. We only compare offers against a fresh market rate, so we paused instead of guessing.</p>
+        </div>
+        <div className="card rows">
+          <Row k="Last market reading" v={`${waited} s ago`} />
+          <Row k="We accept up to" v={`${LIMITS.maxOracleAgeSecs} s`} />
+          <Row k="Automatic retries" v={`${tries} of 3`} />
+        </div>
+      </section>
+    );
+  }
   const s = suggestions(a.spread, j.quote.quotedMinor, j.minimumMinor, j.usdc, j.ready);
   const shortfall = j.minimumMinor - j.quote.quotedMinor;
   const age = Math.round(j.now / 1000 - j.ready.timestamp);

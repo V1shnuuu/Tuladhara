@@ -37,10 +37,15 @@ export function SpreadMeter({ title, marketMinor, quotedMinor, spreadBps, limitB
   const max = scaleMaxPercent(limitPct, spreadPct, minimumPct ?? 0);
   const pos = (p: number) => `${Math.min(100, Math.max(0, (p / max) * 100))}%`;
   const showMinimum = minimumPct !== null && minimumPct >= 0 && minimumPct <= max;
+  // The guarantee that applies: the larger of the limit's floor and the minimum (as the contract checks).
+  const byLimit = (marketMinor * BigInt(10_000 - limitBps)) / 10_000n;
+  const floorMinor = minimumMinor > byLimit ? minimumMinor : byLimit;
+  const floorSource = minimumMinor > byLimit ? "your minimum" : "from your limit";
   const sentence =
     `Market ${formatThb(marketMinor)}. ${quoteLabel} ${formatThb(quotedMinor)}, ${formatPercent(spreadBps)} below market. ` +
     `Your limit ${formatPercent(limitBps)}.` +
     (minimumMinor > 0n ? ` Your minimum ${formatThb(minimumMinor)}.` : "") +
+    ` Guaranteed at least ${formatThb(floorMinor)}.` +
     ` Verdict: ${VERDICT_WORDS[verdict]}.`;
 
   return (
@@ -94,8 +99,9 @@ export function SpreadMeter({ title, marketMinor, quotedMinor, spreadBps, limitB
         </div>
         <div className="meter__legend-item">
           <span className="meter__glyph meter__glyph--minimum" aria-hidden="true" />
-          <span className="meter__legend-label">Your minimum</span>
-          <span className="meter__legend-value tabular">{minimumMinor > 0n ? formatThb(minimumMinor) : "Not set"}</span>
+          <span className="meter__legend-label">Guaranteed at least</span>
+          <span className="meter__legend-value tabular">{formatThb(floorMinor)}</span>
+          <span className="meter__legend-note">{floorSource}</span>
         </div>
       </div>
       <p className="sr-only" aria-live="polite">

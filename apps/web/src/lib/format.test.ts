@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ago, formatPercent, formatThb, shortId } from "./format";
+import { ago, formatDate, formatPercent, formatThb, formatTime, shortId } from "./format";
 
 describe("format", () => {
   it("formats baht from satang with a true minus sign", () => {
@@ -21,5 +21,18 @@ describe("format", () => {
 
   it("shortens ids", () => {
     expect(shortId("ABCDEF123456")).toBe("ABCD…3456");
+  });
+});
+
+describe("dates", () => {
+  const at = Date.UTC(2026, 11, 8, 12, 38, 5);
+
+  it("names the zone so a receipt reads the same anywhere", () => {
+    expect(formatDate(at, "UTC")).toBe("8 Dec 2026, 12:38 UTC");
+    expect(formatDate(at, "Asia/Kolkata")).toBe("8 Dec 2026, 18:08 GMT+5:30");
+  });
+
+  it("puts timeline times in the same zone", () => {
+    expect(formatTime(at, "Asia/Kolkata")).toBe("18:08:05");
   });
 });

@@ -22,6 +22,8 @@ export function Home({ j }: { j: Journey }) {
   const m = j.ready;
   const market = m ? marketMinorFor(SAMPLE_USDC, m) : null;
   const quoted = market !== null ? (market * (10_000n - HOUSE_BPS)) / 10_000n : null;
+  // Rounded up, as the contract measures it, so the caption matches the meter.
+  const sampleSpread = market !== null && quoted !== null ? Number(spreadBps(market, quoted)) : null;
   const totals = j.receipts.reduce(
     (a, r) => (r.spreadPaidBps === null ? a : { n: a.n + 1, vol: a.vol + r.usdc, w: a.w + r.usdc * r.spreadPaidBps }),
     { n: 0, vol: 0, w: 0 },
@@ -81,7 +83,7 @@ export function Home({ j }: { j: Journey }) {
               title={`Today, ${SAMPLE_USDC} USDC to ${CORRIDOR.country}`}
               marketMinor={market}
               quotedMinor={quoted}
-              spreadBps={Number(spreadBps(market, quoted))}
+              spreadBps={sampleSpread ?? 0}
               limitBps={100}
               minimumMinor={0n}
               verdict="within"
@@ -93,7 +95,9 @@ export function Home({ j }: { j: Journey }) {
               <span className="skeleton" style={{ width: "80%" }} />
             </div>
           )}
-          <p className="hint">Illustration: a 0.60% offer against a 1.00% limit, at the live rate.</p>
+          <p className="hint">
+            Illustration: an offer {sampleSpread !== null ? formatPercent(sampleSpread) : "0.6%"} under market against a 1.00% limit, at the live rate.
+          </p>
         </motion.div>
       </section>
 

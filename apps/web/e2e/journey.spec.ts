@@ -141,6 +141,7 @@ test("a real transfer on Stellar testnet: open, escrow, fund, payout, confirm, r
   // Wallet setup (first run), open, attach_escrow, fund, mark_paid: each waits for the network.
   await expect(page.getByText("Did ฿")).toBeVisible({ timeout: 180_000 });
   await expect(page.getByRole("link", { name: /view transaction on Stellar Expert/ })).toHaveCount(4);
+  await page.waitForTimeout(1500); // let the family's phone settle for the screenshot
   await page.screenshot({ path: `${shots}/10-testnet-track.png`, fullPage: true });
   await page.getByRole("button", { name: "Yes, it arrived" }).click();
   await page.getByRole("button", { name: "View receipt" }).click({ timeout: 90_000 });
