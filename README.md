@@ -6,7 +6,35 @@ Tuladhara sends USDC on Stellar to a family member in Thailand, paid out in Thai
 
 > Payments are bounded against a decentralized price oracle, and delivery is attested by the recipient.
 
-![Rust](https://img.shields.io/badge/contracts-Rust%20%2F%20Soroban-B7410E) ![TypeScript](https://img.shields.io/badge/app-TypeScript%20%2F%20React-3178C6) ![Network](https://img.shields.io/badge/network-Stellar%20testnet-0E7A5F) ![License](https://img.shields.io/badge/license-MIT-lightgrey)
+[![CI](https://github.com/V1shnuuu/Tuladhara/actions/workflows/ci.yml/badge.svg)](https://github.com/V1shnuuu/Tuladhara/actions/workflows/ci.yml) ![Rust](https://img.shields.io/badge/contracts-Rust%20%2F%20Soroban-B7410E) ![TypeScript](https://img.shields.io/badge/app-TypeScript%20%2F%20React-3178C6) ![Network](https://img.shields.io/badge/network-Stellar%20testnet-0E7A5F) ![License](https://img.shields.io/badge/license-MIT-lightgrey)
+
+<!-- Live demo: add the deployed URL here. Demo video: add the link here. -->
+
+![Home: the live market rate and a spread check against it](docs/screenshots/01-home.webp)
+
+## See it work
+
+A real transfer on Stellar testnet, through the web app: every step is a transaction on the deployed contracts, and the receipt is written to the receipts contract.
+
+| Track: each step links to its transaction | Receipt: what arrived, against the market at send |
+|---|---|
+| ![Track](docs/screenshots/10-testnet-track.webp) | ![Receipt](docs/screenshots/11-testnet-receipt.webp) |
+
+| An offer worse than the limit is refused | The Spread Board reads the receipts contract |
+|---|---|
+| ![Refused](docs/screenshots/08-refused.webp) | ![Spread Board](docs/screenshots/07-board.webp) |
+
+The first transfer, step by step (2 USDC, quoted ฿67.39 against a ฿67.73 market, 0.51% under):
+[open](https://stellar.expert/explorer/testnet/tx/c9c93578bd5ed3af98cb90c9dada0319c032d6bec7f9d016e1dd1a7123c17188) ·
+[attach escrow](https://stellar.expert/explorer/testnet/tx/1345e9065d67c32612aa7f3666d54442c3f84bf4a9ee0a94e3672925958f0ae9) ·
+[fund](https://stellar.expert/explorer/testnet/tx/486ee9f8962817551b0c12c2366f465cfd7f9156ad562a6251ebee129eb8025e) ·
+[mark paid](https://stellar.expert/explorer/testnet/tx/0a0605ae216ab77ea2fabd9090b61630904298eaf999208510930707b6a0aff4) ·
+[family confirms](https://stellar.expert/explorer/testnet/tx/eb1509df1490803ec7dbc5548c4011647d9d07fc2e556247d0c016ad6b11e09c) ·
+[finalize and receipt](https://stellar.expert/explorer/testnet/tx/cd6bea8114b2a7b4775560b9d26e6f5fe7fce4fa1c16e758f1be3a106b3a4c84).
+A shortfall resolved by the arbiter: [resolve](https://stellar.expert/explorer/testnet/tx/12f9019ab8cb9148bfd59337ee36e9c2667c5336386f5eac3329d973e8c95e9f).
+Every receipt so far: [receipts contract](https://stellar.expert/explorer/testnet/contract/CCEIVRN3VCL2A3BIFH7MMTJWPSYH2LINHJO4Q3ATIU63KT4Z5L3PTZUB).
+
+Why it is built this way: [architecture decision records](docs/adr/README.md).
 
 ---
 
@@ -226,7 +254,7 @@ apps/operator   Operator watcher: time-based settlement (TypeScript)
 packages/sdk    Typed client for the deployed contracts, test wallets, error messages
 packages/       Generated bindings; config and payout-partner client (not written yet)
 scripts/        Deploy, on-chain e2e, arbiter console, golden vectors, bindings
-docs/           Versions, design system, spike evidence
+docs/           Decision records (adr/), versions, design system, spike evidence, screenshots
 ```
 
 ## Trust
