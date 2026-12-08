@@ -120,7 +120,7 @@ export function Home({ j }: { j: Journey }) {
         </InView>
         <ol className="steps__list">
           {STEPS.map((s, i) => (
-            <InView key={s.title} delay={i * 0.12} className="step card">
+            <InView key={s.title} as="li" delay={i * 0.12} className="step card">
               <span className="step__num tabular">0{i + 1}</span>
               <p>
                 <strong>{s.title}</strong> {s.body}

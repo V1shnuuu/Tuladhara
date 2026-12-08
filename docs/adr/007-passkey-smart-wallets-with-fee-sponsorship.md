@@ -14,4 +14,4 @@ Senders and families should not manage seed phrases or hold XLM for fees. Spike 
 ## Consequences
 - Replaces the browser keypairs of ADR-006 for anything beyond testnet.
 - The sponsor endpoint needs the same abuse limits as the operator endpoint, plus per-wallet quotas.
-- Until this is built, Freighter (a browser extension) is the interim option for people who want to sign with their own wallet.
+- Until this is built, Freighter (a browser extension) is the interim option for people who want to sign with their own wallet. It is available on testnet as the "Your wallet" choice ([ADR-006](006-testnet-demo-wallets-and-simulated-payout.md)).

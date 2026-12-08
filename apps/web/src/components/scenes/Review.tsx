@@ -134,9 +134,42 @@ export function ReviewScene({ j }: { j: Journey }) {
               <p className="muted small">
                 {!j.chainEnabled && j.chainPaused ? `${j.chainPaused} ` : ""}
                 {j.mode === "testnet"
-                  ? "Real contracts and test USDC. A test wallet in this browser signs for you; the payout partner is simulated, every on-chain check is real."
+                  ? `Real contracts and test USDC. ${j.senderWallet === "freighter" ? "You sign in Freighter" : "A test wallet in this browser signs for you"}; the payout partner is simulated, every on-chain check is real.`
                   : "Runs in your browser with compressed timings. Nothing goes on chain."}
               </p>
+              {j.mode === "testnet" && j.chainEnabled ? (
+                <>
+                  <h3 className="h3">Your wallet</h3>
+                  <div className="segmented" role="radiogroup" aria-label="Your wallet">
+                    {(
+                      [
+                        ["browser", "Test wallet"],
+                        ["freighter", "Freighter"],
+                      ] as const
+                    ).map(([v, label]) => (
+                      <button
+                        key={v}
+                        type="button"
+                        role="radio"
+                        aria-checked={j.senderWallet === v}
+                        className={j.senderWallet === v ? "is-on" : ""}
+                        disabled={j.connecting}
+                        onClick={() => j.chooseSenderWallet(v)}
+                      >
+                        {j.senderWallet === v ? <motion.span layoutId="seg-wallet" className="segmented__pill" /> : null}
+                        <span>{v === "freighter" && j.connecting ? "Connecting…" : label}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <p className="muted small" role="status">
+                    {j.freighterError
+                      ? j.freighterError
+                      : j.senderWallet === "freighter" && j.freighterAddress
+                        ? `Freighter ${shortId(j.freighterAddress)} on Testnet. Freighter asks you to approve opening and funding, and the first time, adding USDC and buying test USDC.`
+                        : "A key kept in this browser, funded by friendbot. Nothing to install."}
+                  </p>
+                </>
+              ) : null}
               <h3 className="h3">Outcome</h3>
               <div className="segmented" role="radiogroup" aria-label="Outcome">
                 {(

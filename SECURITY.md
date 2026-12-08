@@ -1,0 +1,58 @@
+# Security
+
+Tuladhara is a **testnet demonstration**. Its contracts hold test USDC only and have not been audited. Do not deploy them to mainnet or send them real funds.
+
+## Reporting a vulnerability
+
+Report it privately through [GitHub's private vulnerability reporting](https://github.com/V1shnuuu/Tuladhara/security/advisories/new), not in a public issue. Include the contract or route, the steps to reproduce, and, where you can, a testnet transaction hash.
+
+You will get a reply within 7 days. Fixes are made on `main` and redeployed to testnet. There is no bug bounty.
+
+## What is in scope
+
+- The Soroban contracts in `contracts/` (`remittance`, `rate_guard`, `receipts`, `escrow_agent`, `landed_types`).
+- The web app's server routes in `apps/web/src/app/api/`, above all `/api/chain/operator`, which signs with the operator key.
+- The SDK in `packages/sdk` and the operator watcher in `apps/operator`.
+
+Out of scope: the vendored Trustless Work escrow wasm (report to Trustless Work), the Reflector oracle (report to Reflector), Stellar testnet itself, and the browser test wallets described below.
+
+## Who is trusted with what
+
+The contracts have no upgrade function. Each privileged address can do only the following:
+
+| Role | Can | Cannot |
+|---|---|---|
+| **Operator** (fronts the baht) | Attach an escrow to an open transfer, and mark it paid with a payout amount. The payout is re-checked against the oracle and the sender's limits. | Release escrowed USDC to itself: release needs the recipient's confirmation or an unchallenged window. Change an escrow's terms or move another transfer's funds. |
+| **Arbiter** | Split a *disputed* transfer's escrow between sender and operator. The two amounts must add up to the escrowed amount exactly. | Act on a transfer that is not disputed, or send funds to anyone but the sender and operator. |
+| **Rate guard admin** | Enable or disable a currency corridor. | Change a transfer's quote, or the oracle age limit set at deployment. |
+| **Receipts admin** | Set which contract may write receipts, once. | Edit or delete a receipt. |
+| **Reflector oracle** | Provide the FX reading every offer is checked against. A wrong reading would pass a bad quote. | Sign or move funds. |
+
+Each transfer's escrow is a separate contract. Its admin and platform roles are held by the receipts contract, which has no code that calls an escrow. Its dispute resolver is `escrow_agent`, which obeys only the remittance contract. So no person's key can alter or drain an escrow ([ADR-004](docs/adr/004-one-escrow-per-remittance-no-key-can-alter-it.md)).
+
+What the chain does not check is listed under [Trust in the README](README.md#trust).
+
+## Testnet shortcuts (by design, not vulnerabilities)
+
+These keep the demo usable without a wallet install or a banking partner ([ADR-006](docs/adr/006-testnet-demo-wallets-and-simulated-payout.md)):
+
+- **Browser test wallets.** The sender's and recipient's testnet secret keys are generated in the browser and kept in `localStorage`. Anyone with access to that browser profile can use them. They hold only friendbot XLM and test USDC.
+- **Simulated payout.** No baht is sent. The operator marks the payout as made, and the recipient's in-app confirmation stands in for the bank's.
+- **Operator key on the server.** The web server holds `OPERATOR_SECRET_KEY`, a testnet key, so that visitors can run real transfers.
+
+## Abuse limits on the operator route
+
+`/api/chain/operator` spends the operator's testnet XLM on fees, so it:
+
+- accepts only same-origin requests;
+- allows 15 calls a minute per client and 300 an hour in total, answering `429` with `Retry-After` past either limit;
+- acts only on transfers opened in the last 15 minutes and in the state the step expects;
+- pauses testnet mode for everyone once the operator's balance falls below `OPERATOR_MIN_XLM` (default 100 XLM).
+
+These limit spending; they do not authenticate visitors. The worst an abuser can do is use up test XLM and pause testnet mode, which leaves the instant preview working.
+
+## Secrets
+
+- Keys stay in the Stellar CLI keystore or a git-ignored `.env.local`. `.env.example` lists the variable names only.
+- CI runs [gitleaks](https://github.com/gitleaks/gitleaks) over the full git history on every push and pull request. Its rules include one for Stellar secret seeds ([`.gitleaks.toml`](.gitleaks.toml)).
+- If a key is ever committed, treat it as leaked: rotate it (create a new testnet account and redeploy), then remove it from history.

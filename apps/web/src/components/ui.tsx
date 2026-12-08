@@ -1,7 +1,7 @@
 "use client";
 
 import { animate, motion, useInView, useMotionValue, useReducedMotion, type HTMLMotionProps, type Variants } from "motion/react";
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { EASE_OUT } from "@/design/tokens";
 
@@ -148,17 +148,22 @@ export function SplitHeadline({ text, as: Tag = "h1", className, id }: { text: s
   );
 }
 
-export function InView({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
-  const ref = useRef<HTMLDivElement>(null);
+export function InView({ children, className, delay = 0, as = "div" }: { children: ReactNode; className?: string; delay?: number; as?: "div" | "li" }) {
+  const ref = useRef<HTMLElement>(null);
   const seen = useInView(ref, { once: true, margin: "-10% 0px" });
-  return (
-    <motion.div
-      ref={ref}
-      className={className}
-      initial={{ opacity: 0, y: 40 }}
-      animate={seen ? { opacity: 1, y: 0 } : {}}
-      transition={{ duration: 0.8, ease: EASE, delay }}
-    >
+  const props = {
+    className,
+    initial: { opacity: 0, y: 40 },
+    animate: seen ? { opacity: 1, y: 0 } : {},
+    transition: { duration: 0.8, ease: EASE, delay },
+  };
+  // A list item inside <ol>/<ul> must be an <li> for assistive technology to read the list.
+  return as === "li" ? (
+    <motion.li ref={ref as RefObject<HTMLLIElement>} {...props}>
+      {children}
+    </motion.li>
+  ) : (
+    <motion.div ref={ref as RefObject<HTMLDivElement>} {...props}>
       {children}
     </motion.div>
   );

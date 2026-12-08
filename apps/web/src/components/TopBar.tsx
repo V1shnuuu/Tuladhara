@@ -101,7 +101,7 @@ export function TopBar({ scene, reached, theme, onTheme, onNavigate, live }: Pro
                 </p>
                 {live ? (
                   <p>
-                    <strong>Payments run on the deployed contracts.</strong> A test wallet in this browser signs with test USDC: escrow, the
+                    <strong>Payments run on the deployed contracts.</strong> A test wallet in this browser, or your own Freighter account, signs with test USDC: escrow, the
                     rate check, your family&rsquo;s confirmation and the receipt are real testnet transactions. The baht payout itself is
                     simulated until the payout partner is connected. No real money moves.
                   </p>

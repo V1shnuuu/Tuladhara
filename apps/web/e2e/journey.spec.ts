@@ -1,46 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { approve, runIn, shots, toAmount, waitForQuote, watchConsole } from "./helpers";
 
-const shots = "test-results/scenes";
-
-function watchConsole(page: Page): string[] {
-  const errors: string[] = [];
-  page.on("console", (m) => {
-    if (m.type() === "error") errors.push(m.text());
-  });
-  page.on("pageerror", (e) => errors.push(e.message));
-  return errors;
-}
-
-async function toAmount(page: Page) {
-  await page.goto("/");
-  await expect(page.getByRole("heading", { name: /See the rate before you send/ })).toBeVisible();
-  await expect(page.getByText(/oracle reading/)).toBeVisible({ timeout: 20_000 });
-  await page.screenshot({ path: `${shots}/01-home.png`, fullPage: true });
-  await page.getByRole("button", { name: "Send money" }).click();
-  await expect(page.getByRole("heading", { name: "Who are you sending to?" })).toBeVisible();
-  await page.getByRole("button", { name: "Use a sample PromptPay code" }).click();
-  await expect(page.getByText("SOMCHAI JAIDEE")).toBeVisible();
-  await page.screenshot({ path: `${shots}/02-recipient.png`, fullPage: true });
-  await page.getByRole("button", { name: "Continue", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "How much, and how far from market?" })).toBeVisible();
-}
-
-async function waitForQuote(page: Page) {
-  await expect(page.getByRole("timer")).toBeVisible({ timeout: 15_000 });
-}
-
-/** Pick where the payment runs, from the Review scene's "Under the hood" panel. */
-async function runIn(page: Page, where: "Stellar testnet" | "Instant preview") {
-  const toggle = page.getByRole("button", { name: "Under the hood" });
-  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
-  await page.getByRole("radio", { name: where }).click();
-}
-
-async function approve(page: Page) {
-  await waitForQuote(page);
-  await page.getByRole("button", { name: "Review", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "SOMCHAI JAIDEE receives" })).toBeVisible();
-}
 
 test("send, family confirms, receipt", async ({ page }) => {
   const errors = watchConsole(page);
@@ -128,7 +88,9 @@ test("a shortfall goes to a reviewer", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("a real transfer on Stellar testnet: open, escrow, fund, payout, confirm, receipt", async ({ page }) => {
+test("a real transfer on Stellar testnet: open, escrow, fund, payout, confirm, receipt", async ({ page, request }) => {
+  const status = (await (await request.get("/api/chain/status")).json()) as { enabled: boolean; paused: string | null };
+  test.skip(!status.enabled, `testnet transfers are off here: ${status.paused ?? "unknown"}`);
   test.setTimeout(300_000);
   const errors = watchConsole(page);
   await toAmount(page);
@@ -152,6 +114,19 @@ test("a real transfer on Stellar testnet: open, escrow, fund, payout, confirm, r
   await page.screenshot({ path: `${shots}/11-testnet-receipt.png`, fullPage: true });
   await page.getByRole("button", { name: "Spread Board" }).first().click();
   await expect(page.getByRole("button", { name: /^#\d+$/ }).first()).toBeVisible({ timeout: 20_000 });
+  expect(errors).toEqual([]);
+});
+
+test("choosing Freighter without the extension explains and keeps the test wallet", async ({ page, request }) => {
+  const status = (await (await request.get("/api/chain/status")).json()) as { enabled: boolean };
+  test.skip(!status.enabled, "the wallet choice appears only when testnet transfers are on");
+  const errors = watchConsole(page);
+  await toAmount(page);
+  await approve(page);
+  await runIn(page, "Stellar testnet");
+  await page.getByRole("radio", { name: "Freighter" }).click();
+  await expect(page.getByText(/Freighter is not installed in this browser/)).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("radio", { name: "Test wallet" })).toHaveAttribute("aria-checked", "true");
   expect(errors).toEqual([]);
 });
 

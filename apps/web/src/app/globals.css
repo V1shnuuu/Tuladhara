@@ -697,6 +697,7 @@ p {
 }
 .meter--at-limit {
   --tone: var(--color-caution);
+  --tone-text: var(--color-caution-strong);
 }
 .meter--beyond {
   --tone: var(--color-danger);
@@ -834,7 +835,7 @@ p {
 .meter__legend-note {
   font-size: 12px;
   font-weight: 700;
-  color: var(--tone);
+  color: var(--tone-text, var(--tone));
 }
 .meter__glyph {
   display: inline-block;

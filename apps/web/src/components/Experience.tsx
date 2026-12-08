@@ -4,7 +4,7 @@ import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { LIMITS } from "@/lib/config";
 import { ContractError } from "@tuladhara/sdk";
-import { callOperator, prepareWallets, tuladhara, wallets } from "@/lib/chain";
+import { callOperator, connectFreighter, freighterSigner, prepareWallets, senderSigner, tuladhara, wallets, type SenderWallet } from "@/lib/chain";
 import {
   chainReceiptId,
   chainReceiptView,
@@ -69,6 +69,14 @@ export interface Journey {
   chainPaused: string | null;
   mode: Mode;
   setMode: (m: Mode) => void;
+  /** Who signs as the sender on testnet: the test wallet in this browser, or Freighter. */
+  senderWallet: SenderWallet;
+  /** The connected Freighter address, once the sender has connected. */
+  freighterAddress: string | null;
+  /** Why connecting Freighter failed, if it did. */
+  freighterError: string | null;
+  connecting: boolean;
+  chooseSenderWallet: (w: SenderWallet) => void;
   approve: () => Promise<"ok" | "expired" | "refused">;
   transfer: Transfer | null;
   familyConfirm: (deliveredMinor: bigint) => void;
@@ -106,6 +114,10 @@ export function Experience() {
   const [chainEnabled, setChainEnabled] = useState(false);
   const [chainPaused, setChainPaused] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>("preview");
+  const [senderWallet, setSenderWallet] = useState<SenderWallet>("browser");
+  const [freighterAddress, setFreighterAddress] = useState<string | null>(null);
+  const [freighterError, setFreighterError] = useState<string | null>(null);
+  const [connecting, setConnecting] = useState(false);
   const [chainReceipts, setChainReceipts] = useState<ReceiptView[]>([]);
   /** Bumped whenever a transfer is replaced, so a running testnet sequence stops updating it. */
   const run = useRef(0);
@@ -161,12 +173,32 @@ export function Experience() {
     if (scene === "home" || scene === "board") void loadChainReceipts();
   }, [scene, loadChainReceipts]);
 
-  // Get the test wallets ready while the sender picks an amount.
+  // Get the test wallets ready while the sender picks an amount. Not for
+  // Freighter: it would open approval prompts the sender did not ask for.
   useEffect(() => {
-    if (!chainEnabled || mode !== "testnet" || scene !== "amount" || usdc <= 0 || usdc > LIMITS.maxUsdc) return;
+    if (!chainEnabled || mode !== "testnet" || senderWallet !== "browser" || scene !== "amount" || usdc <= 0 || usdc > LIMITS.maxUsdc) return;
     const t = setTimeout(() => void prepareWallets(usdc).catch(() => undefined), 800);
     return () => clearTimeout(t);
-  }, [chainEnabled, mode, scene, usdc]);
+  }, [chainEnabled, mode, senderWallet, scene, usdc]);
+
+  const chooseSenderWallet = useCallback((w: SenderWallet) => {
+    setFreighterError(null);
+    if (w === "browser") {
+      setSenderWallet("browser");
+      return;
+    }
+    setConnecting(true);
+    connectFreighter()
+      .then((address) => {
+        setFreighterAddress(address);
+        setSenderWallet("freighter");
+      })
+      .catch((e: unknown) => {
+        setFreighterError(e instanceof Error ? e.message : "Could not connect Freighter.");
+        setSenderWallet("browser");
+      })
+      .finally(() => setConnecting(false));
+  }, []);
 
   // Guards: a scene is only reachable when its data exists.
   const allowed = useCallback(
@@ -315,12 +347,14 @@ export function Experience() {
 
   const runTestnet = useCallback(
     async (my: number, t: Transfer, q: Quote) => {
-      const w = wallets();
+      const w = { sender: senderSigner(t.chain!.sender), family: wallets().family };
+      const viaFreighter = w.sender.address !== wallets().sender.address;
+      const ask = viaFreighter ? " Approve it in Freighter." : "";
       try {
-        progress(my, "Preparing your test wallet");
-        await prepareWallets(t.usdc);
+        progress(my, viaFreighter ? "Preparing your Freighter account. Freighter may ask to add USDC and buy test USDC." : "Preparing your test wallet");
+        await prepareWallets(t.usdc, w.sender);
         if (Date.now() >= q.expiresAt - 3000) throw new Error("The quote expired while your wallet was being prepared. Go back and get a fresh one.");
-        progress(my, "Checking the rate and opening the payment on Stellar");
+        progress(my, `Checking the rate and opening the payment on Stellar.${ask}`);
         const opened = await tuladhara().open(w.sender, {
           recipient: w.family.address,
           usdcStroops: usdcToStroops(t.usdc),
@@ -335,7 +369,7 @@ export function Experience() {
         progress(my, "Setting up escrow for this payment");
         const attached = await callOperator("attach", id);
         reach(my, "EscrowReady", attached.hash, { chain: { ...t.chain!, id, escrow: attached.escrow ?? null } });
-        progress(my, "Moving your USDC into escrow");
+        progress(my, `Moving your USDC into escrow.${ask}`);
         const funded = await tuladhara().fund(w.sender, id);
         reach(my, "Funded", funded.hash, { payWindowEndsAt: Date.now() + LIMITS.payWindowSecs * 1000 });
         if (t.scenario !== "on-time") return;
@@ -371,7 +405,12 @@ export function Experience() {
     if (stale || assessment.verdict === "beyond") return "refused";
     const testnet = mode === "testnet" && chainEnabled;
     if (!testnet) await new Promise((r) => setTimeout(r, 1400));
-    const w = testnet ? wallets() : null;
+    const w = testnet
+      ? {
+          sender: senderWallet === "freighter" && freighterAddress ? freighterSigner(freighterAddress) : wallets().sender,
+          family: wallets().family,
+        }
+      : null;
     const t: Transfer = {
       id: newId(),
       recipient,
@@ -402,7 +441,7 @@ export function Experience() {
     show("track", true);
     if (testnet) void runTestnet(my, t, quote);
     return "ok";
-  }, [quote, recipient, ready, assessment, stale, usdc, limitBps, minimumMinor, scenario, show, mode, chainEnabled, runTestnet]);
+  }, [quote, recipient, ready, assessment, stale, usdc, limitBps, minimumMinor, scenario, show, mode, chainEnabled, runTestnet, senderWallet, freighterAddress]);
 
   const familyConfirm = useCallback(
     (deliveredMinor: bigint) => {
@@ -447,8 +486,9 @@ export function Experience() {
     const my = run.current;
     void (async () => {
       try {
-        progress(my, "Returning your USDC from escrow");
-        const r = await tuladhara().refundUnpaid(wallets().sender, id);
+        const signer = senderSigner(transfer.chain!.sender);
+        progress(my, signer.address === wallets().sender.address ? "Returning your USDC from escrow" : "Returning your USDC from escrow. Approve it in Freighter.");
+        const r = await tuladhara().refundUnpaid(signer, id);
         reach(my, "Refunded", r.hash);
       } catch (e) {
         fail(my, e);
@@ -499,6 +539,11 @@ export function Experience() {
     chainPaused,
     mode,
     setMode,
+    senderWallet,
+    freighterAddress,
+    freighterError,
+    connecting,
+    chooseSenderWallet,
     approve,
     transfer,
     familyConfirm,

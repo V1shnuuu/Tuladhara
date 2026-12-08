@@ -33,6 +33,7 @@ The first transfer, step by step (2 USDC, quoted ฿67.39 against a ฿67.73 mar
 [finalize and receipt](https://stellar.expert/explorer/testnet/tx/cd6bea8114b2a7b4775560b9d26e6f5fe7fce4fa1c16e758f1be3a106b3a4c84).
 A shortfall resolved by the arbiter: [resolve](https://stellar.expert/explorer/testnet/tx/12f9019ab8cb9148bfd59337ee36e9c2667c5336386f5eac3329d973e8c95e9f).
 Every receipt so far: [receipts contract](https://stellar.expert/explorer/testnet/contract/CCEIVRN3VCL2A3BIFH7MMTJWPSYH2LINHJO4Q3ATIU63KT4Z5L3PTZUB).
+The latest scripted run, with every transaction it sent: [docs/DEMO.md](docs/DEMO.md).
 
 Why it is built this way: [architecture decision records](docs/adr/README.md).
 
@@ -187,7 +188,7 @@ flowchart LR
 
 **Live today:** the market rate, read from the Reflector oracle on testnet through `/api/market`, and the rate math, which mirrors the contracts and passes the same golden vectors. PromptPay QR payloads are parsed and checksum-verified. "Under the hood" links to the deployed contracts.
 
-**Runs on Stellar testnet:** with the operator key configured, Approve runs a real transfer against the deployed contracts. A test wallet kept in the browser is funded by friendbot and buys test USDC on the testnet DEX. The sender signs `open` and `fund`, the server-side operator signs `attach_escrow`, `mark_paid` and `finalize`, and the family's test wallet signs `attest_delivery`. Each step on the Track screen links to its transaction, and the Spread Board reads the receipts contract. A full send takes about a minute on a first run.
+**Runs on Stellar testnet:** with the operator key configured, Approve runs a real transfer against the deployed contracts. A test wallet kept in the browser is funded by friendbot and buys test USDC on the testnet DEX; under *Under the hood → Your wallet* you can sign with your own [Freighter](https://freighter.app) account on Testnet instead. The sender signs `open` and `fund`, the server-side operator signs `attach_escrow`, `mark_paid` and `finalize`, and the family's test wallet signs `attest_delivery`. Each step on the Track screen links to its transaction, and the Spread Board reads the receipts contract. A full send takes about a minute on a first run.
 
 **Still simulated:** the baht payout itself. Until the payout partner (Gaian) is connected, the operator reports the quoted amount as paid, and the contract still re-checks it against the oracle. Quotes are the live market rate less a house spread. "Instant preview" (under the hood on Review) runs the whole journey in the browser with compressed timings, for the 1 hour and 24 hour windows.
 
@@ -223,7 +224,7 @@ printf 'OPERATOR_SECRET_KEY=%s\n' "$(stellar keys secret tuladhara-operator)" > 
 ```
 
 ```bash
-pnpm --filter @tuladhara/scripts e2e        # two real transfers on testnet: confirmed, and a shortfall resolved by the arbiter
+pnpm --filter @tuladhara/scripts e2e        # two real transfers on testnet, logged to docs/DEMO.md
 pnpm --filter @tuladhara/operator start     # watcher: finalizes silent payments after 24 h, refunds unpaid ones after 1 h
 pnpm --filter @tuladhara/scripts arbiter    # list disputes; `arbiter <id> <usdc>` returns <usdc> to the sender
 ```
@@ -231,7 +232,7 @@ pnpm --filter @tuladhara/scripts arbiter    # list disputes; `arbiter <id> <usdc
 ```bash
 cargo test --workspace                  # 56 contract tests: golden, property, transition, auth, budget
 pnpm test                               # unit tests: rate math, PromptPay, receipts, SDK, operator schedule
-pnpm --filter @tuladhara/web e2e        # browser journeys (Playwright), including one real testnet transfer
+pnpm --filter @tuladhara/web e2e        # browser journeys, a real testnet transfer, and axe WCAG 2.1 AA checks in both themes
 bash scripts/bindings.sh                # rebuild wasm and regenerate TypeScript clients
 ```
 
@@ -266,6 +267,8 @@ docs/           Decision records (adr/), versions, design system, spike evidence
 | The receipt's numbers are the ones the contract checked. | The identity behind a recipient's key. |
 
 Dispute amounts are decided by a named arbiter, and the escrow takes a 0.3% fee on release and on resolution.
+
+Security policy, trusted roles and how to report a vulnerability: [SECURITY.md](SECURITY.md).
 
 ## License
 
