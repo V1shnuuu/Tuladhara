@@ -1,0 +1,3 @@
+# Soroban rewrites test snapshots with LF on every run; keep them LF on checkout
+# so `cargo test` does not dirty the tree on Windows (core.autocrlf=true).
+contracts/**/test_snapshots/**/*.json text eol=lf

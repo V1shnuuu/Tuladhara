@@ -34,8 +34,10 @@ function readTlv(s: string): Map<string, string> | null {
   while (i < s.length) {
     if (i + 4 > s.length) return null;
     const tag = s.slice(i, i + 2);
-    const len = Number(s.slice(i + 2, i + 4));
-    if (!Number.isInteger(len) || i + 4 + len > s.length) return null;
+    const lenText = s.slice(i + 2, i + 4);
+    if (!/^\d\d$/.test(lenText)) return null;
+    const len = Number(lenText);
+    if (i + 4 + len > s.length) return null;
     out.set(tag, s.slice(i + 4, i + 4 + len));
     i += 4 + len;
   }
@@ -51,8 +53,10 @@ export function countryName(code: string): string {
 export function parsePromptPay(raw: string): ParseResult {
   const s = raw.trim();
   if (s.length < 20 || !s.startsWith("000201")) return { ok: false, error: "invalid" };
-  const crcAt = s.lastIndexOf("6304");
-  if (crcAt < 0 || crcAt + 8 !== s.length) return { ok: false, error: "invalid" };
+  // The CRC field is always the last 8 characters: "6304" + four hex digits.
+  // (Searching for "6304" would misfire when the checksum itself is 6304.)
+  const crcAt = s.length - 8;
+  if (s.slice(crcAt, crcAt + 4) !== "6304") return { ok: false, error: "invalid" };
   if (crc16(s.slice(0, crcAt + 4)) !== s.slice(crcAt + 4).toUpperCase()) return { ok: false, error: "invalid" };
   const top = readTlv(s);
   if (!top) return { ok: false, error: "invalid" };

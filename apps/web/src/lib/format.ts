@@ -29,7 +29,8 @@ export function formatTime(ms: number): string {
 }
 
 export function ago(seconds: number): string {
-  if (seconds < 60) return `${Math.max(0, Math.round(seconds))} s ago`;
+  const s = Math.max(0, Math.round(seconds));
+  if (s < 60) return `${s} s ago`;
   const m = Math.round(seconds / 60);
   return m === 1 ? "1 min ago" : `${m} min ago`;
 }

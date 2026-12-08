@@ -33,3 +33,16 @@ describe("PromptPay", () => {
     expect(parsePromptPay(body + crc16(body))).toEqual({ ok: false, error: "unsupported", country: "VN" });
   });
 });
+
+describe("PromptPay checksum position", () => {
+  it("parses a valid code whose own checksum is 6304", () => {
+    const code = buildPromptPay("0812345678", "N27314");
+    expect(code.endsWith("63046304")).toBe(true);
+    expect(parsePromptPay(code)).toMatchObject({ ok: true, recipient: { holderName: "N27314", last4: "5678" } });
+  });
+
+  it("rejects a negative TLV length", () => {
+    const body = "000201" + "29-1" + "6304";
+    expect(parsePromptPay(body.padEnd(16, "0") + crc16(body)).ok).toBe(false);
+  });
+});
