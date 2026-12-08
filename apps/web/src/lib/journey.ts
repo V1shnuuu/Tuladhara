@@ -19,6 +19,18 @@ export type TransferState =
 
 export type DeliveryBasis = "Recipient" | "Optimistic" | "Arbiter";
 export type Scenario = "on-time" | "payout-fails";
+/** Where a transfer runs: real contracts on Stellar testnet, or a timed in-browser preview. */
+export type Mode = "testnet" | "preview";
+
+export interface ChainInfo {
+  /** Remittance id in the contract, once `open` has confirmed. */
+  id: bigint | null;
+  escrow: string | null;
+  /** Transaction hash per state reached. */
+  txs: Partial<Record<TransferState, string>>;
+  sender: string;
+  recipient: string;
+}
 
 export interface Market {
   price: bigint;
@@ -52,6 +64,11 @@ export interface Transfer {
   deliveredMinor: bigint | null;
   basis: DeliveryBasis | null;
   compensationUsdc: number | null;
+  mode: Mode;
+  chain: ChainInfo | null;
+  /** What the transfer is waiting on right now (testnet), e.g. "Opening on Stellar". */
+  progress: string | null;
+  error: string | null;
 }
 
 export interface ReceiptView {
@@ -71,6 +88,63 @@ export interface ReceiptView {
   compensationUsdc: number | null;
   closedAt: number;
   recipient: Recipient;
+  chain: { id: string; recipient: string; txs: Partial<Record<TransferState, string>> } | null;
+}
+
+/** A receipt from the receipts contract joined with its payment's terms (GET /api/chain/receipts). */
+export interface ChainReceiptWire {
+  id: string;
+  usdcStroops: string;
+  marketMinor: string;
+  quotedMinor: string;
+  guaranteedMinor: string;
+  maxSpreadBps: number;
+  paidMinor: string;
+  deliveredMinor: string;
+  spreadOpenBps: number;
+  basis: DeliveryBasis;
+  finalizedAt: number;
+  recipient: string;
+}
+
+export function chainReceiptId(id: bigint | string): string {
+  return `#${id.toString()}`;
+}
+
+/** Map an on-chain receipt to what the receipt and board scenes show. */
+export function chainReceiptView(w: ChainReceiptWire): ReceiptView {
+  const market = BigInt(w.marketMinor);
+  const delivered = BigInt(w.deliveredMinor);
+  const guaranteed = BigInt(w.guaranteedMinor);
+  return {
+    id: chainReceiptId(w.id),
+    usdc: Number(BigInt(w.usdcStroops)) / 1e7,
+    marketMinor: market,
+    quotedMinor: BigInt(w.quotedMinor),
+    floorMinor: guaranteed,
+    limitBps: w.maxSpreadBps,
+    minimumMinor: guaranteed,
+    paidMinor: BigInt(w.paidMinor),
+    deliveredMinor: delivered,
+    spreadOpenBps: w.spreadOpenBps,
+    spreadPaidBps: Number(spreadBps(market, delivered)),
+    basis: w.basis,
+    refunded: false,
+    compensationUsdc: null,
+    closedAt: w.finalizedAt * 1000,
+    recipient: { scheme: "PromptPay", kind: "mobile", last4: "", holderName: null, country: "TH", currency: "THB" },
+    chain: { id: w.id, recipient: w.recipient, txs: {} },
+  };
+}
+
+/**
+ * All receipts, newest first: the chain's public record plus this session's.
+ * When both hold the same payment, the session's copy wins: it carries the
+ * transaction hashes and the recipient's PromptPay details.
+ */
+export function mergeReceipts(chain: ReceiptView[], session: ReceiptView[]): ReceiptView[] {
+  const mine = new Set(session.map((r) => r.id));
+  return [...session, ...chain.filter((r) => !mine.has(r.id))].sort((a, b) => b.closedAt - a.closedAt);
 }
 
 export function marketMinorFor(usdc: number, m: Market): bigint {
@@ -93,6 +167,7 @@ export function previewQuote(usdc: number, m: Market, now: number, ttlSecs: numb
 }
 
 export function receiptOf(t: Transfer, closedAt: number): ReceiptView {
+  const chain = t.chain && t.chain.id !== null ? { id: t.chain.id.toString(), recipient: t.chain.recipient, txs: t.chain.txs } : null;
   const delivered = t.deliveredMinor;
   return {
     id: t.id,
@@ -111,6 +186,7 @@ export function receiptOf(t: Transfer, closedAt: number): ReceiptView {
     compensationUsdc: t.compensationUsdc,
     closedAt,
     recipient: t.recipient,
+    chain,
   };
 }
 

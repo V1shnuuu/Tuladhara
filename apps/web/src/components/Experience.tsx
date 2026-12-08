@@ -3,12 +3,19 @@
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { LIMITS } from "@/lib/config";
+import { ContractError } from "@tuladhara/sdk";
+import { callOperator, prepareWallets, tuladhara, wallets } from "@/lib/chain";
 import {
+  chainReceiptId,
+  chainReceiptView,
   FLOW,
+  mergeReceipts,
   newId,
   previewQuote,
   receiptOf,
+  type ChainReceiptWire,
   type Market,
+  type Mode,
   type Quote,
   type ReceiptView,
   type Scenario,
@@ -56,6 +63,10 @@ export interface Journey {
   assessment: Assessment | null;
   scenario: Scenario;
   setScenario: (s: Scenario) => void;
+  /** Whether this server can run real testnet transfers (operator configured). */
+  chainEnabled: boolean;
+  mode: Mode;
+  setMode: (m: Mode) => void;
   approve: () => Promise<"ok" | "expired" | "refused">;
   transfer: Transfer | null;
   familyConfirm: (deliveredMinor: bigint) => void;
@@ -90,6 +101,11 @@ export function Experience() {
   const [transfer, setTransfer] = useState<Transfer | null>(null);
   const [receipts, setReceipts] = useState<ReceiptView[]>([]);
   const [receiptId, setReceiptId] = useState<string | null>(null);
+  const [chainEnabled, setChainEnabled] = useState(false);
+  const [mode, setMode] = useState<Mode>("preview");
+  const [chainReceipts, setChainReceipts] = useState<ReceiptView[]>([]);
+  /** Bumped whenever a transfer is replaced, so a running testnet sequence stops updating it. */
+  const run = useRef(0);
   const [reached, setReached] = useState(0);
   const sceneRoot = useRef<HTMLDivElement>(null);
 
@@ -118,6 +134,36 @@ export function Experience() {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
 
+  // Real transfers run on testnet when this server has the operator key.
+  useEffect(() => {
+    void fetch("/api/chain/status", { cache: "no-store" })
+      .then((r) => (r.ok ? (r.json() as Promise<{ enabled: boolean }>) : { enabled: false }))
+      .then((s) => {
+        setChainEnabled(s.enabled);
+        setMode(s.enabled ? "testnet" : "preview");
+      })
+      .catch(() => undefined);
+  }, []);
+
+  const loadChainReceipts = useCallback(async () => {
+    try {
+      const res = await fetch("/api/chain/receipts", { cache: "no-store" });
+      if (res.ok) setChainReceipts(((await res.json()) as ChainReceiptWire[]).map(chainReceiptView));
+    } catch {
+      // The board falls back to this session's receipts.
+    }
+  }, []);
+  useEffect(() => {
+    if (scene === "home" || scene === "board") void loadChainReceipts();
+  }, [scene, loadChainReceipts]);
+
+  // Get the test wallets ready while the sender picks an amount.
+  useEffect(() => {
+    if (!chainEnabled || mode !== "testnet" || scene !== "amount" || usdc <= 0 || usdc > LIMITS.maxUsdc) return;
+    const t = setTimeout(() => void prepareWallets(usdc).catch(() => undefined), 800);
+    return () => clearTimeout(t);
+  }, [chainEnabled, mode, scene, usdc]);
+
   // Guards: a scene is only reachable when its data exists.
   const allowed = useCallback(
     (s: Scene): boolean => {
@@ -131,12 +177,12 @@ export function Experience() {
         case "track":
           return transfer !== null;
         case "receipt":
-          return receiptId !== null;
+          return receiptId !== null && mergeReceipts(chainReceipts, receipts).some((r) => r.id === receiptId);
         default:
           return true;
       }
     },
-    [recipient, quote, assessment, stale, transfer, receiptId],
+    [recipient, quote, assessment, stale, transfer, receiptId, chainReceipts, receipts],
   );
 
   const sceneRef = useRef<Scene>("home");
@@ -212,6 +258,12 @@ export function Experience() {
 
   useEffect(() => {
     if (!transfer) return;
+    if (transfer.state === "Finalized" || transfer.state === "Resolved" || transfer.state === "Refunded") {
+      closeWith(transfer);
+      if (transfer.mode === "testnet") void loadChainReceipts();
+      return;
+    }
+    if (transfer.mode !== "preview") return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const { state, scenario: sc } = transfer;
     if (state === "Opened") timer = setTimeout(() => advance("EscrowReady"), PREVIEW.step);
@@ -225,15 +277,97 @@ export function Experience() {
         advance("Resolved", { basis: "Arbiter", compensationUsdc: compensation });
       }, PREVIEW.review);
     }
-    if (state === "Finalized" || state === "Resolved" || state === "Refunded") closeWith(transfer);
     return () => clearTimeout(timer);
-  }, [transfer, advance, closeWith]);
+  }, [transfer, advance, closeWith, loadChainReceipts]);
+
+  // ---- testnet engine ------------------------------------------------------
+
+  /** Update the transfer of run `my` only (a newer transfer may have replaced it). */
+  const update = useCallback((my: number, fn: (t: Transfer) => Partial<Transfer>) => {
+    setTransfer((t) => (t && run.current === my ? { ...t, ...fn(t) } : t));
+  }, []);
+  const progress = useCallback((my: number, text: string) => update(my, () => ({ progress: text, error: null })), [update]);
+  const reach = useCallback(
+    (my: number, state: TransferState, hash: string | null, patch: Partial<Transfer> = {}) =>
+      update(my, (t) => ({
+        ...patch,
+        state,
+        progress: null,
+        at: { ...t.at, [state]: Date.now() },
+        chain: t.chain && hash ? { ...t.chain, ...(patch.chain ?? {}), txs: { ...t.chain.txs, [state]: hash } } : (patch.chain ?? t.chain),
+      })),
+    [update],
+  );
+  const fail = useCallback((my: number, e: unknown) => {
+    const message =
+      e instanceof ContractError
+        ? e.message
+        : e instanceof Error && e.message && !/^[A-Z]\w+Error\b|simulation|xdr/i.test(e.message)
+          ? e.message
+          : "The network did not accept this step. Nothing moved that you cannot get back.";
+    if (!(e instanceof ContractError)) console.warn("testnet step failed:", e);
+    update(my, () => ({ progress: null, error: message }));
+  }, [update]);
+
+  const runTestnet = useCallback(
+    async (my: number, t: Transfer, q: Quote) => {
+      const w = wallets();
+      try {
+        progress(my, "Preparing your test wallet");
+        await prepareWallets(t.usdc);
+        if (Date.now() >= q.expiresAt - 3000) throw new Error("The quote expired while your wallet was being prepared. Go back and get a fresh one.");
+        progress(my, "Checking the rate and opening the payment on Stellar");
+        const opened = await tuladhara().open(w.sender, {
+          recipient: w.family.address,
+          usdcStroops: usdcToStroops(t.usdc),
+          quotedMinor: t.quotedMinor,
+          maxSpreadBps: t.limitBps,
+          minimumMinor: t.floorMinor,
+          quoteExpiresAt: Math.floor(q.expiresAt / 1000),
+          quoteId: `preview-${t.id}`,
+        });
+        const id = opened.value;
+        reach(my, "Opened", opened.hash, { id: chainReceiptId(id), chain: { ...t.chain!, id } });
+        progress(my, "Setting up escrow for this payment");
+        const attached = await callOperator("attach", id);
+        reach(my, "EscrowReady", attached.hash, { chain: { ...t.chain!, id, escrow: attached.escrow ?? null } });
+        progress(my, "Moving your USDC into escrow");
+        const funded = await tuladhara().fund(w.sender, id);
+        reach(my, "Funded", funded.hash, { payWindowEndsAt: Date.now() + LIMITS.payWindowSecs * 1000 });
+        if (t.scenario !== "on-time") return;
+        progress(my, "The payout partner is paying");
+        const paid = await callOperator("payout", id);
+        reach(my, "Paid", paid.hash, { paidMinor: BigInt(paid.paidMinor ?? t.quotedMinor.toString()) });
+      } catch (e) {
+        fail(my, e);
+      }
+    },
+    [progress, reach, fail],
+  );
+
+  // A disputed testnet payment waits for the reviewer (scripts/arbiter.ts).
+  useEffect(() => {
+    if (transfer?.mode !== "testnet" || transfer.state !== "Disputed" || transfer.chain?.id == null) return;
+    const id = transfer.chain.id;
+    const my = run.current;
+    const poll = setInterval(() => {
+      void tuladhara()
+        .get(id)
+        .then((r) => {
+          if (r.state === "Resolved") reach(my, "Resolved", null, { basis: "Arbiter" });
+        })
+        .catch(() => undefined);
+    }, 8000);
+    return () => clearInterval(poll);
+  }, [transfer?.mode, transfer?.state, transfer?.chain?.id, reach]);
 
   const approve = useCallback(async (): Promise<"ok" | "expired" | "refused"> => {
     if (!quote || !recipient || !ready || !assessment) return "expired";
     if (Date.now() >= quote.expiresAt) return "expired";
     if (stale || assessment.verdict === "beyond") return "refused";
-    await new Promise((r) => setTimeout(r, 1400));
+    const testnet = mode === "testnet" && chainEnabled;
+    if (!testnet) await new Promise((r) => setTimeout(r, 1400));
+    const w = testnet ? wallets() : null;
     const t: Transfer = {
       id: newId(),
       recipient,
@@ -252,32 +386,74 @@ export function Experience() {
       deliveredMinor: null,
       basis: null,
       compensationUsdc: null,
+      mode: testnet ? "testnet" : "preview",
+      chain: w ? { id: null, escrow: null, txs: {}, sender: w.sender.address, recipient: w.family.address } : null,
+      progress: null,
+      error: null,
     };
+    if (testnet) t.at = {};
+    const my = ++run.current;
     setTransfer(t);
     setReceiptId(null);
     show("track", true);
+    if (testnet) void runTestnet(my, t, quote);
     return "ok";
-  }, [quote, recipient, ready, assessment, stale, usdc, limitBps, minimumMinor, scenario, show]);
+  }, [quote, recipient, ready, assessment, stale, usdc, limitBps, minimumMinor, scenario, show, mode, chainEnabled, runTestnet]);
 
   const familyConfirm = useCallback(
     (deliveredMinor: bigint) => {
-      if (!transfer || transfer.state !== "Paid") return;
-      advance(deliveredMinor >= transfer.floorMinor ? "Delivered" : "Disputed", { deliveredMinor });
+      if (!transfer || transfer.state !== "Paid" || transfer.progress) return;
+      const ok = deliveredMinor >= transfer.floorMinor;
+      if (transfer.mode === "preview" || transfer.chain?.id == null) {
+        advance(ok ? "Delivered" : "Disputed", { deliveredMinor });
+        return;
+      }
+      const id = transfer.chain.id;
+      const my = run.current;
+      void (async () => {
+        try {
+          progress(my, "Your family is confirming on Stellar");
+          const attested = await tuladhara().attestDelivery(wallets().family, id, deliveredMinor);
+          reach(my, ok ? "Delivered" : "Disputed", attested.hash, { deliveredMinor });
+          if (!ok) return;
+          progress(my, "Releasing escrow and publishing the receipt");
+          const done = await callOperator("finalize", id);
+          reach(my, "Finalized", done.hash, { basis: "Recipient" });
+        } catch (e) {
+          fail(my, e);
+        }
+      })();
     },
-    [transfer, advance],
+    [transfer, advance, progress, reach, fail],
   );
 
   const finishOptimistically = useCallback(() => {
-    if (!transfer || transfer.state !== "Paid") return;
+    // On testnet the challenge window is a real 24 hours; finalize_unchallenged runs after it.
+    if (!transfer || transfer.state !== "Paid" || transfer.mode !== "preview") return;
     advance("Finalized", { basis: "Optimistic", deliveredMinor: transfer.paidMinor });
   }, [transfer, advance]);
 
   const reclaim = useCallback(() => {
-    if (!transfer || transfer.state !== "Funded" || Date.now() < transfer.payWindowEndsAt) return;
-    advance("Refunded");
-  }, [transfer, advance]);
+    if (!transfer || transfer.state !== "Funded" || Date.now() < transfer.payWindowEndsAt || transfer.progress) return;
+    if (transfer.mode === "preview" || transfer.chain?.id == null) {
+      advance("Refunded");
+      return;
+    }
+    const id = transfer.chain.id;
+    const my = run.current;
+    void (async () => {
+      try {
+        progress(my, "Returning your USDC from escrow");
+        const r = await tuladhara().refundUnpaid(wallets().sender, id);
+        reach(my, "Refunded", r.hash);
+      } catch (e) {
+        fail(my, e);
+      }
+    })();
+  }, [transfer, advance, progress, reach, fail]);
 
   const sendAgain = useCallback(() => {
+    run.current++;
     setTransfer(null);
     setQuote(null);
     setScenario("on-time");
@@ -292,7 +468,8 @@ export function Experience() {
     [show],
   );
 
-  const receipt = receipts.find((r) => r.id === receiptId) ?? null;
+  const allReceipts = useMemo(() => mergeReceipts(chainReceipts, receipts), [chainReceipts, receipts]);
+  const receipt = allReceipts.find((r) => r.id === receiptId) ?? null;
 
   const j: Journey = {
     now,
@@ -314,12 +491,15 @@ export function Experience() {
     assessment,
     scenario,
     setScenario,
+    chainEnabled,
+    mode,
+    setMode,
     approve,
     transfer,
     familyConfirm,
     finishOptimistically,
     reclaim,
-    receipts,
+    receipts: allReceipts,
     receipt,
     openReceipt,
     sendAgain,
@@ -366,6 +546,7 @@ export function Experience() {
           })
         }
         onNavigate={go}
+        live={chainEnabled && (transfer?.mode ?? mode) === "testnet"}
       />
       <main id="main" className="stage" ref={sceneRoot}>
         <AnimatePresence mode="popLayout" initial={false} custom={direction}>

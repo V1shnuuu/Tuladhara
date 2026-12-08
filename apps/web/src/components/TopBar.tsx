@@ -20,9 +20,11 @@ interface Props {
   theme: "light" | "dark";
   onTheme: () => void;
   onNavigate: (s: Scene) => void;
+  /** True when payments run on Stellar testnet; false for the in-browser preview. */
+  live: boolean;
 }
 
-export function TopBar({ scene, reached, theme, onTheme, onNavigate }: Props) {
+export function TopBar({ scene, reached, theme, onTheme, onNavigate, live }: Props) {
   const [about, setAbout] = useState(false);
   const flowScene = scene === "refused" ? "amount" : scene;
   const index = FLOW.indexOf(flowScene as (typeof FLOW)[number]);
@@ -81,14 +83,14 @@ export function TopBar({ scene, reached, theme, onTheme, onNavigate }: Props) {
         <div className="preview-chip-wrap">
           <button type="button" className="preview-chip" aria-expanded={about} onClick={() => setAbout((v) => !v)}>
             <span className="live-dot" aria-hidden="true" />
-            Testnet preview
+            {live ? "Stellar testnet" : "Preview"}
           </button>
           <AnimatePresence>
             {about ? (
               <motion.div
                 className="popover"
                 role="dialog"
-                aria-label="About this preview"
+                aria-label={live ? "About testnet mode" : "About this preview"}
                 initial={{ opacity: 0, y: -6, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -6, scale: 0.98 }}
@@ -97,10 +99,18 @@ export function TopBar({ scene, reached, theme, onTheme, onNavigate }: Props) {
                 <p>
                   <strong>The market rate is live.</strong> It is read from the Reflector price oracle on Stellar testnet.
                 </p>
-                <p>
-                  <strong>The contracts are deployed on testnet.</strong> This preview does not submit transactions yet: offers, payouts
-                  and confirmations are simulated in your browser until the payout partner is connected. No money moves.
-                </p>
+                {live ? (
+                  <p>
+                    <strong>Payments run on the deployed contracts.</strong> A test wallet in this browser signs with test USDC: escrow, the
+                    rate check, your family&rsquo;s confirmation and the receipt are real testnet transactions. The baht payout itself is
+                    simulated until the payout partner is connected. No real money moves.
+                  </p>
+                ) : (
+                  <p>
+                    <strong>This is the instant preview.</strong> Offers, payouts and confirmations are simulated in your browser with
+                    compressed timings. Nothing is submitted. No money moves.
+                  </p>
+                )}
                 <button type="button" className="link" onClick={() => setAbout(false)}>
                   Close
                 </button>

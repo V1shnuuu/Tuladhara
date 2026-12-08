@@ -62,6 +62,9 @@ importers:
       '@stellar/stellar-sdk':
         specifier: 17.5.0
         version: 17.5.0
+      '@tuladhara/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
       motion:
         specifier: 15.0.1
         version: 15.0.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

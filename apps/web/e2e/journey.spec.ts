@@ -29,6 +29,13 @@ async function waitForQuote(page: Page) {
   await expect(page.getByRole("timer")).toBeVisible({ timeout: 15_000 });
 }
 
+/** Pick where the payment runs, from the Review scene's "Under the hood" panel. */
+async function runIn(page: Page, where: "Stellar testnet" | "Instant preview") {
+  const toggle = page.getByRole("button", { name: "Under the hood" });
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+  await page.getByRole("radio", { name: where }).click();
+}
+
 async function approve(page: Page) {
   await waitForQuote(page);
   await page.getByRole("button", { name: "Review", exact: true }).click();
@@ -42,7 +49,7 @@ test("send, family confirms, receipt", async ({ page }) => {
   await expect(page.getByText("Within your limit", { exact: true })).toBeVisible();
   await page.screenshot({ path: `${shots}/03-amount.png`, fullPage: true });
   await approve(page);
-  await page.getByRole("button", { name: "Under the hood" }).click();
+  await runIn(page, "Instant preview");
   await expect(page.getByText("Checks that will run when you approve")).toBeVisible();
   await page.screenshot({ path: `${shots}/04-review.png`, fullPage: true });
   await page.getByRole("button", { name: "Approve this payment" }).click();
@@ -96,7 +103,7 @@ test("payout times out and the sender reclaims", async ({ page }) => {
   const errors = watchConsole(page);
   await toAmount(page);
   await approve(page);
-  await page.getByRole("button", { name: "Under the hood" }).click();
+  await runIn(page, "Instant preview");
   await page.getByRole("radio", { name: "Payout fails" }).click();
   await page.getByRole("button", { name: "Approve this payment" }).click();
   await page.getByRole("button", { name: /^Reclaim/ }).click({ timeout: 30_000 });
@@ -110,6 +117,7 @@ test("a shortfall goes to a reviewer", async ({ page }) => {
   const errors = watchConsole(page);
   await toAmount(page);
   await approve(page);
+  await runIn(page, "Instant preview");
   await page.getByRole("button", { name: "Approve this payment" }).click();
   await page.getByRole("button", { name: "It was less" }).click({ timeout: 20_000 });
   await page.getByRole("button", { name: "Send to a reviewer" }).click();
@@ -117,6 +125,32 @@ test("a shortfall goes to a reviewer", async ({ page }) => {
   await page.getByRole("button", { name: "View receipt" }).click({ timeout: 15_000 });
   await expect(page.getByRole("img", { name: "decided by reviewer" })).toBeVisible();
   await expect(page.getByText("Returned for the gap")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a real transfer on Stellar testnet: open, escrow, fund, payout, confirm, receipt", async ({ page }) => {
+  test.setTimeout(300_000);
+  const errors = watchConsole(page);
+  await toAmount(page);
+  await approve(page);
+  await runIn(page, "Stellar testnet");
+  await expect(page.getByText(/Real contracts and test USDC/)).toBeVisible();
+  await page.getByRole("button", { name: "Approve this payment" }).click();
+  await expect(page.getByRole("heading", { name: "Your payment is on its way." })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText("Running on Stellar testnet with test USDC.")).toBeVisible();
+  // Wallet setup (first run), open, attach_escrow, fund, mark_paid: each waits for the network.
+  await expect(page.getByText("Did ฿")).toBeVisible({ timeout: 180_000 });
+  await expect(page.getByRole("link", { name: /view transaction on Stellar Expert/ })).toHaveCount(4);
+  await page.screenshot({ path: `${shots}/10-testnet-track.png`, fullPage: true });
+  await page.getByRole("button", { name: "Yes, it arrived" }).click();
+  await page.getByRole("button", { name: "View receipt" }).click({ timeout: 90_000 });
+  await expect(page.getByRole("img", { name: "confirmed by family" })).toBeVisible();
+  await expect(page.getByText(/Recorded on Stellar testnet as receipt \d+/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Closing transaction" })).toHaveAttribute("href", /stellar\.expert\/explorer\/testnet\/tx\//);
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: `${shots}/11-testnet-receipt.png`, fullPage: true });
+  await page.getByRole("button", { name: "Spread Board" }).first().click();
+  await expect(page.getByRole("button", { name: /^#\d+$/ }).first()).toBeVisible({ timeout: 20_000 });
   expect(errors).toEqual([]);
 });
 

@@ -2,7 +2,9 @@
 
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
 import { useState } from "react";
-import { formatDate, formatPercent, formatThb, formatUsdc } from "@/lib/format";
+import { accountUrl, txUrl } from "@/lib/chain";
+import { CONTRACTS, NETWORK } from "@/lib/config";
+import { formatDate, formatPercent, formatThb, formatUsdc, shortId } from "@/lib/format";
 import type { ReceiptView } from "@/lib/journey";
 import type { Journey } from "../Experience";
 import { SpreadMeter } from "../SpreadMeter";
@@ -97,10 +99,41 @@ export function ReceiptScene({ j }: { j: Journey }) {
             {r.compensationUsdc !== null ? <Line k="Returned for the gap" v={formatUsdc(r.compensationUsdc)} strong /> : null}
           </div>
           <footer className="receipt__foot">
-            <span>PromptPay ••{r.recipient.last4}</span>
+            <span>
+              {r.recipient.last4 ? `PromptPay ••${r.recipient.last4}` : null}
+              {r.chain ? (
+                <>
+                  {r.recipient.last4 ? " · " : "Recipient "}
+                  <a className="link" href={accountUrl(r.chain.recipient)} target="_blank" rel="noreferrer">
+                    {shortId(r.chain.recipient)}
+                  </a>
+                </>
+              ) : null}
+            </span>
             <span>Basis: {kind === "Recipient" ? "family confirmed" : kind === "Optimistic" ? "no reply in the window" : kind === "Arbiter" ? "reviewer" : "refund"}</span>
           </footer>
         </motion.article>
+
+        {r.chain ? (
+          <p className="footnote receipt__chain">
+            Recorded on {NETWORK.name} as receipt {r.chain.id} in the{" "}
+            <a className="link" href={`${NETWORK.explorer}/contract/${CONTRACTS.receipts}`} target="_blank" rel="noreferrer">
+              receipts contract
+            </a>
+            .
+            {r.chain.txs.Finalized ?? r.chain.txs.Refunded ?? r.chain.txs.Resolved ? (
+              <>
+                {" "}
+                <a className="link" href={txUrl((r.chain.txs.Finalized ?? r.chain.txs.Refunded ?? r.chain.txs.Resolved)!)} target="_blank" rel="noreferrer">
+                  Closing transaction
+                </a>
+                .
+              </>
+            ) : null}
+          </p>
+        ) : (
+          <p className="footnote receipt__chain">Preview receipt: kept in this browser only.</p>
+        )}
 
         {r.deliveredMinor !== null && r.spreadPaidBps !== null ? (
           <SpreadMeter

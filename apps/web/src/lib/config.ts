@@ -21,10 +21,11 @@ export const CORRIDOR = {
   minorDecimals: 2,
 } as const;
 
-/** Mirrors the contract configuration the deploy script will use. */
+/** The deployed contract configuration (deployments/testnet.json), plus UI timings. */
 export const LIMITS = {
-  maxUsdc: 200,
-  maxOracleAgeSecs: 600,
+  maxUsdc: Number(BigInt(deployment.params.maxUsdcAmount) / 10_000_000n),
+  maxOracleAgeSecs: deployment.params.maxOracleAgeSecs,
   quoteTtlSecs: 60,
-  payWindowSecs: 3600,
+  payWindowSecs: deployment.params.payWindowSecs,
+  challengeWindowSecs: deployment.params.challengeWindowSecs,
 } as const;

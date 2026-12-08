@@ -62,7 +62,7 @@ export function ReviewScene({ j }: { j: Journey }) {
         <Icon name="lock" />
         <p>
           <strong>If it fails, you can reclaim your funds.</strong> Your {formatUsdc(j.usdc)} is held, not spent, until your family is paid. If
-          the payout does not happen within 1 hour, you can take it back.
+          the payout does not happen within 1 hour, you can take it back{j.mode === "testnet" ? " from the contract yourself" : ""}.
         </p>
       </div>
 
@@ -108,8 +108,36 @@ export function ReviewScene({ j }: { j: Journey }) {
               <Row k="Receipts" v={shortId(CONTRACTS.receipts)} href={`${NETWORK.explorer}/contract/${CONTRACTS.receipts}`} />
               <Row k="Market feed" v={shortId(REFLECTOR_FIAT_TESTNET)} href={`${NETWORK.explorer}/contract/${REFLECTOR_FIAT_TESTNET}`} />
               <Row k="Network" v={NETWORK.name} />
-              <h3 className="h3">Preview outcome</h3>
-              <div className="segmented" role="radiogroup" aria-label="Preview outcome">
+              <h3 className="h3">Where it runs</h3>
+              <div className="segmented" role="radiogroup" aria-label="Where it runs">
+                {(
+                  [
+                    ["testnet", "Stellar testnet"],
+                    ["preview", "Instant preview"],
+                  ] as const
+                ).map(([v, label]) => (
+                  <button
+                    key={v}
+                    type="button"
+                    role="radio"
+                    aria-checked={j.mode === v}
+                    className={j.mode === v ? "is-on" : ""}
+                    disabled={v === "testnet" && !j.chainEnabled}
+                    title={v === "testnet" && !j.chainEnabled ? "Testnet payouts are not configured on this server" : undefined}
+                    onClick={() => j.setMode(v)}
+                  >
+                    {j.mode === v ? <motion.span layoutId="seg-mode" className="segmented__pill" /> : null}
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="muted small">
+                {j.mode === "testnet"
+                  ? "Real contracts and test USDC. A test wallet in this browser signs for you; the payout partner is simulated, every on-chain check is real."
+                  : "Runs in your browser with compressed timings. Nothing goes on chain."}
+              </p>
+              <h3 className="h3">Outcome</h3>
+              <div className="segmented" role="radiogroup" aria-label="Outcome">
                 {(
                   [
                     ["on-time", "Paid on time"],
@@ -146,7 +174,11 @@ export function ReviewScene({ j }: { j: Journey }) {
           {approving ? "Approving" : "Approve this payment"}
         </Button>
       </div>
-      <p className="footnote">In this preview, approval is simulated. The live version asks for your device passkey, which we never see.</p>
+      <p className="footnote">
+        {j.mode === "testnet"
+          ? "Runs on Stellar testnet with test USDC. Your test wallet lives in this browser; the live version asks for your device passkey, which we never see."
+          : "In this preview, approval is simulated. The live version asks for your device passkey, which we never see."}
+      </p>
     </section>
   );
 }

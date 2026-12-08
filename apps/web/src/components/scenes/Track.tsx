@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useState, type ReactNode } from "react";
+import { txUrl } from "@/lib/chain";
 import { formatThb, formatTime, formatUsdc } from "@/lib/format";
 import type { Transfer, TransferState } from "@/lib/journey";
 import type { Journey } from "../Experience";
@@ -11,6 +12,7 @@ type StepStatus = "done" | "current" | "problem" | "upcoming";
 interface Step {
   key: string;
   at: number | undefined;
+  tx?: string | undefined;
   title: string;
   body: string;
   status: StepStatus;
@@ -19,7 +21,7 @@ interface Step {
 function steps(t: Transfer, now: number): Step[] {
   const name = t.recipient.holderName ?? "your family";
   const windowEnded = t.state === "Funded" && now >= t.payWindowEndsAt;
-  const s = (state: TransferState, title: string, body: string): Omit<Step, "status"> => ({ key: state, at: t.at[state], title, body });
+  const s = (state: TransferState, title: string, body: string): Omit<Step, "status"> => ({ key: state, at: t.at[state], tx: t.chain?.txs[state], title, body });
   const list: Omit<Step, "status">[] = [
     s("Opened", "Request approved", `You approved ${formatUsdc(t.usdc)} with a ${(t.limitBps / 100).toFixed(2)}% limit.`),
     s("EscrowReady", "Escrow ready", "A safe holding place for this payment is set up."),
@@ -34,7 +36,17 @@ function steps(t: Transfer, now: number): Step[] {
     });
     list.push(s("Refunded", "Funds returned", `Your ${formatUsdc(t.usdc)} is back with you.`));
   } else {
-    list.push(s("Paid", t.at.Paid ? "Paid out" : "Paying out", t.at.Paid ? `${formatThb(t.paidMinor ?? 0n)} sent by PromptPay.` : `The payout partner is sending ${formatThb(t.quotedMinor)}.`));
+    list.push(
+      s(
+        "Paid",
+        t.at.Paid ? "Paid out" : "Paying out",
+        t.at.Paid
+          ? t.mode === "testnet"
+            ? `${formatThb(t.paidMinor ?? 0n)} reported paid. The contract re-checked it against the market; the baht transfer itself is simulated on testnet.`
+            : `${formatThb(t.paidMinor ?? 0n)} sent by PromptPay.`
+          : `The payout partner is sending ${formatThb(t.quotedMinor)}.`,
+      ),
+    );
     if (t.at.Disputed) {
       list.push(s("Disputed", "Shortfall reported", `${name} said ${formatThb(t.deliveredMinor ?? 0n)} arrived. A reviewer is checking.`));
       list.push(s("Resolved", "Reviewer decided", t.compensationUsdc !== null ? `${formatUsdc(t.compensationUsdc)} returned to you for the gap.` : "Usually within 5 days."));
@@ -88,7 +100,33 @@ export function TrackScene({ j }: { j: Journey }) {
           {pill}
         </div>
         <AnimatedNumber className="display-amount" value={Number(t.quotedMinor)} format={(n) => formatThb(Math.round(n))} />
+        {t.mode === "testnet" ? <p className="muted small">Running on Stellar testnet with test USDC. Each step links to its transaction.</p> : null}
       </div>
+
+      <AnimatePresence>
+        {t.progress ? (
+          <motion.div key="progress" className="alert alert--accent" role="status" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}>
+            <span className="spinner" aria-hidden="true" />
+            <p>
+              <strong>{t.progress}…</strong> Each step waits for the network to confirm, usually about 5 seconds.
+            </p>
+          </motion.div>
+        ) : t.error ? (
+          <motion.div key="error" className="alert alert--danger" role="alert" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}>
+            <Icon name="alert" />
+            <div>
+              <p>
+                <strong>That step did not go through.</strong> {t.error}
+              </p>
+              {t.state === "Opened" && !t.at.Opened ? (
+                <Button variant="secondary" icon="arrowLeft" onClick={() => j.go("amount")}>
+                  Back to the amount
+                </Button>
+              ) : null}
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
 
       <div className="track-grid">
         <ol className="timeline card" aria-live="polite">
@@ -124,6 +162,11 @@ export function TrackScene({ j }: { j: Journey }) {
                 <p className="timeline__title">
                   {s.title}
                   {s.at ? <span className="timeline__time tabular">{formatTime(s.at)}</span> : null}
+                  {s.tx ? (
+                    <a className="timeline__tx link" href={txUrl(s.tx)} target="_blank" rel="noreferrer" aria-label={`${s.title}: view transaction on Stellar Expert`}>
+                      tx <Icon name="external" size={12} />
+                    </a>
+                  ) : null}
                 </p>
                 <p className="timeline__body">
                   {s.body} <span className="sr-only">({s.status})</span>
@@ -152,8 +195,8 @@ export function TrackScene({ j }: { j: Journey }) {
                   </>
                 ) : (
                   <>
-                    Reclaim unlocks in <strong className="tabular">{Math.max(0, Math.ceil((t.payWindowEndsAt - j.now) / 1000))} s</strong>. The live pay window is 1 hour;
-                    the preview runs it faster.
+                    Reclaim unlocks in <strong className="tabular">{untilText(t.payWindowEndsAt - j.now)}</strong>.{" "}
+                    {t.mode === "testnet" ? "On testnet the pay window is the real 1 hour; keep this page or come back later." : "The live pay window is 1 hour; the preview runs it faster."}
                   </>
                 )}
               </SidePanel>
@@ -233,7 +276,7 @@ function FamilyPhone({ j, t }: { j: Journey; t: Transfer }) {
           </motion.div>
         ) : (
           <motion.div key="ask" className="phone__actions" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <Button size="lg" icon="check" onClick={() => j.familyConfirm(t.paidMinor ?? 0n)}>
+            <Button size="lg" icon="check" loading={t.progress !== null} onClick={() => j.familyConfirm(t.paidMinor ?? 0n)}>
               Yes, it arrived
             </Button>
             <Button variant="secondary" onClick={() => setLess(true)}>
@@ -242,9 +285,19 @@ function FamilyPhone({ j, t }: { j: Journey; t: Transfer }) {
           </motion.div>
         )}
       </AnimatePresence>
-      <button type="button" className="link phone__skip" onClick={j.finishOptimistically}>
-        They did not answer: end the challenge window
-      </button>
+      {t.mode === "preview" ? (
+        <button type="button" className="link phone__skip" onClick={j.finishOptimistically}>
+          They did not answer: end the challenge window
+        </button>
+      ) : (
+        <p className="phone__skip muted small">If they do not answer within 24 hours, the payment settles on its own.</p>
+      )}
     </motion.div>
   );
+}
+
+function untilText(ms: number): string {
+  const secs = Math.max(0, Math.ceil(ms / 1000));
+  if (secs < 120) return `${secs} s`;
+  return `${Math.ceil(secs / 60)} min`;
 }
