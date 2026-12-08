@@ -133,7 +133,7 @@ export function Home({ j }: { j: Journey }) {
       </section>
 
       <div className="ribbon" aria-hidden="true">
-        <motion.div className="ribbon__track" animate={{ x: ["0%", "-50%"] }} transition={{ duration: 38, repeat: Infinity, ease: "linear" }}>
+        <div className="ribbon__track">
           {Array.from({ length: 2 }, (_, k) => (
             <span key={k}>
               {RIBBON.map((r) => (
@@ -144,7 +144,7 @@ export function Home({ j }: { j: Journey }) {
               ))}
             </span>
           ))}
-        </motion.div>
+        </div>
       </div>
 
       <section className="steps" aria-labelledby="how">
