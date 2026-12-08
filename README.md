@@ -20,7 +20,7 @@ A real transfer on Stellar testnet, through the web app: every step is a transac
 |---|---|
 | ![Track](docs/screenshots/10-testnet-track.webp) | ![Receipt](docs/screenshots/11-testnet-receipt.webp) |
 
-| An offer worse than the limit is refused | The Spread Board reads the receipts contract |
+| An offer worse than the limit is refused | The Spread Board reads the receipts contract, with live contract events |
 |---|---|
 | ![Refused](docs/screenshots/08-refused.webp) | ![Spread Board](docs/screenshots/07-board.webp) |
 
@@ -188,7 +188,7 @@ flowchart LR
 
 **Live today:** the market rate, read from the Reflector oracle on testnet through `/api/market`, and the rate math, which mirrors the contracts and passes the same golden vectors. PromptPay QR payloads are parsed and checksum-verified. "Under the hood" links to the deployed contracts.
 
-**Runs on Stellar testnet:** with the operator key configured, Approve runs a real transfer against the deployed contracts. A test wallet kept in the browser is funded by friendbot and buys test USDC on the testnet DEX; under *Under the hood → Your wallet* you can sign with your own [Freighter](https://freighter.app) account on Testnet instead. The sender signs `open` and `fund`, the server-side operator signs `attach_escrow`, `mark_paid` and `finalize`, and the family's test wallet signs `attest_delivery`. Each step on the Track screen links to its transaction, and the Spread Board reads the receipts contract. A full send takes about a minute on a first run.
+**Runs on Stellar testnet:** with the operator key configured, Approve runs a real transfer against the deployed contracts. A test wallet kept in the browser is funded by friendbot and buys test USDC on the testnet DEX; under *Under the hood → Your wallet* you can sign with your own [Freighter](https://freighter.app) account on Testnet instead. The sender signs `open` and `fund`, the server-side operator signs `attach_escrow`, `mark_paid` and `finalize`, and the family's test wallet signs `attest_delivery`. The family never holds XLM: the operator sponsors their account's reserve and pays the fee for their confirmation with a fee bump ([ADR-009](docs/adr/009-the-family-needs-no-xlm.md)). Each step on the Track screen links to its transaction. The Spread Board reads the receipts contract, and its live feed shows the remittance contract's events from Soroban RPC as they land. A full send takes about a minute on a first run.
 
 **Still simulated:** the baht payout itself. Until the payout partner (Gaian) is connected, the operator reports the quoted amount as paid, and the contract still re-checks it against the oracle. Quotes are the live market rate less a house spread. "Instant preview" (under the hood on Review) runs the whole journey in the browser with compressed timings, for the 1 hour and 24 hour windows.
 

@@ -34,8 +34,12 @@ export function formatTime(ms: number, timeZone?: string): string {
 export function ago(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));
   if (s < 60) return `${s} s ago`;
-  const m = Math.round(seconds / 60);
-  return m === 1 ? "1 min ago" : `${m} min ago`;
+  const m = Math.round(s / 60);
+  if (m < 60) return m === 1 ? "1 min ago" : `${m} min ago`;
+  const h = Math.round(s / 3600);
+  if (h < 24) return `${h} h ago`;
+  const d = Math.round(s / 86_400);
+  return d === 1 ? "1 day ago" : `${d} days ago`;
 }
 
 export function shortId(id: string): string {

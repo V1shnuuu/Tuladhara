@@ -14,3 +14,4 @@ The Spread Board's claim is that anyone can check the real spread of past paymen
 - The board's numbers are the ones the contracts checked; nobody can edit or delete them.
 - History beyond the last 50 per corridor is available by id and in the stats, not as a list; a longer browsable history would need events or an indexer, which would then be a convenience, not the source.
 - Refunded payments write no receipt (nothing was delivered); they stay visible through the remittance contract's own state.
+- *Amended 2026-12-08:* the board's live feed reads the remittance contract's transition events (`opened` … `refunded`, topics `[name, id]`) straight from Soroban RPC `getEvents`, about a day back, through `/api/chain/events`. It is still not an indexer: nothing is stored beyond a 60-event cache in memory, and RPC's retention window bounds how far back it can see.

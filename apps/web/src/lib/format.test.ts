@@ -17,6 +17,10 @@ describe("format", () => {
     expect(ago(-3)).toBe("0 s ago");
     expect(ago(59.6)).toBe("1 min ago");
     expect(ago(150)).toBe("3 min ago");
+    expect(ago(59.6 * 60)).toBe("1 h ago");
+    expect(ago(5 * 3600 + 100)).toBe("5 h ago");
+    expect(ago(23.6 * 3600)).toBe("1 day ago");
+    expect(ago(3 * 86_400)).toBe("3 days ago");
   });
 
   it("shortens ids", () => {

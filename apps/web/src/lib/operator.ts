@@ -1,4 +1,16 @@
-import { balances, ContractError, keypairSigner, type Signer } from "@tuladhara/sdk";
+import {
+  accountExists,
+  balances,
+  checkSponsoredAccount,
+  coSign,
+  ContractError,
+  contractCall,
+  feeBump,
+  keypairSigner,
+  sendAndWait,
+  SponsorRefused,
+  type Signer,
+} from "@tuladhara/sdk";
 import { Keypair } from "@stellar/stellar-sdk";
 import { DEPLOYMENT, tuladhara, TESTNET } from "./chain";
 import { CONTRACTS } from "./config";
@@ -117,4 +129,66 @@ export async function runOperator(action: OperatorAction, id: bigint): Promise<A
       return { hash: sent.hash, state: "Finalized" };
     }
   }
+}
+
+// ---- sponsorship -----------------------------------------------------------
+// The family's account holds no XLM: the operator sponsors its reserve when it
+// is created, and pays the fee for its one transaction, the delivery
+// confirmation, with a fee bump. Each request is checked for its exact shape
+// before the operator signs anything.
+
+/** The most a sponsored confirmation may bid: 1 XLM. They cost about 0.02. */
+const MAX_SPONSORED_FEE = 10_000_000n;
+
+function ready(): Signer {
+  const op = operator();
+  if (!op) throw new Refused(503, "Testnet payouts are not configured on this server.");
+  return op;
+}
+
+async function fueled(): Promise<void> {
+  if ((await operatorXlm().catch(() => minXlm())) < minXlm())
+    throw new Refused(503, "The testnet operator is out of fees. Try the instant preview.");
+}
+
+function checked<T>(check: () => T): T {
+  try {
+    return check();
+  } catch (e) {
+    if (e instanceof SponsorRefused) throw new Refused(400, e.message);
+    throw e;
+  }
+}
+
+/** Create the family's account, its reserve sponsored by the operator, with no XLM in it. */
+export async function sponsorAccount(envelope: string): Promise<{ hash: string; account: string }> {
+  const op = ready();
+  await fueled();
+  const { account, tx } = checked(() => checkSponsoredAccount(TESTNET, envelope, op.address));
+  if (await accountExists(TESTNET, account)) throw new Refused(409, "This account already exists.");
+  const hash = await sendAndWait(TESTNET, await coSign(TESTNET, tx, op));
+  fuel = null;
+  return { hash, account };
+}
+
+/** Submit the family's signed confirmation, the operator paying the fee. */
+export async function sponsorAttest(envelope: string): Promise<{ hash: string; state: string }> {
+  const op = ready();
+  await fueled();
+  const { call, tx } = checked(() => contractCall(TESTNET, envelope));
+  if (call.contract !== CONTRACTS.remittance || call.fn !== "attest_delivery")
+    throw new Refused(400, "Only a family's delivery confirmation can be sponsored.");
+  if (call.fee > MAX_SPONSORED_FEE) throw new Refused(400, "The fee bid is too high to sponsor.");
+  const [recipient, id] = call.args;
+  if (recipient !== call.source || typeof id !== "bigint")
+    throw new Refused(400, "The confirmation must be signed by the recipient it names.");
+  const r = await tuladhara().get(id);
+  if (r.recipient !== call.source)
+    throw new Refused(403, "Only this payment's recipient can confirm it.");
+  if (r.state !== "Paid")
+    throw new ContractError(301, "BadState", "This payment is not waiting for a confirmation.");
+  const hash = await sendAndWait(TESTNET, await feeBump(TESTNET, tx, op));
+  fuel = null;
+  const after = await tuladhara().get(id);
+  return { hash, state: after.state };
 }

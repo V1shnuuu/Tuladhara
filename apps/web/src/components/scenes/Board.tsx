@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CORRIDOR, NETWORK } from "@/lib/config";
 import { formatDate, formatPercent, formatUsdc } from "@/lib/format";
 import type { Journey } from "../Experience";
+import { LiveFeed } from "../LiveFeed";
 import { Button, EASE, Icon, SplitHeadline } from "../ui";
 
 const WINDOWS = [
@@ -128,6 +129,7 @@ export function BoardScene({ j }: { j: Journey }) {
             </>
           )}
         </div>
+        <LiveFeed events={j.events} live={j.eventsLive} now={j.now} />
       </div>
       <p className="footnote">
         Receipts marked # are read from the deployed receipts contract on {NETWORK.name}; anyone can verify them. Preview receipts from this browser session are listed too, and never leave it.

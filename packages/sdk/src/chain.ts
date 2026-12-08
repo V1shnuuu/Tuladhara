@@ -164,6 +164,29 @@ export class Tuladhara {
     );
   }
 
+  /**
+   * Simulate and sign `attest_delivery` as the recipient without sending it,
+   * for a sponsor to wrap in a fee bump (see `feeBump`). The recipient needs
+   * no XLM. Contract refusals surface here, before anything is signed.
+   */
+  async signAttestDelivery(recipient: Signer, id: bigint, deliveredMinor: bigint): Promise<string> {
+    const tx = await this.remittance(recipient).attest_delivery({
+      recipient: recipient.address,
+      id,
+      delivered_local_minor: deliveredMinor,
+    });
+    const sim = tx.simulation;
+    if (sim && rpc.Api.isSimulationError(sim)) throw asContractError(new Error(sim.error));
+    unwrapResult(tx.result);
+    try {
+      await tx.sign();
+    } catch (e) {
+      throw asContractError(e);
+    }
+    if (!tx.signed) throw new Error("attest_delivery was not signed");
+    return tx.signed.toXDR();
+  }
+
   /** Anyone may call; `caller` only pays the fee. */
   async finalize(caller: Signer, id: bigint): Promise<Sent<null>> {
     return submit(await this.remittance(caller).finalize({ id }));

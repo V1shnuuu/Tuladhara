@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { Keypair } from "@stellar/stellar-sdk";
 import { approve, runIn, shots, toAmount, waitForQuote, watchConsole } from "./helpers";
 
 
@@ -25,6 +26,8 @@ test("send, family confirms, receipt", async ({ page }) => {
   await page.getByRole("button", { name: "Spread Board" }).first().click();
   await expect(page.getByRole("heading", { name: "The Spread Board" })).toBeVisible();
   await expect(page.getByRole("table")).toBeVisible();
+  // The live feed needs Soroban RPC; wait for it for the screenshot, but don't fail without it.
+  await page.getByRole("list", { name: "Latest contract events" }).waitFor({ timeout: 15_000 }).catch(() => undefined);
   await page.waitForTimeout(900);
   await page.screenshot({ path: `${shots}/07-board.png`, fullPage: true });
   expect(errors).toEqual([]);
@@ -114,7 +117,19 @@ test("a real transfer on Stellar testnet: open, escrow, fund, payout, confirm, r
   await page.screenshot({ path: `${shots}/11-testnet-receipt.png`, fullPage: true });
   await page.getByRole("button", { name: "Spread Board" }).first().click();
   await expect(page.getByRole("button", { name: /^#\d+$/ }).first()).toBeVisible({ timeout: 20_000 });
+  // The live feed reads the contract's events: this payment's release is among them.
+  await expect(page.getByRole("list", { name: "Latest contract events" }).getByText("Escrow released, receipt written").first()).toBeVisible({ timeout: 20_000 });
   expect(errors).toEqual([]);
+
+  // The family's account was sponsored: it exists, holds no XLM, and its reserve is the operator's.
+  const secret = await page.evaluate(() => localStorage.getItem("tuladhara.testnet.family"));
+  const family = Keypair.fromSecret(secret ?? "").publicKey();
+  const account = (await (await request.get(`https://horizon-testnet.stellar.org/accounts/${family}`)).json()) as {
+    balances: { asset_type: string; balance: string }[];
+    num_sponsored: number;
+  };
+  expect(account.balances.find((b) => b.asset_type === "native")?.balance).toBe("0.0000000");
+  expect(account.num_sponsored).toBeGreaterThanOrEqual(2);
 });
 
 test("choosing Freighter without the extension explains and keeps the test wallet", async ({ page, request }) => {

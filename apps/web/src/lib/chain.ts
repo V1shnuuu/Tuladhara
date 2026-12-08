@@ -1,6 +1,8 @@
 import {
+  accountExists,
   ensureUsdc,
   fundWithFriendbot,
+  sponsoredAccount,
   keypairSigner,
   TESTNET,
   toStroops,
@@ -123,15 +125,45 @@ let preparing: Promise<void> | null = null;
 export function prepareWallets(usdc: number, sender: Signer = wallets().sender): Promise<void> {
   const run = async () => {
     const w = wallets();
-    await Promise.all([
-      fundWithFriendbot(TESTNET, sender.address),
-      fundWithFriendbot(TESTNET, w.family.address),
-    ]);
+    await Promise.all([fundWithFriendbot(TESTNET, sender.address), ensureFamily(w.family)]);
     await ensureUsdc(TESTNET, DEPLOYMENT, sender, toStroops(usdc.toFixed(2)), USDC_HEADROOM);
   };
   const next = (preparing ?? Promise.resolve()).catch(() => undefined).then(run);
   preparing = next;
   return next;
+}
+
+// ---- sponsored family account ----------------------------------------------
+// The family never holds XLM. The operator sponsors their account's reserve
+// (it starts with a zero balance) and pays the fee for their one transaction,
+// the delivery confirmation, with a fee bump. See /api/chain/sponsor.
+
+async function sponsor<T>(kind: "account" | "attest", xdr: string): Promise<T> {
+  const res = await fetch("/api/chain/sponsor", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ kind, xdr }),
+  });
+  const body = (await res.json()) as T & { error?: string };
+  if (!res.ok) throw Object.assign(new Error(body.error ?? `sponsor ${kind} failed`), { status: res.status });
+  return body;
+}
+
+/** Create the family's account with a sponsored reserve and no XLM. Friendbot if sponsoring fails. */
+async function ensureFamily(family: Signer): Promise<void> {
+  if (await accountExists(TESTNET, family.address)) return;
+  try {
+    const xdr = await sponsoredAccount(TESTNET, DEPLOYMENT.accounts.operator, family);
+    await sponsor<{ hash: string }>("account", xdr);
+  } catch {
+    await fundWithFriendbot(TESTNET, family.address);
+  }
+}
+
+/** The family signs their confirmation; the operator submits it and pays the fee. */
+export async function sponsoredAttest(id: bigint, deliveredMinor: bigint): Promise<{ hash: string }> {
+  const xdr = await tuladhara().signAttestDelivery(wallets().family, id, deliveredMinor);
+  return sponsor<{ hash: string }>("attest", xdr);
 }
 
 // ---- operator (server side) ------------------------------------------------

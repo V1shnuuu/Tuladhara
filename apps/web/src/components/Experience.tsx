@@ -4,7 +4,8 @@ import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { LIMITS } from "@/lib/config";
 import { ContractError } from "@tuladhara/sdk";
-import { callOperator, connectFreighter, freighterSigner, prepareWallets, senderSigner, tuladhara, wallets, type SenderWallet } from "@/lib/chain";
+import type { ChainEvent } from "@/lib/events";
+import { callOperator, connectFreighter, freighterSigner, prepareWallets, senderSigner, sponsoredAttest, tuladhara, wallets, type SenderWallet } from "@/lib/chain";
 import {
   chainReceiptId,
   chainReceiptView,
@@ -77,6 +78,10 @@ export interface Journey {
   freighterError: string | null;
   connecting: boolean;
   chooseSenderWallet: (w: SenderWallet) => void;
+  /** The remittance contract's latest events, newest first, while the board is open. */
+  events: ChainEvent[];
+  /** Whether the last read of events succeeded. */
+  eventsLive: boolean;
   approve: () => Promise<"ok" | "expired" | "refused">;
   transfer: Transfer | null;
   familyConfirm: (deliveredMinor: bigint) => void;
@@ -119,6 +124,8 @@ export function Experience() {
   const [freighterError, setFreighterError] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(false);
   const [chainReceipts, setChainReceipts] = useState<ReceiptView[]>([]);
+  const [events, setEvents] = useState<ChainEvent[]>([]);
+  const [eventsLive, setEventsLive] = useState(false);
   /** Bumped whenever a transfer is replaced, so a running testnet sequence stops updating it. */
   const run = useRef(0);
   const [reached, setReached] = useState(0);
@@ -171,6 +178,35 @@ export function Experience() {
   }, []);
   useEffect(() => {
     if (scene === "home" || scene === "board") void loadChainReceipts();
+  }, [scene, loadChainReceipts]);
+
+  // Live activity on the board: poll the contract's events every 5 s, and
+  // reload receipts when a payment closes.
+  const lastClose = useRef<string | null>(null);
+  useEffect(() => {
+    if (scene !== "board") return;
+    let stopped = false;
+    const read = async () => {
+      try {
+        const res = await fetch("/api/chain/events", { cache: "no-store" });
+        if (!res.ok) throw new Error(String(res.status));
+        const list = (await res.json()) as ChainEvent[];
+        if (stopped) return;
+        setEvents(list);
+        setEventsLive(true);
+        const close = list.find((e) => e.kind === "finalized" || e.kind === "resolved")?.key ?? null;
+        if (lastClose.current !== null && close !== lastClose.current) void loadChainReceipts();
+        lastClose.current = close;
+      } catch {
+        if (!stopped) setEventsLive(false);
+      }
+    };
+    void read();
+    const poll = setInterval(() => void read(), 5000);
+    return () => {
+      stopped = true;
+      clearInterval(poll);
+    };
   }, [scene, loadChainReceipts]);
 
   // Get the test wallets ready while the sender picks an amount. Not for
@@ -455,8 +491,8 @@ export function Experience() {
       const my = run.current;
       void (async () => {
         try {
-          progress(my, "Your family is confirming on Stellar");
-          const attested = await tuladhara().attestDelivery(wallets().family, id, deliveredMinor);
+          progress(my, "Your family is confirming on Stellar. The operator pays the fee.");
+          const attested = await sponsoredAttest(id, deliveredMinor);
           reach(my, ok ? "Delivered" : "Disputed", attested.hash, { deliveredMinor });
           if (!ok) return;
           progress(my, "Releasing escrow and publishing the receipt");
@@ -544,6 +580,8 @@ export function Experience() {
     freighterError,
     connecting,
     chooseSenderWallet,
+    events,
+    eventsLive,
     approve,
     transfer,
     familyConfirm,

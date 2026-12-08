@@ -1,5 +1,6 @@
 import { ContractError } from "@tuladhara/sdk";
-import { clientKey, RateLimiter, sameOrigin } from "@/lib/guard";
+import { clientKey, sameOrigin } from "@/lib/guard";
+import { everyone, perClient } from "@/lib/limits";
 import { Refused, runOperator, type OperatorAction } from "@/lib/operator";
 
 export const dynamic = "force-dynamic";
@@ -7,11 +8,6 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const ACTIONS: readonly OperatorAction[] = ["attach", "payout", "finalize"];
-
-// One transfer takes three operator steps. 15 a minute per client covers a
-// few transfers in a row; 300 an hour across everyone bounds the fee spend.
-const perClient = new RateLimiter(15, 60_000);
-const everyone = new RateLimiter(300, 3_600_000);
 
 function refuse(status: number, error: string, retryAfterMs?: number): Response {
   const init: ResponseInit = { status };

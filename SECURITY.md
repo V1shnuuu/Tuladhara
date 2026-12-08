@@ -11,7 +11,7 @@ You will get a reply within 7 days. Fixes are made on `main` and redeployed to t
 ## What is in scope
 
 - The Soroban contracts in `contracts/` (`remittance`, `rate_guard`, `receipts`, `escrow_agent`, `landed_types`).
-- The web app's server routes in `apps/web/src/app/api/`, above all `/api/chain/operator`, which signs with the operator key.
+- The web app's server routes in `apps/web/src/app/api/`, above all `/api/chain/operator` and `/api/chain/sponsor`, which sign with the operator key.
 - The SDK in `packages/sdk` and the operator watcher in `apps/operator`.
 
 Out of scope: the vendored Trustless Work escrow wasm (report to Trustless Work), the Reflector oracle (report to Reflector), Stellar testnet itself, and the browser test wallets described below.
@@ -40,13 +40,14 @@ These keep the demo usable without a wallet install or a banking partner ([ADR-0
 - **Simulated payout.** No baht is sent. The operator marks the payout as made, and the recipient's in-app confirmation stands in for the bank's.
 - **Operator key on the server.** The web server holds `OPERATOR_SECRET_KEY`, a testnet key, so that visitors can run real transfers.
 
-## Abuse limits on the operator route
+## Abuse limits on the operator's routes
 
-`/api/chain/operator` spends the operator's testnet XLM on fees, so it:
+`/api/chain/operator` and `/api/chain/sponsor` spend the operator's testnet XLM, so together they:
 
 - accepts only same-origin requests;
 - allows 15 calls a minute per client and 300 an hour in total, answering `429` with `Retry-After` past either limit;
 - acts only on transfers opened in the last 15 minutes and in the state the step expects;
+- co-signs only two exact transaction shapes ([ADR-009](docs/adr/009-the-family-needs-no-xlm.md)): the creation of a new account with a sponsored reserve and a zero balance, and a fee bump around one `attest_delivery` call, signed by the recipient it names, for a payment awaiting confirmation, bidding at most 1 XLM. Each sponsored account locks 1 XLM of the operator's reserve;
 - pauses testnet mode for everyone once the operator's balance falls below `OPERATOR_MIN_XLM` (default 100 XLM).
 
 These limit spending; they do not authenticate visitors. The worst an abuser can do is use up test XLM and pause testnet mode, which leaves the instant preview working.
