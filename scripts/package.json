@@ -14,7 +14,10 @@
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0",
+    "@tuladhara/config": "workspace:*",
     "@tuladhara/sdk": "workspace:*",
-    "@tuladhara/config": "workspace:*"
+    "@x402/core": "2.33.0",
+    "@x402/fetch": "2.33.0",
+    "@x402/stellar": "2.33.0"
   }
 }

@@ -199,6 +199,10 @@ flowchart LR
 
 ---
 
+## Paid quote API (x402)
+
+`GET /api/x402/quote?usdc=100` is the oracle-bounded quote as a machine-payable API, built on [x402 on Stellar](https://developers.stellar.org/docs/build/agentic-payments/x402). An unpaid request gets `402 Payment Required` with the price (0.001 USDC on `stellar:testnet`); a client that pays receives the Reflector mid-market THB amount, its age and its source. `scripts/x402-client.ts` shows an agent paying for it. The settlement facilitator is `X402_FACILITATOR_URL` (default `https://www.x402.org/facilitator`) and payments go to `X402_PAY_TO` (default the operator account, which needs a testnet USDC trustline).
+
 ## Deployed on Stellar testnet
 
 | Contract | Address |
