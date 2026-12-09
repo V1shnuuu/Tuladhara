@@ -8,7 +8,7 @@ Tuladhara sends USDC on Stellar to a family member in Thailand, paid out in Thai
 
 [![CI](https://github.com/V1shnuuu/Tuladhara/actions/workflows/ci.yml/badge.svg)](https://github.com/V1shnuuu/Tuladhara/actions/workflows/ci.yml) ![Rust](https://img.shields.io/badge/contracts-Rust%20%2F%20Soroban-B7410E) ![TypeScript](https://img.shields.io/badge/app-TypeScript%20%2F%20React-3178C6) ![Network](https://img.shields.io/badge/network-Stellar%20testnet-0E7A5F) ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
-<!-- Live demo: add the deployed URL here. Demo video: add the link here. -->
+**Live demo: [tuladhara.vercel.app](https://tuladhara.vercel.app/)** (the instant preview runs in your browser; real Stellar testnet transfers need the operator key, see [Deploy the web app](#deploy-the-web-app)). <!-- Demo video: add the link here. -->
 
 ![Home: the live market rate and a spread check against it](docs/screenshots/01-home.webp)
 
