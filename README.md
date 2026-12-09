@@ -12,6 +12,8 @@ Tuladhara sends USDC on Stellar to a family member in Thailand, paid out in Thai
 
 ![Home: the live market rate and a spread check against it](docs/screenshots/01-home.webp)
 
+**Everything here is testnet, sandbox or free tier:** Stellar testnet with test USDC, the Reflector and Trustless Work testnet deployments, the Gaian sandbox, an x402 testnet payment, and free hosting. No mainnet endpoint is configured, and the Gaian client refuses any non-sandbox URL.
+
 ## See it work
 
 A real transfer on Stellar testnet, through the web app: every step is a transaction on the deployed contracts, and the receipt is written to the receipts contract.
