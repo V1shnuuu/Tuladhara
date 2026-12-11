@@ -5,7 +5,7 @@
 // operator's account, verify with the transaction hash, then poll the order
 // until it is terminal. Docs: https://developer.gaian.network/v2/introduction
 
-import { createHmac } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 
 export interface GaianConfig {
   key: string;
@@ -89,6 +89,8 @@ async function call<T>(cfg: GaianConfig, method: "GET" | "POST", path: string, b
         "X-Gaian-Key": cfg.key,
         "X-Gaian-Signature": sign(cfg, method, path, "", payload, timestamp),
         "X-Gaian-Timestamp": timestamp,
+        // Documented as optional, but the sandbox gateway rejects requests without it.
+        "X-Request-ID": randomUUID(),
       },
       ...(payload ? { body: payload } : {}),
       signal: AbortSignal.timeout(15_000),

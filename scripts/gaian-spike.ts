@@ -11,7 +11,7 @@
 //
 // It prints no secrets. GAIAN_USER_ID (printed on first run) goes in .env.local.
 
-import { createHmac } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { Horizon, Keypair, Networks, TransactionBuilder } from "@stellar/stellar-sdk";
 
@@ -60,7 +60,7 @@ async function call(method: "GET" | "POST", path: string, body?: unknown, query 
   const sig = createHmac("sha256", SECRET).update(KEY + method + path + query + payload + ts).digest("base64").replace(/\+/g, "-").replace(/\//g, "_");
   const res = await fetch(`${BASE}${path}${query ? `?${query}` : ""}`, {
     method,
-    headers: { "content-type": "application/json", "X-Gaian-Key": KEY, "X-Gaian-Signature": sig, "X-Gaian-Timestamp": ts },
+    headers: { "content-type": "application/json", "X-Gaian-Key": KEY, "X-Gaian-Signature": sig, "X-Gaian-Timestamp": ts, "X-Request-ID": randomUUID() },
     ...(payload ? { body: payload } : {}),
   });
   const text = await res.text();
