@@ -15,6 +15,11 @@ describe("simulated payouts", () => {
     expect(isSimulatedOrder("")).toBe(true);
   });
 
+  it("still recognises the ids earlier demo scripts wrote on chain", () => {
+    expect(isSimulatedOrder("e2e-order-14-1796736915528")).toBe(true);
+    expect(isSimulatedOrder("arb-1796733629917")).toBe(true);
+  });
+
   it("treats a partner order id as measured", () => {
     expect(isSimulatedOrder("ord_01H8XGJWBWBAQ4ZP")).toBe(false);
     expect(isSimulatedOrder("my-preview-order")).toBe(false);

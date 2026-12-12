@@ -18,6 +18,7 @@ import {
   ensureUsdc,
   fundWithFriendbot,
   keypairSigner,
+  simulatedOrderId,
   TESTNET,
   Tuladhara,
   toStroops,
@@ -117,7 +118,10 @@ async function openAndPay(
   const escrow = await t.attachEscrow(operator, id);
   step(`attach_escrow -> ${escrow.value}`, escrow.hash);
   step("fund", (await t.fund(sender, id)).hash);
-  step("mark_paid", (await t.markPaid(operator, id, `e2e-order-${id}-${Date.now()}`, quoted)).hash);
+  step(
+    "mark_paid",
+    (await t.markPaid(operator, id, simulatedOrderId(id, Date.now()), quoted)).hash,
+  );
   return { id, quoted, minimum };
 }
 
