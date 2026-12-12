@@ -6,3 +6,6 @@ packages/bindings
 pnpm-lock.yaml
 design
 docs/spikes
+contracts/**/test_snapshots
+deployments
+docs/DEMO.md

@@ -17,7 +17,9 @@ const url = process.env.QUOTE_URL ?? "http://localhost:3000/api/x402/quote?usdc=
 
 let secret = process.env.X402_CLIENT_SECRET;
 if (!secret) {
-  const deployment = JSON.parse(readFileSync(new URL("../deployments/testnet.json", import.meta.url), "utf8"));
+  const deployment = JSON.parse(
+    readFileSync(new URL("../deployments/testnet.json", import.meta.url), "utf8"),
+  );
   const kp = Keypair.random();
   console.log(`No X402_CLIENT_SECRET: making a throwaway testnet account ${kp.publicKey()}`);
   await fundWithFriendbot(TESTNET, kp.publicKey());
@@ -28,12 +30,16 @@ if (!secret) {
 const signer = createEd25519Signer(secret, "stellar:testnet");
 const client = new x402Client().register(
   "stellar:*",
-  new ExactStellarScheme(signer, { url: process.env.STELLAR_RPC_URL ?? "https://soroban-testnet.stellar.org" }),
+  new ExactStellarScheme(signer, {
+    url: process.env.STELLAR_RPC_URL ?? "https://soroban-testnet.stellar.org",
+  }),
 );
 const paidFetch = wrapFetchWithPayment(fetch, client);
 
 console.log(`Paying from ${signer.address}\nGET ${url}`);
 const response = await paidFetch(url);
 console.log(response.status, JSON.stringify(await response.json(), null, 2));
-const settled = new x402HTTPClient(client).getPaymentSettleResponse((name) => response.headers.get(name));
+const settled = new x402HTTPClient(client).getPaymentSettleResponse((name) =>
+  response.headers.get(name),
+);
 console.log("Settlement:", settled);

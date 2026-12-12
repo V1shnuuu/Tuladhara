@@ -35,7 +35,11 @@ export class SponsorRefused extends Error {
 export const SPONSOR_TIMEOUT_SECS = 120;
 
 /** The unsigned transaction `sponsoredAccount` signs: three operations, nothing else. */
-export function sponsoredAccountTx(net: NetworkConfig, sponsor: Account, address: string): Transaction {
+export function sponsoredAccountTx(
+  net: NetworkConfig,
+  sponsor: Account,
+  address: string,
+): Transaction {
   return new TransactionBuilder(sponsor, { fee: BASE_FEE, networkPassphrase: net.passphrase })
     .addOperation(Operation.beginSponsoringFutureReserves({ sponsoredId: address }))
     .addOperation(Operation.createAccount({ destination: address, startingBalance: "0" }))
@@ -126,7 +130,10 @@ export interface ContractCall {
 }
 
 /** Sponsor side: what a single-operation contract invocation calls. */
-export function contractCall(net: NetworkConfig, envelope: string): { call: ContractCall; tx: Transaction } {
+export function contractCall(
+  net: NetworkConfig,
+  envelope: string,
+): { call: ContractCall; tx: Transaction } {
   const tx = parse(net, envelope);
   const [op, ...rest] = tx.operations;
   if (rest.length > 0 || op?.type !== "invokeHostFunction")
@@ -141,8 +148,10 @@ export function contractCall(net: NetworkConfig, envelope: string): { call: Cont
   for (const entry of op.auth ?? []) {
     const c = entry.credentials;
     if (c.type === "sorobanCredentialsSourceAccount") sourceAuth = true;
-    else if (c.type === "sorobanCredentialsAddress") authorizers.push(Address.fromScAddress(c.address.address).toString());
-    else if (c.type === "sorobanCredentialsAddressV2") authorizers.push(Address.fromScAddress(c.addressV2.address).toString());
+    else if (c.type === "sorobanCredentialsAddress")
+      authorizers.push(Address.fromScAddress(c.address.address).toString());
+    else if (c.type === "sorobanCredentialsAddressV2")
+      authorizers.push(Address.fromScAddress(c.addressV2.address).toString());
     else throw new SponsorRefused("Delegated authorization cannot be sponsored.");
   }
   return {
@@ -232,7 +241,11 @@ export async function sendAndWaitResult(
  * a sponsor can do this when its sequence moved on while someone was signing.
  * Envelope signatures are dropped: sign the result.
  */
-export function rebuildForSource(net: NetworkConfig, tx: Transaction, source: Account): Transaction {
+export function rebuildForSource(
+  net: NetworkConfig,
+  tx: Transaction,
+  source: Account,
+): Transaction {
   const env = tx.toEnvelope();
   if (env.type !== "envelopeTypeTx") throw new SponsorRefused("Not a transaction to rebuild.");
   const inner = env.v1.tx;

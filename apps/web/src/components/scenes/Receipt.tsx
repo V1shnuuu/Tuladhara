@@ -64,7 +64,18 @@ export function ReceiptScene({ j }: { j: Journey }) {
     <section className="panel-scene" aria-labelledby="receipt-title">
       <div className="scene-head">
         <span className="eyebrow">Receipt {r.id}</span>
-        <SplitHeadline as="h1" id="receipt-title" className="h1" text={r.refunded ? "Your money came back." : r.simulated ? "Here is the record of this payment." : "Here is what really arrived."} />
+        <SplitHeadline
+          as="h1"
+          id="receipt-title"
+          className="h1"
+          text={
+            r.refunded
+              ? "Your money came back."
+              : r.simulated
+                ? "Here is the record of this payment."
+                : "Here is what really arrived."
+          }
+        />
       </div>
 
       <div className="receipt-stage">
@@ -85,18 +96,35 @@ export function ReceiptScene({ j }: { j: Journey }) {
             <span className="receipt__brand">Tuladhara receipt</span>
             <span className="tabular muted">{formatDate(r.closedAt)}</span>
           </header>
-          <p className="receipt__kicker">{r.refunded ? "Returned to you" : `${r.recipient.holderName ?? "Your family"} received`}</p>
-          <p className="receipt__amount tabular">{r.refunded ? formatUsdc(r.usdc) : formatThb(r.deliveredMinor ?? 0n)}</p>
+          <p className="receipt__kicker">
+            {r.refunded ? "Returned to you" : `${r.recipient.holderName ?? "Your family"} received`}
+          </p>
+          <p className="receipt__amount tabular">
+            {r.refunded ? formatUsdc(r.usdc) : formatThb(r.deliveredMinor ?? 0n)}
+          </p>
           <Stamp kind={kind} />
           <div className="receipt__rows">
             <Line k="You sent" v={formatUsdc(r.usdc)} />
             <Line k="Market at send" v={formatThb(r.marketMinor)} />
-            <Line k="Offer" v={`${formatThb(r.quotedMinor)} · ${formatPercent(r.spreadOpenBps)} under`} />
+            <Line
+              k="Offer"
+              v={`${formatThb(r.quotedMinor)} · ${formatPercent(r.spreadOpenBps)} under`}
+            />
             <Line k="Guaranteed at least" v={formatThb(r.floorMinor)} />
             {r.paidMinor !== null ? <Line k="Paid out" v={formatThb(r.paidMinor)} /> : null}
-            {r.deliveredMinor !== null ? <Line k="Arrived" v={formatThb(r.deliveredMinor)} /> : null}
-            {r.spreadPaidBps !== null ? <Line k={r.simulated ? "Quoted spread (payout simulated)" : "Real spread"} v={formatPercent(r.spreadPaidBps)} strong /> : null}
-            {r.compensationUsdc !== null ? <Line k="Returned for the gap" v={formatUsdc(r.compensationUsdc)} strong /> : null}
+            {r.deliveredMinor !== null ? (
+              <Line k="Arrived" v={formatThb(r.deliveredMinor)} />
+            ) : null}
+            {r.spreadPaidBps !== null ? (
+              <Line
+                k={r.simulated ? "Quoted spread (payout simulated)" : "Real spread"}
+                v={formatPercent(r.spreadPaidBps)}
+                strong
+              />
+            ) : null}
+            {r.compensationUsdc !== null ? (
+              <Line k="Returned for the gap" v={formatUsdc(r.compensationUsdc)} strong />
+            ) : null}
           </div>
           <footer className="receipt__foot">
             <span>
@@ -104,27 +132,53 @@ export function ReceiptScene({ j }: { j: Journey }) {
               {r.chain ? (
                 <>
                   {r.recipient.last4 ? " · " : "Recipient "}
-                  <a className="link" href={accountUrl(r.chain.recipient)} target="_blank" rel="noreferrer">
+                  <a
+                    className="link"
+                    href={accountUrl(r.chain.recipient)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
                     {shortId(r.chain.recipient)}
                   </a>
                 </>
               ) : null}
             </span>
-            <span>Basis: {kind === "Recipient" ? "family confirmed" : kind === "Optimistic" ? "no reply in the window" : kind === "Arbiter" ? "reviewer" : "refund"}</span>
+            <span>
+              Basis:{" "}
+              {kind === "Recipient"
+                ? "family confirmed"
+                : kind === "Optimistic"
+                  ? "no reply in the window"
+                  : kind === "Arbiter"
+                    ? "reviewer"
+                    : "refund"}
+            </span>
           </footer>
         </motion.article>
 
         {r.chain ? (
           <p className="footnote receipt__chain">
             Recorded on {NETWORK.name} as receipt {r.chain.id} in the{" "}
-            <a className="link" href={`${NETWORK.explorer}/contract/${CONTRACTS.receipts}`} target="_blank" rel="noreferrer">
+            <a
+              className="link"
+              href={`${NETWORK.explorer}/contract/${CONTRACTS.receipts}`}
+              target="_blank"
+              rel="noreferrer"
+            >
               receipts contract
             </a>
             .
-            {r.chain.txs.Finalized ?? r.chain.txs.Refunded ?? r.chain.txs.Resolved ? (
+            {(r.chain.txs.Finalized ?? r.chain.txs.Refunded ?? r.chain.txs.Resolved) ? (
               <>
                 {" "}
-                <a className="link" href={txUrl((r.chain.txs.Finalized ?? r.chain.txs.Refunded ?? r.chain.txs.Resolved)!)} target="_blank" rel="noreferrer">
+                <a
+                  className="link"
+                  href={txUrl(
+                    (r.chain.txs.Finalized ?? r.chain.txs.Refunded ?? r.chain.txs.Resolved)!,
+                  )}
+                  target="_blank"
+                  rel="noreferrer"
+                >
                   Closing transaction
                 </a>
                 .
@@ -137,7 +191,9 @@ export function ReceiptScene({ j }: { j: Journey }) {
 
         {r.simulated && r.deliveredMinor !== null ? (
           <p className="footnote receipt__chain">
-            The baht payout was simulated, so no money moved in Thailand. The spread above is the quoted spread, not a measured one, and this receipt is left out of the Spread Board average.
+            The baht payout was simulated, so no money moved in Thailand. The spread above is the
+            quoted spread, not a measured one, and this receipt is left out of the Spread Board
+            average.
           </p>
         ) : null}
 

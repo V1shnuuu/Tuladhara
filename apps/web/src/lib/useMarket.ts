@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Market } from "./journey";
 
-export type MarketStatus = { kind: "loading" } | { kind: "ready"; market: Market } | { kind: "error"; last: Market | null };
+export type MarketStatus =
+  { kind: "loading" } | { kind: "ready"; market: Market } | { kind: "error"; last: Market | null };
 
 interface Wire {
   price: string;
@@ -14,7 +15,10 @@ interface Wire {
 }
 
 /** Polls the live oracle reading proxied by /api/market. */
-export function useMarket(intervalMs = 30_000): { status: MarketStatus; refresh: () => Promise<void> } {
+export function useMarket(intervalMs = 30_000): {
+  status: MarketStatus;
+  refresh: () => Promise<void>;
+} {
   const [status, setStatus] = useState<MarketStatus>({ kind: "loading" });
 
   const refresh = useCallback(async () => {
@@ -24,10 +28,19 @@ export function useMarket(intervalMs = 30_000): { status: MarketStatus; refresh:
       const w = (await res.json()) as Wire;
       setStatus({
         kind: "ready",
-        market: { price: BigInt(w.price), decimals: w.decimals, timestamp: w.timestamp, readAt: w.readAt, source: w.source },
+        market: {
+          price: BigInt(w.price),
+          decimals: w.decimals,
+          timestamp: w.timestamp,
+          readAt: w.readAt,
+          source: w.source,
+        },
       });
     } catch {
-      setStatus((s) => ({ kind: "error", last: s.kind === "ready" ? s.market : s.kind === "error" ? s.last : null }));
+      setStatus((s) => ({
+        kind: "error",
+        last: s.kind === "ready" ? s.market : s.kind === "error" ? s.last : null,
+      }));
     }
   }, []);
 

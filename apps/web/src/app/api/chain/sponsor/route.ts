@@ -38,13 +38,23 @@ export async function POST(req: Request): Promise<Response> {
   if (wait) return refuse(429, "Too many steps in a minute. Wait a moment and try again.", wait);
   const waitAll = everyone.take("all");
   if (waitAll)
-    return refuse(429, "The testnet operator is busy. Try again later, or use the instant preview.", waitAll);
+    return refuse(
+      429,
+      "The testnet operator is busy. Try again later, or use the instant preview.",
+      waitAll,
+    );
 
   try {
-    return Response.json(kind === "account" ? await sponsorAccount(envelope) : await sponsorAttest(envelope));
+    return Response.json(
+      kind === "account" ? await sponsorAccount(envelope) : await sponsorAttest(envelope),
+    );
   } catch (e) {
-    if (e instanceof Refused) return e.retry ? Response.json({ error: e.message, retry: true }, { status: e.status }) : refuse(e.status, e.message);
-    if (e instanceof ContractError) return Response.json({ error: e.message, code: e.code }, { status: 409 });
+    if (e instanceof Refused)
+      return e.retry
+        ? Response.json({ error: e.message, retry: true }, { status: e.status })
+        : refuse(e.status, e.message);
+    if (e instanceof ContractError)
+      return Response.json({ error: e.message, code: e.code }, { status: 409 });
     console.error(`sponsor ${kind} failed:`, e instanceof Error ? e.message : e);
     return refuse(503, "The network did not accept this step. Try again.");
   }

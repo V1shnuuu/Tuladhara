@@ -22,18 +22,37 @@ interface Step {
 function steps(t: Transfer, now: number): Step[] {
   const name = t.recipient.holderName ?? "your family";
   const windowEnded = t.state === "Funded" && now >= t.payWindowEndsAt;
-  const s = (state: TransferState, title: string, body: string): Omit<Step, "status"> => ({ key: state, at: t.at[state], tx: t.chain?.txs[state], title, body });
+  const s = (state: TransferState, title: string, body: string): Omit<Step, "status"> => ({
+    key: state,
+    at: t.at[state],
+    tx: t.chain?.txs[state],
+    title,
+    body,
+  });
   const list: Omit<Step, "status">[] = [
-    s("Opened", "Request approved", `You approved ${formatUsdc(t.usdc)} with a ${(t.limitBps / 100).toFixed(2)}% limit.`),
+    s(
+      "Opened",
+      "Request approved",
+      `You approved ${formatUsdc(t.usdc)} with a ${(t.limitBps / 100).toFixed(2)}% limit.`,
+    ),
     s("EscrowReady", "Escrow ready", "A safe holding place for this payment is set up."),
-    s("Funded", t.at.Funded ? "Funds secured" : "Securing funds", t.at.Funded ? `Your ${formatUsdc(t.usdc)} is held until ${name} is paid.` : "Moving your USDC into holding. Usually under a minute."),
+    s(
+      "Funded",
+      t.at.Funded ? "Funds secured" : "Securing funds",
+      t.at.Funded
+        ? `Your ${formatUsdc(t.usdc)} is held until ${name} is paid.`
+        : "Moving your USDC into holding. Usually under a minute.",
+    ),
   ];
   if (t.scenario === "payout-fails") {
     list.push({
       key: "Timeout",
       at: windowEnded || t.at.Refunded ? t.payWindowEndsAt : undefined,
       title: windowEnded || t.at.Refunded ? "Payout took too long" : "Paying out",
-      body: windowEnded || t.at.Refunded ? "The payout partner did not pay within the window." : `Pay window ends ${formatTime(t.payWindowEndsAt)}.`,
+      body:
+        windowEnded || t.at.Refunded
+          ? "The payout partner did not pay within the window."
+          : `Pay window ends ${formatTime(t.payWindowEndsAt)}.`,
     });
     list.push(s("Refunded", "Funds returned", `Your ${formatUsdc(t.usdc)} is back with you.`));
   } else {
@@ -51,16 +70,40 @@ function steps(t: Transfer, now: number): Step[] {
       ),
     );
     if (t.at.Disputed) {
-      list.push(s("Disputed", "Shortfall reported", `${name} said ${formatThb(t.deliveredMinor ?? 0n)} arrived. A reviewer is checking.`));
-      list.push(s("Resolved", "Reviewer decided", t.compensationUsdc !== null ? `${formatUsdc(t.compensationUsdc)} returned to you for the gap.` : "Usually within 5 days."));
+      list.push(
+        s(
+          "Disputed",
+          "Shortfall reported",
+          `${name} said ${formatThb(t.deliveredMinor ?? 0n)} arrived. A reviewer is checking.`,
+        ),
+      );
+      list.push(
+        s(
+          "Resolved",
+          "Reviewer decided",
+          t.compensationUsdc !== null
+            ? `${formatUsdc(t.compensationUsdc)} returned to you for the gap.`
+            : "Usually within 5 days.",
+        ),
+      );
     } else {
-      list.push(s("Delivered", "Family confirmed", t.deliveredMinor !== null ? `They said ${formatThb(t.deliveredMinor)} arrived.` : `Waiting for ${name} to confirm.`));
+      list.push(
+        s(
+          "Delivered",
+          "Family confirmed",
+          t.deliveredMinor !== null
+            ? `They said ${formatThb(t.deliveredMinor)} arrived.`
+            : `Waiting for ${name} to confirm.`,
+        ),
+      );
       list.push(s("Finalized", "Done", "Receipt published."));
     }
   }
   let currentGiven = false;
   return list.map((x) => {
-    const problem = (x.key === "Timeout" && x.at !== undefined) || (x.key === "Disputed" && x.at !== undefined && !t.at.Resolved);
+    const problem =
+      (x.key === "Timeout" && x.at !== undefined) ||
+      (x.key === "Disputed" && x.at !== undefined && !t.at.Resolved);
     if (problem) return { ...x, status: "problem" };
     if (x.at !== undefined) return { ...x, status: "done" };
     if (!currentGiven) {
@@ -99,23 +142,51 @@ export function TrackScene({ j }: { j: Journey }) {
       <div className="scene-head">
         <span className="eyebrow">Payment {t.id}</span>
         <div className="track-head">
-          <SplitHeadline as="h1" id="track-title" className="h1" text={closed ? "It is settled." : "Your payment is on its way."} />
+          <SplitHeadline
+            as="h1"
+            id="track-title"
+            className="h1"
+            text={closed ? "It is settled." : "Your payment is on its way."}
+          />
           {pill}
         </div>
-        <AnimatedNumber className="display-amount" value={Number(t.quotedMinor)} format={(n) => formatThb(Math.round(n))} />
-        {t.mode === "testnet" ? <p className="muted small">Running on Stellar testnet with test USDC. Each step links to its transaction.</p> : null}
+        <AnimatedNumber
+          className="display-amount"
+          value={Number(t.quotedMinor)}
+          format={(n) => formatThb(Math.round(n))}
+        />
+        {t.mode === "testnet" ? (
+          <p className="muted small">
+            Running on Stellar testnet with test USDC. Each step links to its transaction.
+          </p>
+        ) : null}
       </div>
 
       <AnimatePresence>
         {t.progress ? (
-          <motion.div key="progress" className="alert alert--accent" role="status" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}>
+          <motion.div
+            key="progress"
+            className="alert alert--accent"
+            role="status"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+          >
             <span className="spinner" aria-hidden="true" />
             <p>
-              <strong>{t.progress}…</strong> Each step waits for the network to confirm, usually about 5 seconds.
+              <strong>{t.progress}…</strong> Each step waits for the network to confirm, usually
+              about 5 seconds.
             </p>
           </motion.div>
         ) : t.error ? (
-          <motion.div key="error" className="alert alert--danger" role="alert" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}>
+          <motion.div
+            key="error"
+            className="alert alert--danger"
+            role="alert"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+          >
             <Icon name="alert" />
             <div>
               <p>
@@ -150,7 +221,12 @@ export function TrackScene({ j }: { j: Journey }) {
               <span className="timeline__dot" aria-hidden="true">
                 <AnimatePresence mode="wait">
                   {s.status === "done" ? (
-                    <motion.span key="d" initial={{ scale: 0, rotate: -45 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 400, damping: 18 }}>
+                    <motion.span
+                      key="d"
+                      initial={{ scale: 0, rotate: -45 }}
+                      animate={{ scale: 1, rotate: 0 }}
+                      transition={{ type: "spring", stiffness: 400, damping: 18 }}
+                    >
                       <Icon name="check" size={14} />
                     </motion.span>
                   ) : s.status === "problem" ? (
@@ -166,7 +242,13 @@ export function TrackScene({ j }: { j: Journey }) {
                   {s.title}
                   {s.at ? <span className="timeline__time tabular">{formatTime(s.at)}</span> : null}
                   {s.tx ? (
-                    <a className="timeline__tx link" href={txUrl(s.tx)} target="_blank" rel="noreferrer" aria-label={`${s.title}: view transaction on Stellar Expert`}>
+                    <a
+                      className="timeline__tx link"
+                      href={txUrl(s.tx)}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`${s.title}: view transaction on Stellar Expert`}
+                    >
                       tx <Icon name="external" size={12} />
                     </a>
                   ) : null}
@@ -185,10 +267,15 @@ export function TrackScene({ j }: { j: Journey }) {
               <FamilyPhone key="phone" j={j} t={t} />
             ) : t.state === "Disputed" ? (
               <SidePanel key="review" icon="clock" title="A reviewer is checking">
-                The difference between what was paid and what arrived is being reviewed. If it is confirmed, the gap comes back to you in USDC.
+                The difference between what was paid and what arrived is being reviewed. If it is
+                confirmed, the gap comes back to you in USDC.
               </SidePanel>
             ) : t.scenario === "payout-fails" && t.state === "Funded" ? (
-              <SidePanel key="window" icon={windowEnded ? "alert" : "clock"} title={windowEnded ? "The payout took too long" : "Waiting for the payout"}>
+              <SidePanel
+                key="window"
+                icon={windowEnded ? "alert" : "clock"}
+                title={windowEnded ? "The payout took too long" : "Waiting for the payout"}
+              >
                 {windowEnded ? (
                   <>
                     You can reclaim your funds now.
@@ -198,21 +285,29 @@ export function TrackScene({ j }: { j: Journey }) {
                   </>
                 ) : (
                   <>
-                    Reclaim unlocks in <strong className="tabular">{untilText(t.payWindowEndsAt - j.now)}</strong>.{" "}
-                    {t.mode === "testnet" ? "On testnet the pay window is the real 1 hour; keep this page or come back later." : "The live pay window is 1 hour; the preview runs it faster."}
+                    Reclaim unlocks in{" "}
+                    <strong className="tabular">{untilText(t.payWindowEndsAt - j.now)}</strong>.{" "}
+                    {t.mode === "testnet"
+                      ? "On testnet the pay window is the real 1 hour; keep this page or come back later."
+                      : "The live pay window is 1 hour; the preview runs it faster."}
                   </>
                 )}
               </SidePanel>
             ) : closed ? (
               <SidePanel key="done" icon="receipt" title="Your receipt is ready">
                 It records the market rate, the offer, and what arrived.
-                <Button className="side-action" icon="arrowRight" onClick={() => j.openReceipt(t.id)}>
+                <Button
+                  className="side-action"
+                  icon="arrowRight"
+                  onClick={() => j.openReceipt(t.id)}
+                >
                   View receipt
                 </Button>
               </SidePanel>
             ) : (
               <SidePanel key="wait" icon="lock" title="Held, not spent">
-                Your funds move only when your family is paid, or come back to you if the payout does not happen.
+                Your funds move only when your family is paid, or come back to you if the payout
+                does not happen.
               </SidePanel>
             )}
           </AnimatePresence>
@@ -222,7 +317,15 @@ export function TrackScene({ j }: { j: Journey }) {
   );
 }
 
-function SidePanel({ icon, title, children }: { icon: "clock" | "alert" | "receipt" | "lock"; title: string; children: ReactNode }) {
+function SidePanel({
+  icon,
+  title,
+  children,
+}: {
+  icon: "clock" | "alert" | "receipt" | "lock";
+  title: string;
+  children: ReactNode;
+}) {
   return (
     <motion.div
       className="card side-panel"
@@ -257,10 +360,18 @@ function FamilyPhone({ j, t }: { j: Journey; t: Transfer }) {
       <span className="phone__notch" aria-hidden="true" />
       <p className="phone__kicker">Your family sees</p>
       <p className="phone__title">Did {formatThb(t.paidMinor ?? 0n)} arrive?</p>
-      <p className="phone__body">Paid by PromptPay to the account ending {t.recipient.last4}. Guaranteed at least {formatThb(t.floorMinor)}.</p>
+      <p className="phone__body">
+        Paid by PromptPay to the account ending {t.recipient.last4}. Guaranteed at least{" "}
+        {formatThb(t.floorMinor)}.
+      </p>
       <AnimatePresence mode="wait">
         {less ? (
-          <motion.div key="less" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}>
+          <motion.div
+            key="less"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+          >
             <label className="field">
               <span className="field__label">How much arrived?</span>
               <span className="field__control">
@@ -272,14 +383,28 @@ function FamilyPhone({ j, t }: { j: Journey; t: Transfer }) {
               <Button variant="secondary" onClick={() => setLess(false)}>
                 Back
               </Button>
-              <Button variant={typed < t.floorMinor ? "danger" : "primary"} onClick={() => j.familyConfirm(typed)}>
+              <Button
+                variant={typed < t.floorMinor ? "danger" : "primary"}
+                onClick={() => j.familyConfirm(typed)}
+              >
                 {typed < t.floorMinor ? "Send to a reviewer" : "Confirm this amount"}
               </Button>
             </div>
           </motion.div>
         ) : (
-          <motion.div key="ask" className="phone__actions" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <Button size="lg" icon="check" loading={t.progress !== null} onClick={() => j.familyConfirm(t.paidMinor ?? 0n)}>
+          <motion.div
+            key="ask"
+            className="phone__actions"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <Button
+              size="lg"
+              icon="check"
+              loading={t.progress !== null}
+              onClick={() => j.familyConfirm(t.paidMinor ?? 0n)}
+            >
               Yes, it arrived
             </Button>
             <Button variant="secondary" onClick={() => setLess(true)}>
@@ -293,7 +418,9 @@ function FamilyPhone({ j, t }: { j: Journey; t: Transfer }) {
           They did not answer: end the challenge window
         </button>
       ) : (
-        <p className="phone__skip muted small">If they do not answer within 24 hours, the payment settles on its own.</p>
+        <p className="phone__skip muted small">
+          If they do not answer within 24 hours, the payment settles on its own.
+        </p>
       )}
     </motion.div>
   );

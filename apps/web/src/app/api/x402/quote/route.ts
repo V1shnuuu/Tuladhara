@@ -23,11 +23,19 @@ const PAY_TO = process.env.X402_PAY_TO ?? deployment.accounts.operator;
 async function quote(request: NextRequest): Promise<NextResponse> {
   const usdc = Number(request.nextUrl.searchParams.get("usdc") ?? "100");
   if (!Number.isFinite(usdc) || usdc < 0.01 || usdc > LIMITS.maxUsdc) {
-    return NextResponse.json({ error: `usdc must be between 0.01 and ${LIMITS.maxUsdc}` }, { status: 400 });
+    return NextResponse.json(
+      { error: `usdc must be between 0.01 and ${LIMITS.maxUsdc}` },
+      { status: 400 },
+    );
   }
   const market = await readMarket();
   if (!market) return NextResponse.json({ error: "oracle unavailable" }, { status: 503 });
-  const localMinor = oracleLocalMinor(usdcToStroops(usdc), BigInt(market.price), market.decimals, CORRIDOR.minorDecimals);
+  const localMinor = oracleLocalMinor(
+    usdcToStroops(usdc),
+    BigInt(market.price),
+    market.decimals,
+    CORRIDOR.minorDecimals,
+  );
   return NextResponse.json({
     corridor: `USDC/${CORRIDOR.code}`,
     usdc,
@@ -54,7 +62,10 @@ function paid(): (request: NextRequest) => Promise<Response> {
       description: "Oracle-bounded USDC to THB quote (Reflector), settled in USDC on Stellar",
       mimeType: "application/json",
     },
-    new x402ResourceServer(new HTTPFacilitatorClient({ url: FACILITATOR_URL })).register(NETWORK, new ExactStellarScheme()),
+    new x402ResourceServer(new HTTPFacilitatorClient({ url: FACILITATOR_URL })).register(
+      NETWORK,
+      new ExactStellarScheme(),
+    ),
   );
   return handler;
 }

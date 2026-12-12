@@ -30,7 +30,9 @@ describe("QR commitment", () => {
 
   it("refuses another salt, a missing proof, and a malformed salt", async () => {
     const onChain = await qrCommitment(qr, salt);
-    expect(await checkPayoutProof(onChain, { qr, salt: "ffeeddccbbaa99887766554433221100" })).toBe("mismatch");
+    expect(await checkPayoutProof(onChain, { qr, salt: "ffeeddccbbaa99887766554433221100" })).toBe(
+      "mismatch",
+    );
     expect(await checkPayoutProof(onChain, null)).toBe("mismatch");
     expect(await checkPayoutProof(onChain, { qr, salt: "not hex" })).toBe("mismatch");
   });

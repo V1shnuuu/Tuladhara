@@ -17,7 +17,8 @@ export interface PayoutProof {
   salt: string;
 }
 
-const hex = (bytes: Uint8Array): string => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+const hex = (bytes: Uint8Array): string =>
+  Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 
 /** 16 random bytes as hex. */
 export function newSalt(): string {
@@ -36,14 +37,18 @@ export type ProofCheck = "ok" | "not-committed" | "mismatch";
  * opened. "not-committed" means the payment predates the commitment (or was
  * opened without one): the caller decides whether that is acceptable.
  */
-export async function checkPayoutProof(onChain: string, proof: PayoutProof | null): Promise<ProofCheck> {
+export async function checkPayoutProof(
+  onChain: string,
+  proof: PayoutProof | null,
+): Promise<ProofCheck> {
   if (!onChain.startsWith(COMMITMENT_PREFIX)) return "not-committed";
   if (!proof || proof.qr.length > MAX_QR_LENGTH || !SALT.test(proof.salt)) return "mismatch";
   const expected = await qrCommitment(proof.qr, proof.salt);
   // Same length (both are "qr:" + 64 hex), so a plain scan cannot leak a prefix length worth caring about,
   // but compare without an early exit anyway.
   let diff = expected.length ^ onChain.length;
-  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ (onChain.charCodeAt(i) || 0);
+  for (let i = 0; i < expected.length; i++)
+    diff |= expected.charCodeAt(i) ^ (onChain.charCodeAt(i) || 0);
   return diff === 0 ? "ok" : "mismatch";
 }
 

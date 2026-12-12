@@ -11,14 +11,19 @@ import { AnimatedNumber, Button, Countdown, Icon, Pill, SplitHeadline } from "..
 
 export function AmountScene({ j }: { j: Journey }) {
   const [amountText, setAmountText] = useState(String(j.usdc));
-  const [minimumText, setMinimumText] = useState(j.minimumMinor > 0n ? (Number(j.minimumMinor) / 100).toFixed(2) : "");
+  const [minimumText, setMinimumText] = useState(
+    j.minimumMinor > 0n ? (Number(j.minimumMinor) / 100).toFixed(2) : "",
+  );
   const [toast, setToast] = useState<string | null>(null);
   const last = useRef<{ usdc: number; quoted: bigint } | null>(null);
 
   const overCap = j.usdc > LIMITS.maxUsdc;
   const a = j.assessment;
   const expired = j.quote !== null && j.now >= j.quote.expiresAt;
-  const floorAtMarket = j.ready && j.usdc > 0 && !overCap ? (marketMinorFor(j.usdc, j.ready) * BigInt(10_000 - j.limitBps)) / 10_000n : null;
+  const floorAtMarket =
+    j.ready && j.usdc > 0 && !overCap
+      ? (marketMinorFor(j.usdc, j.ready) * BigInt(10_000 - j.limitBps)) / 10_000n
+      : null;
 
   // Toast the change in what the family receives when a quote is refreshed.
   useEffect(() => {
@@ -26,7 +31,9 @@ export function AmountScene({ j }: { j: Journey }) {
     const prev = last.current;
     if (prev && prev.usdc === j.usdc && prev.quoted !== j.quote.quotedMinor) {
       const delta = j.quote.quotedMinor - prev.quoted;
-      setToast(`Quote refreshed. Your family now receives ${formatThb(j.quote.quotedMinor)} (${delta >= 0n ? "+" : ""}${formatThb(delta)}).`);
+      setToast(
+        `Quote refreshed. Your family now receives ${formatThb(j.quote.quotedMinor)} (${delta >= 0n ? "+" : ""}${formatThb(delta)}).`,
+      );
       const t = setTimeout(() => setToast(null), 4000);
       last.current = { usdc: j.usdc, quoted: j.quote.quotedMinor };
       return () => clearTimeout(t);
@@ -55,8 +62,15 @@ export function AmountScene({ j }: { j: Journey }) {
   return (
     <section className="panel-scene panel-scene--wide" aria-labelledby="amount-title">
       <div className="scene-head">
-        <span className="eyebrow">Step 2 of 5 · to {j.recipient?.holderName ?? `PromptPay ••${j.recipient?.last4 ?? ""}`}</span>
-        <SplitHeadline as="h1" id="amount-title" className="h1" text="How much, and how far from market?" />
+        <span className="eyebrow">
+          Step 2 of 5 · to {j.recipient?.holderName ?? `PromptPay ••${j.recipient?.last4 ?? ""}`}
+        </span>
+        <SplitHeadline
+          as="h1"
+          id="amount-title"
+          className="h1"
+          text="How much, and how far from market?"
+        />
       </div>
 
       <div className="amount-grid">
@@ -74,7 +88,9 @@ export function AmountScene({ j }: { j: Journey }) {
               <span className="field__unit">USDC</span>
             </span>
             <span id="amount-help" className={`field__help ${overCap ? "is-error" : ""}`}>
-              {overCap ? `This test version has a small limit: ${LIMITS.maxUsdc} USDC per payment.` : `Up to ${LIMITS.maxUsdc} USDC per payment in this test version.`}
+              {overCap
+                ? `This test version has a small limit: ${LIMITS.maxUsdc} USDC per payment.`
+                : `Up to ${LIMITS.maxUsdc} USDC per payment in this test version.`}
             </span>
           </label>
 
@@ -82,7 +98,12 @@ export function AmountScene({ j }: { j: Journey }) {
             <span className="field__label">My family must receive at least</span>
             <span className="field__control">
               <span className="field__unit field__unit--pre">฿</span>
-              <input inputMode="decimal" placeholder="Optional" value={minimumText} onChange={(e) => onMinimum(e.target.value)} />
+              <input
+                inputMode="decimal"
+                placeholder="Optional"
+                value={minimumText}
+                onChange={(e) => onMinimum(e.target.value)}
+              />
             </span>
           </label>
 
@@ -106,7 +127,9 @@ export function AmountScene({ j }: { j: Journey }) {
             </div>
             <span className="field__help">
               {formatPercent(j.limitBps)} is {j.limitBps} basis points.
-              {floorAtMarket !== null ? ` Your family gets at least ${formatThb(floorAtMarket)} at today’s market.` : ""}
+              {floorAtMarket !== null
+                ? ` Your family gets at least ${formatThb(floorAtMarket)} at today’s market.`
+                : ""}
             </span>
           </div>
         </div>
@@ -140,7 +163,9 @@ export function AmountScene({ j }: { j: Journey }) {
                 </Pill>
               ) : null}
             </AnimatePresence>
-            {j.quote && !j.quoting ? <Countdown endsAt={j.quote.expiresAt} now={j.now} total={LIMITS.quoteTtlSecs} /> : null}
+            {j.quote && !j.quoting ? (
+              <Countdown endsAt={j.quote.expiresAt} now={j.now} total={LIMITS.quoteTtlSecs} />
+            ) : null}
           </div>
 
           {a && j.quote ? (
@@ -163,23 +188,39 @@ export function AmountScene({ j }: { j: Journey }) {
 
           <AnimatePresence>
             {a?.verdict === "at-limit" && !expired ? (
-              <motion.div className="alert alert--caution" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}>
+              <motion.div
+                className="alert alert--caution"
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+              >
                 <Icon name="alert" />
                 <p>
-                  <strong>Close to your limit.</strong> This offer is {formatPercent(a.spread)} below the market rate. Your limit is{" "}
-                  {formatPercent(j.limitBps)}. If the market moves before you approve, we may refuse it.
+                  <strong>Close to your limit.</strong> This offer is {formatPercent(a.spread)}{" "}
+                  below the market rate. Your limit is {formatPercent(j.limitBps)}. If the market
+                  moves before you approve, we may refuse it.
                 </p>
               </motion.div>
             ) : null}
           </AnimatePresence>
 
           <div className="receives">
-            <span className="muted">{expired ? "This quote expired. Get a fresh one." : "Your family receives"}</span>
-            {j.quote && !expired ? <AnimatedNumber className="receives__value" value={Number(j.quote.quotedMinor)} format={(n) => formatThb(Math.round(n))} /> : null}
+            <span className="muted">
+              {expired ? "This quote expired. Get a fresh one." : "Your family receives"}
+            </span>
+            {j.quote && !expired ? (
+              <AnimatedNumber
+                className="receives__value"
+                value={Number(j.quote.quotedMinor)}
+                format={(n) => formatThb(Math.round(n))}
+              />
+            ) : null}
           </div>
           {j.quote && !expired ? (
             <p className="footnote">
-              A demo offer: the live market rate less a fixed {formatPercent(Number(DEMO_SPREAD_BPS))} demo spread. No payout partner has quoted it, and nobody collects the spread in this build.
+              A demo offer: the live market rate less a fixed{" "}
+              {formatPercent(Number(DEMO_SPREAD_BPS))} demo spread. No payout partner has quoted it,
+              and nobody collects the spread in this build.
             </p>
           ) : null}
         </div>
@@ -197,13 +238,26 @@ export function AmountScene({ j }: { j: Journey }) {
           loading={j.quoting}
           onClick={next}
         >
-          {j.quoting ? "Getting a quote" : expired ? "Get a fresh quote" : verdict === "beyond" || verdict === "stale" ? "See your options" : "Review"}
+          {j.quoting
+            ? "Getting a quote"
+            : expired
+              ? "Get a fresh quote"
+              : verdict === "beyond" || verdict === "stale"
+                ? "See your options"
+                : "Review"}
         </Button>
       </div>
 
       <AnimatePresence>
         {toast ? (
-          <motion.div className="toast" role="status" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ duration: 0.15 }}>
+          <motion.div
+            className="toast"
+            role="status"
+            initial={{ y: 40, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 40, opacity: 0 }}
+            transition={{ duration: 0.15 }}
+          >
             <Icon name="refresh" size={18} /> {toast}
           </motion.div>
         ) : null}

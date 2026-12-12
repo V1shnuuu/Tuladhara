@@ -29,7 +29,12 @@ export function BoardScene({ j }: { j: Journey }) {
       <div className="scene-head">
         <span className="eyebrow">Public receipts</span>
         <SplitHeadline as="h1" id="board-title" className="h1" text="The Spread Board" />
-        <p className="lede">Every confirmed payment leaves a receipt with its spread: what arrived, measured against the market rate at send. A receipt is marked simulated when the baht payout was not made by the payout partner; its spread is then the quoted spread, so it is left out of the average.</p>
+        <p className="lede">
+          Every confirmed payment leaves a receipt with its spread: what arrived, measured against
+          the market rate at send. A receipt is marked simulated when the baht payout was not made
+          by the payout partner; its spread is then the quoted spread, so it is left out of the
+          average.
+        </p>
       </div>
 
       <div className="board-grid">
@@ -45,7 +50,9 @@ export function BoardScene({ j }: { j: Journey }) {
           </div>
           <div className="corridor__stats">
             <div className="stat">
-              <span className="stat__value tabular">{stats.averageBps === null ? "—" : formatPercent(stats.averageBps)}</span>
+              <span className="stat__value tabular">
+                {stats.averageBps === null ? "—" : formatPercent(stats.averageBps)}
+              </span>
               <span className="stat__label">average measured spread, by volume</span>
             </div>
             <div className="stat">
@@ -59,12 +66,14 @@ export function BoardScene({ j }: { j: Journey }) {
           </div>
           {stats.simulated > 0 ? (
             <p className="alert alert--info">
-              <Icon name="info" /> {stats.simulated} of {settled.length} receipts used a simulated payout. They are listed below but not counted in the average.
+              <Icon name="info" /> {stats.simulated} of {settled.length} receipts used a simulated
+              payout. They are listed below but not counted in the average.
             </p>
           ) : null}
           {stats.measured > 0 && stats.measured < 20 ? (
             <p className="alert alert--info">
-              <Icon name="info" /> Small sample: fewer than 20 receipts, so the average can move a lot.
+              <Icon name="info" /> Small sample: fewer than 20 receipts, so the average can move a
+              lot.
             </p>
           ) : null}
         </div>
@@ -74,8 +83,17 @@ export function BoardScene({ j }: { j: Journey }) {
             <h2 className="h3">Spread per payment</h2>
             <div className="segmented" role="radiogroup" aria-label="How many receipts">
               {WINDOWS.map(([n, label]) => (
-                <button key={label} type="button" role="radio" aria-checked={win === n} className={win === n ? "is-on" : ""} onClick={() => setWin(n)}>
-                  {win === n ? <motion.span layoutId="seg-board" className="segmented__pill" /> : null}
+                <button
+                  key={label}
+                  type="button"
+                  role="radio"
+                  aria-checked={win === n}
+                  className={win === n ? "is-on" : ""}
+                  onClick={() => setWin(n)}
+                >
+                  {win === n ? (
+                    <motion.span layoutId="seg-board" className="segmented__pill" />
+                  ) : null}
                   <span>{label}</span>
                 </button>
               ))}
@@ -85,7 +103,8 @@ export function BoardScene({ j }: { j: Journey }) {
             <div className="empty">
               <Icon name="receipt" size={32} />
               <p>
-                <strong>No public receipts yet.</strong> The first confirmed payment will set the average spread here.
+                <strong>No public receipts yet.</strong> The first confirmed payment will set the
+                average spread here.
               </p>
               <Button icon="arrowRight" onClick={() => j.go("recipient")}>
                 Make the first one
@@ -93,7 +112,11 @@ export function BoardScene({ j }: { j: Journey }) {
             </div>
           ) : (
             <>
-              <div className="bars" role="img" aria-label={`Spreads: ${shown.map((r) => `${formatPercent(r.spreadPaidBps ?? 0)}${r.simulated ? " (simulated payout)" : ""}`).join(", ")}`}>
+              <div
+                className="bars"
+                role="img"
+                aria-label={`Spreads: ${shown.map((r) => `${formatPercent(r.spreadPaidBps ?? 0)}${r.simulated ? " (simulated payout)" : ""}`).join(", ")}`}
+              >
                 {[...shown].reverse().map((r, i) => (
                   <motion.span
                     key={r.id}
@@ -119,7 +142,11 @@ export function BoardScene({ j }: { j: Journey }) {
                   {shown.map((r) => (
                     <tr key={r.id}>
                       <td>
-                        <button type="button" className="link tabular" onClick={() => j.openReceipt(r.id)}>
+                        <button
+                          type="button"
+                          className="link tabular"
+                          onClick={() => j.openReceipt(r.id)}
+                        >
                           {r.id}
                         </button>
                       </td>
@@ -140,7 +167,8 @@ export function BoardScene({ j }: { j: Journey }) {
         <LiveFeed events={j.events} live={j.eventsLive} now={j.now} />
       </div>
       <p className="footnote">
-        Receipts marked # are read from the deployed receipts contract on {NETWORK.name}; anyone can verify them. Preview receipts from this browser session are listed too, and never leave it.
+        Receipts marked # are read from the deployed receipts contract on {NETWORK.name}; anyone can
+        verify them. Preview receipts from this browser session are listed too, and never leave it.
       </p>
     </section>
   );

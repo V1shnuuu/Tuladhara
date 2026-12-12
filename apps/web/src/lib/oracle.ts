@@ -1,4 +1,13 @@
-import { Account, Contract, Keypair, Networks, rpc, scValToNative, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import {
+  Account,
+  Contract,
+  Keypair,
+  Networks,
+  rpc,
+  scValToNative,
+  TransactionBuilder,
+  xdr,
+} from "@stellar/stellar-sdk";
 import { CORRIDOR, NETWORK, REFLECTOR_FIAT_TESTNET } from "@/lib/config";
 
 export interface MarketReading {
@@ -31,8 +40,14 @@ export async function readMarket(): Promise<MarketReading | null> {
   const now = Date.now();
   if (cached && now - cached.at < 15_000) return cached.reading;
   try {
-    const asset = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Other"), xdr.ScVal.scvSymbol(CORRIDOR.code)]);
-    const [last, decimals] = await Promise.all([read(oracle.call("lastprice", asset)), read(oracle.call("decimals"))]);
+    const asset = xdr.ScVal.scvVec([
+      xdr.ScVal.scvSymbol("Other"),
+      xdr.ScVal.scvSymbol(CORRIDOR.code),
+    ]);
+    const [last, decimals] = await Promise.all([
+      read(oracle.call("lastprice", asset)),
+      read(oracle.call("decimals")),
+    ]);
     if (!last || typeof last !== "object") return null;
     const { price, timestamp } = last as { price: bigint; timestamp: bigint };
     const reading: MarketReading = {

@@ -31,13 +31,21 @@ export interface PasskeyWallet {
 }
 
 const b64url = (b: Uint8Array): string =>
-  btoa(String.fromCharCode(...b)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+  btoa(String.fromCharCode(...b))
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replace(/=+$/, "");
 const fromB64url = (s: string): Uint8Array<ArrayBuffer> =>
   Uint8Array.from(atob(s.replaceAll("-", "+").replaceAll("_", "/")), (c) => c.charCodeAt(0));
-const hex = (b: Uint8Array): string => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+const hex = (b: Uint8Array): string =>
+  Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 
 export function passkeysAvailable(): boolean {
-  return typeof window !== "undefined" && typeof window.PublicKeyCredential === "function" && !!DEPLOYMENT.passkeyWalletWasmHash;
+  return (
+    typeof window !== "undefined" &&
+    typeof window.PublicKeyCredential === "function" &&
+    !!DEPLOYMENT.passkeyWalletWasmHash
+  );
 }
 
 export function savedPasskey(role: PasskeyRole = "sender"): PasskeyWallet | null {
@@ -51,8 +59,10 @@ export function savedPasskey(role: PasskeyRole = "sender"): PasskeyWallet | null
 
 function webauthnMessage(e: unknown, fallback: string): Error {
   const name = e instanceof DOMException ? e.name : "";
-  if (name === "NotAllowedError") return new Error("The passkey prompt was cancelled or timed out.");
-  if (name === "SecurityError") return new Error("Passkeys need a secure page (https or localhost).");
+  if (name === "NotAllowedError")
+    return new Error("The passkey prompt was cancelled or timed out.");
+  if (name === "SecurityError")
+    return new Error("Passkeys need a secure page (https or localhost).");
   return e instanceof Error && e.message ? e : new Error(fallback);
 }
 
@@ -127,7 +137,9 @@ function signer(pk: PasskeyWallet): PasskeySign {
 
 /** Testnet only: the operator sends test USDC so the wallet holds `usdc`. */
 export async function topUpPasskeyWallet(pk: PasskeyWallet, usdc: number): Promise<string | null> {
-  return (await post<{ hash: string | null }>({ kind: "topup", wallet: pk.wallet, usdc: usdc.toFixed(2) })).hash;
+  return (
+    await post<{ hash: string | null }>({ kind: "topup", wallet: pk.wallet, usdc: usdc.toFixed(2) })
+  ).hash;
 }
 
 const operator = () => DEPLOYMENT.accounts.operator;
@@ -136,7 +148,10 @@ async function submit(xdr: string): Promise<{ hash: string; value: string | null
   return post<{ hash: string; value: string | null }>({ kind: "call", xdr });
 }
 
-export async function passkeyOpen(pk: PasskeyWallet, p: OpenParams): Promise<{ hash: string; id: bigint }> {
+export async function passkeyOpen(
+  pk: PasskeyWallet,
+  p: OpenParams,
+): Promise<{ hash: string; id: bigint }> {
   const tx = await tuladhara().openFrom(operator(), pk.wallet, p);
   const sent = await submit(await signWithPasskey(tx, pk.wallet, signer(pk)));
   if (sent.value === null) throw new Error("The payment opened without an id.");
@@ -155,7 +170,11 @@ export async function passkeyRefund(pk: PasskeyWallet, id: bigint): Promise<{ ha
 }
 
 /** The family confirms what arrived with their passkey; the operator pays the fee. */
-export async function passkeyAttest(pk: PasskeyWallet, id: bigint, deliveredMinor: bigint): Promise<{ hash: string }> {
+export async function passkeyAttest(
+  pk: PasskeyWallet,
+  id: bigint,
+  deliveredMinor: bigint,
+): Promise<{ hash: string }> {
   const tx = await tuladhara().attestFrom(operator(), pk.wallet, id, deliveredMinor);
   return submit(await signWithPasskey(tx, pk.wallet, signer(pk)));
 }

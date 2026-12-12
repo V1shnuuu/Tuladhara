@@ -1,6 +1,14 @@
 "use client";
 
-import { animate, motion, useInView, useMotionValue, useReducedMotion, type HTMLMotionProps, type Variants } from "motion/react";
+import {
+  animate,
+  motion,
+  useInView,
+  useMotionValue,
+  useReducedMotion,
+  type HTMLMotionProps,
+  type Variants,
+} from "motion/react";
 import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { EASE_OUT } from "@/design/tokens";
@@ -17,11 +25,13 @@ const PATHS = {
   print: "M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z",
   copy: "M9 9h11v11H9zM5 15H4V4h11v1",
   chevron: "M6 9l6 6 6-6",
-  fingerprint: "M12 11v3c0 2.5-.8 4.5-2 6M8 14v-2a4 4 0 0 1 8 0v3c0 2-.4 3.8-1 5M5 12a7 7 0 0 1 14 0v2M16.5 20c.3-.8.5-1.6.6-2.5",
+  fingerprint:
+    "M12 11v3c0 2.5-.8 4.5-2 6M8 14v-2a4 4 0 0 1 8 0v3c0 2-.4 3.8-1 5M5 12a7 7 0 0 1 14 0v2M16.5 20c.3-.8.5-1.6.6-2.5",
   qr: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2",
   paste: "M9 4h6v3H9zM7 5H5v16h14V5h-2",
   clock: "M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z",
-  alert: "M12 8v5M12 16.5v.5M10.3 4.2L2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z",
+  alert:
+    "M12 8v5M12 16.5v.5M10.3 4.2L2.6 18a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z",
   external: "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6",
   receipt: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6",
   chart: "M4 20V10M10 20V4M16 20v-7M22 20H2",
@@ -35,7 +45,15 @@ const PATHS = {
 
 export type IconName = keyof typeof PATHS;
 
-export function Icon({ name, size = 20, className }: { name: IconName; size?: number; className?: string }) {
+export function Icon({
+  name,
+  size = 20,
+  className,
+}: {
+  name: IconName;
+  size?: number;
+  className?: string;
+}) {
   return (
     <svg
       width={size}
@@ -62,7 +80,16 @@ type ButtonProps = HTMLMotionProps<"button"> & {
   children: ReactNode;
 };
 
-export function Button({ variant = "primary", size = "md", icon, loading, children, className, disabled, ...rest }: ButtonProps) {
+export function Button({
+  variant = "primary",
+  size = "md",
+  icon,
+  loading,
+  children,
+  className,
+  disabled,
+  ...rest
+}: ButtonProps) {
   return (
     <motion.button
       type="button"
@@ -81,7 +108,13 @@ export function Button({ variant = "primary", size = "md", icon, loading, childr
   );
 }
 
-export function Pill({ tone, children }: { tone: "accent" | "caution" | "danger" | "info" | "neutral"; children: ReactNode }) {
+export function Pill({
+  tone,
+  children,
+}: {
+  tone: "accent" | "caution" | "danger" | "info" | "neutral";
+  children: ReactNode;
+}) {
   return (
     <motion.span
       layout
@@ -96,7 +129,15 @@ export function Pill({ tone, children }: { tone: "accent" | "caution" | "danger"
 }
 
 /** A number that rolls to its new value. */
-export function AnimatedNumber({ value, format, className }: { value: number; format: (n: number) => string; className?: string }) {
+export function AnimatedNumber({
+  value,
+  format,
+  className,
+}: {
+  value: number;
+  format: (n: number) => string;
+  className?: string;
+}) {
   const reduce = useReducedMotion();
   const mv = useMotionValue(value);
   const [text, setText] = useState(() => format(value));
@@ -108,7 +149,11 @@ export function AnimatedNumber({ value, format, className }: { value: number; fo
       setText(fmt.current(value));
       return;
     }
-    const controls = animate(mv, value, { duration: 0.9, ease: EASE, onUpdate: (v) => setText(fmt.current(v)) });
+    const controls = animate(mv, value, {
+      duration: 0.9,
+      ease: EASE,
+      onUpdate: (v) => setText(fmt.current(v)),
+    });
     return () => controls.stop();
   }, [value, mv, reduce]);
   return <span className={`tabular ${className ?? ""}`}>{text}</span>;
@@ -125,7 +170,17 @@ export const rise: Variants = {
 };
 
 /** Words that rise out of a mask, one after another. */
-export function SplitHeadline({ text, as: Tag = "h1", className, id }: { text: string; as?: "h1" | "h2"; className?: string; id?: string }) {
+export function SplitHeadline({
+  text,
+  as: Tag = "h1",
+  className,
+  id,
+}: {
+  text: string;
+  as?: "h1" | "h2";
+  className?: string;
+  id?: string;
+}) {
   const words = text.split(" ");
   return (
     <Tag className={className} id={id} tabIndex={-1} aria-label={text}>
@@ -148,7 +203,17 @@ export function SplitHeadline({ text, as: Tag = "h1", className, id }: { text: s
   );
 }
 
-export function InView({ children, className, delay = 0, as = "div" }: { children: ReactNode; className?: string; delay?: number; as?: "div" | "li" }) {
+export function InView({
+  children,
+  className,
+  delay = 0,
+  as = "div",
+}: {
+  children: ReactNode;
+  className?: string;
+  delay?: number;
+  as?: "div" | "li";
+}) {
   const ref = useRef<HTMLElement>(null);
   const seen = useInView(ref, { once: true, margin: "-10% 0px" });
   const props = {
@@ -175,7 +240,11 @@ export function Countdown({ endsAt, now, total }: { endsAt: number; now: number;
   const r = 9;
   const c = 2 * Math.PI * r;
   return (
-    <span className={`countdown countdown--${tone}`} role="timer" aria-label={left === 0 ? "Quote expired" : `Quote valid for ${left} seconds`}>
+    <span
+      className={`countdown countdown--${tone}`}
+      role="timer"
+      aria-label={left === 0 ? "Quote expired" : `Quote valid for ${left} seconds`}
+    >
       <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
         <circle cx="11" cy="11" r={r} className="countdown__track" />
         <motion.circle

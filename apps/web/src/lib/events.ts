@@ -32,12 +32,21 @@ export interface ChainEvent {
 }
 
 /** One RPC event as a ChainEvent, or null if it is not a transition event. */
-export function toChainEvent(e: Pick<rpc.Api.EventResponse, "id" | "topic" | "value" | "ledger" | "txHash">): ChainEvent | null {
+export function toChainEvent(
+  e: Pick<rpc.Api.EventResponse, "id" | "topic" | "value" | "ledger" | "txHash">,
+): ChainEvent | null {
   try {
     const [name, id] = e.topic.map((t) => scValToNative(t) as unknown);
     if (!EVENT_KINDS.includes(name as EventKind) || typeof id !== "bigint") return null;
     const at = scValToNative(e.value) as unknown;
-    return { key: e.id, kind: name as EventKind, id: id.toString(), at: Number(at), ledger: e.ledger, tx: e.txHash };
+    return {
+      key: e.id,
+      kind: name as EventKind,
+      id: id.toString(),
+      at: Number(at),
+      ledger: e.ledger,
+      tx: e.txHash,
+    };
   } catch {
     return null;
   }
@@ -54,17 +63,27 @@ const WINDOW_LEDGERS = 17_280;
 const PAGE = 200;
 const KEEP = 60;
 
-let cache: { events: ChainEvent[]; cursor: string | null; at: number } = { events: [], cursor: null, at: 0 };
+let cache: { events: ChainEvent[]; cursor: string | null; at: number } = {
+  events: [],
+  cursor: null,
+  at: 0,
+};
 let inflight: Promise<ChainEvent[]> | null = null;
 
 async function refresh(): Promise<ChainEvent[]> {
   const server = new rpc.Server(TESTNET.rpcUrl);
-  const filters: rpc.Api.EventFilter[] = [{ type: "contract", contractIds: [CONTRACTS.remittance] }];
+  const filters: rpc.Api.EventFilter[] = [
+    { type: "contract", contractIds: [CONTRACTS.remittance] },
+  ];
   let request: rpc.Api.GetEventsRequest;
   if (cache.cursor) request = { filters, cursor: cache.cursor, limit: PAGE };
   else {
     const health = await server.getHealth();
-    request = { filters, startLedger: Math.max(health.oldestLedger + 1, health.latestLedger - WINDOW_LEDGERS), limit: PAGE };
+    request = {
+      filters,
+      startLedger: Math.max(health.oldestLedger + 1, health.latestLedger - WINDOW_LEDGERS),
+      limit: PAGE,
+    };
   }
   const fresh: ChainEvent[] = [];
   for (let page = 0; page < 20; page++) {

@@ -36,6 +36,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm lint
+      - run: pnpm exec prettier --check .
       - run: pnpm --filter @tuladhara/web typecheck
       - run: pnpm test
 

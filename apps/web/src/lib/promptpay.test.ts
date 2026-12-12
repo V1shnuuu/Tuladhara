@@ -11,7 +11,15 @@ describe("PromptPay", () => {
     const r = parsePromptPay(code);
     expect(r).toEqual({
       ok: true,
-      recipient: { scheme: "PromptPay", kind: "mobile", last4: "5678", holderName: "SOMCHAI J", country: "TH", currency: "THB", qr: code },
+      recipient: {
+        scheme: "PromptPay",
+        kind: "mobile",
+        last4: "5678",
+        holderName: "SOMCHAI J",
+        country: "TH",
+        currency: "THB",
+        qr: code,
+      },
     });
   });
 
@@ -22,7 +30,10 @@ describe("PromptPay", () => {
 
   it("rejects a corrupted checksum", () => {
     const good = buildPromptPay("0812345678");
-    expect(parsePromptPay(good.slice(0, -1) + (good.endsWith("0") ? "1" : "0"))).toEqual({ ok: false, error: "invalid" });
+    expect(parsePromptPay(good.slice(0, -1) + (good.endsWith("0") ? "1" : "0"))).toEqual({
+      ok: false,
+      error: "invalid",
+    });
   });
 
   it("rejects text that is not a payment code", () => {
@@ -30,8 +41,19 @@ describe("PromptPay", () => {
   });
 
   it("flags another country as unsupported", () => {
-    const body = "000201010211" + "2937" + "0016A000000677010111" + "01130066812345678" + "5303704" + "5802VN" + "6304";
-    expect(parsePromptPay(body + crc16(body))).toEqual({ ok: false, error: "unsupported", country: "VN" });
+    const body =
+      "000201010211" +
+      "2937" +
+      "0016A000000677010111" +
+      "01130066812345678" +
+      "5303704" +
+      "5802VN" +
+      "6304";
+    expect(parsePromptPay(body + crc16(body))).toEqual({
+      ok: false,
+      error: "unsupported",
+      country: "VN",
+    });
   });
 });
 
@@ -39,7 +61,10 @@ describe("PromptPay checksum position", () => {
   it("parses a valid code whose own checksum is 6304", () => {
     const code = buildPromptPay("0812345678", "N27314");
     expect(code.endsWith("63046304")).toBe(true);
-    expect(parsePromptPay(code)).toMatchObject({ ok: true, recipient: { holderName: "N27314", last4: "5678" } });
+    expect(parsePromptPay(code)).toMatchObject({
+      ok: true,
+      recipient: { holderName: "N27314", last4: "5678" },
+    });
   });
 
   it("rejects a negative TLV length", () => {

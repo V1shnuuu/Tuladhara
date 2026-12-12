@@ -21,14 +21,31 @@ export function formatPercent(bps: number): string {
 export function formatDate(ms: number, timeZone?: string): string {
   const d = new Date(ms);
   const zone = timeZone ? { timeZone } : {};
-  const date = d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", ...zone });
-  const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZoneName: "short", ...zone });
+  const date = d.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    ...zone,
+  });
+  const time = d.toLocaleTimeString("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZoneName: "short",
+    ...zone,
+  });
   return `${date}, ${time}`;
 }
 
 /** Time of day in the same zone as formatDate, for timelines on one screen. */
 export function formatTime(ms: number, timeZone?: string): string {
-  return new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, ...(timeZone ? { timeZone } : {}) });
+  return new Date(ms).toLocaleTimeString("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+    ...(timeZone ? { timeZone } : {}),
+  });
 }
 
 export function ago(seconds: number): string {

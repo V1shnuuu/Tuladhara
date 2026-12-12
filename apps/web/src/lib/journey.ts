@@ -3,9 +3,16 @@ import type { Recipient } from "./promptpay";
 import { oracleLocalMinor, spreadBps, usdcToStroops } from "./rate";
 import { CORRIDOR, DEMO_SPREAD_BPS } from "./config";
 
-export type Scene = "home" | "recipient" | "amount" | "refused" | "review" | "track" | "receipt" | "board";
+export type Scene =
+  "home" | "recipient" | "amount" | "refused" | "review" | "track" | "receipt" | "board";
 
-export const FLOW = ["recipient", "amount", "review", "track", "receipt"] as const satisfies readonly Scene[];
+export const FLOW = [
+  "recipient",
+  "amount",
+  "review",
+  "track",
+  "receipt",
+] as const satisfies readonly Scene[];
 
 export type TransferState =
   | "Opened"
@@ -142,7 +149,14 @@ export function chainReceiptView(w: ChainReceiptWire): ReceiptView {
     refunded: false,
     compensationUsdc: null,
     closedAt: w.finalizedAt * 1000,
-    recipient: { scheme: "PromptPay", kind: "mobile", last4: "", holderName: null, country: "TH", currency: "THB" },
+    recipient: {
+      scheme: "PromptPay",
+      kind: "mobile",
+      last4: "",
+      holderName: null,
+      country: "TH",
+      currency: "THB",
+    },
     chain: { id: w.id, recipient: w.recipient, txs: {} },
   };
 }
@@ -154,7 +168,9 @@ export function chainReceiptView(w: ChainReceiptWire): ReceiptView {
  */
 export function mergeReceipts(chain: ReceiptView[], session: ReceiptView[]): ReceiptView[] {
   const mine = new Set(session.map((r) => r.id));
-  return [...session, ...chain.filter((r) => !mine.has(r.id))].sort((a, b) => b.closedAt - a.closedAt);
+  return [...session, ...chain.filter((r) => !mine.has(r.id))].sort(
+    (a, b) => b.closedAt - a.closedAt,
+  );
 }
 
 export interface SpreadStats {
@@ -183,7 +199,12 @@ export function spreadStats(receipts: ReceiptView[]): SpreadStats {
     volume += r.usdc;
     weighted += r.usdc * r.spreadPaidBps;
   }
-  return { measured, simulated, volume, averageBps: volume > 0 ? Math.round(weighted / volume) : null };
+  return {
+    measured,
+    simulated,
+    volume,
+    averageBps: volume > 0 ? Math.round(weighted / volume) : null,
+  };
 }
 
 export function marketMinorFor(usdc: number, m: Market): bigint {
@@ -202,11 +223,18 @@ export function thbPerUsd(m: Market): number {
  */
 export function previewQuote(usdc: number, m: Market, now: number, ttlSecs: number): Quote {
   const market = marketMinorFor(usdc, m);
-  return { quotedMinor: (market * (10_000n - DEMO_SPREAD_BPS)) / 10_000n, issuedAt: now, expiresAt: now + ttlSecs * 1000 };
+  return {
+    quotedMinor: (market * (10_000n - DEMO_SPREAD_BPS)) / 10_000n,
+    issuedAt: now,
+    expiresAt: now + ttlSecs * 1000,
+  };
 }
 
 export function receiptOf(t: Transfer, closedAt: number): ReceiptView {
-  const chain = t.chain && t.chain.id !== null ? { id: t.chain.id.toString(), recipient: t.chain.recipient, txs: t.chain.txs } : null;
+  const chain =
+    t.chain && t.chain.id !== null
+      ? { id: t.chain.id.toString(), recipient: t.chain.recipient, txs: t.chain.txs }
+      : null;
   const delivered = t.deliveredMinor;
   return {
     id: t.id,
@@ -226,7 +254,14 @@ export function receiptOf(t: Transfer, closedAt: number): ReceiptView {
     compensationUsdc: t.compensationUsdc,
     closedAt,
     // The raw QR is for the payout only: a receipt keeps the last four digits and the name.
-    recipient: { scheme: t.recipient.scheme, kind: t.recipient.kind, last4: t.recipient.last4, holderName: t.recipient.holderName, country: t.recipient.country, currency: t.recipient.currency },
+    recipient: {
+      scheme: t.recipient.scheme,
+      kind: t.recipient.kind,
+      last4: t.recipient.last4,
+      holderName: t.recipient.holderName,
+      country: t.recipient.country,
+      currency: t.recipient.currency,
+    },
     chain,
   };
 }
@@ -238,7 +273,13 @@ export interface Suggestions {
 }
 
 /** Refusal suggestions per the handoff copy rules. */
-export function suggestions(spread: number, quotedMinor: bigint, minimumMinor: bigint, usdc: number, m: Market): Suggestions {
+export function suggestions(
+  spread: number,
+  quotedMinor: bigint,
+  minimumMinor: bigint,
+  usdc: number,
+  m: Market,
+): Suggestions {
   const limitBps = Math.ceil(spread / 5) * 5;
   const lowered = (quotedMinor / 100n) * 100n;
   // Smallest 0.10 USDC step whose quote, at the same spread, meets the minimum.
@@ -252,5 +293,7 @@ export function suggestions(spread: number, quotedMinor: bigint, minimumMinor: b
 
 export function newId(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(6));
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0"))
+    .join("")
+    .toUpperCase();
 }

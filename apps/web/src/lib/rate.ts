@@ -12,7 +12,12 @@ export function ceilDiv(n: bigint, d: bigint): bigint {
   return n % d !== 0n && n > 0n ? q + 1n : q;
 }
 
-export function oracleLocalMinor(usdc: bigint, price: bigint, decimals: number, minor: number): bigint {
+export function oracleLocalMinor(
+  usdc: bigint,
+  price: bigint,
+  decimals: number,
+  minor: number,
+): bigint {
   if (usdc <= 0n || price <= 0n) throw new RangeError("amount and price must be positive");
   return ceilDiv(usdc * 10n ** BigInt(decimals + minor), price * 10n ** BigInt(USDC_DECIMALS));
 }
@@ -62,7 +67,10 @@ export function assess(input: {
   } else if (input.candidateMinor < input.minimumMinor) {
     verdict = "beyond";
     reason = "minimum";
-  } else if (spread >= input.maxSpreadBps - 10 || input.candidateMinor * 1000n < input.minimumMinor * 1005n) {
+  } else if (
+    spread >= input.maxSpreadBps - 10 ||
+    input.candidateMinor * 1000n < input.minimumMinor * 1005n
+  ) {
     verdict = "at-limit";
   }
   return { marketMinor, spread, floorMinor, verdict, reason };

@@ -20,13 +20,13 @@ Out of scope: the vendored Trustless Work escrow wasm (report to Trustless Work)
 
 The contracts have no upgrade function. Each privileged address can do only the following:
 
-| Role | Can | Cannot |
-|---|---|---|
+| Role                           | Can                                                                                                                                               | Cannot                                                                                                                                                            |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Operator** (fronts the baht) | Attach an escrow to an open transfer, and mark it paid with a payout amount. The payout is re-checked against the oracle and the sender's limits. | Release escrowed USDC to itself: release needs the recipient's confirmation or an unchallenged window. Change an escrow's terms or move another transfer's funds. |
-| **Arbiter** | Split a *disputed* transfer's escrow between sender and operator. The two amounts must add up to the escrowed amount exactly. | Act on a transfer that is not disputed, or send funds to anyone but the sender and operator. |
-| **Rate guard admin** | Enable or disable a currency corridor. | Change a transfer's quote, or the oracle age limit set at deployment. |
-| **Receipts admin** | Set which contract may write receipts, once. | Edit or delete a receipt. |
-| **Reflector oracle** | Provide the FX reading every offer is checked against. A wrong reading would pass a bad quote. | Sign or move funds. |
+| **Arbiter**                    | Split a _disputed_ transfer's escrow between sender and operator. The two amounts must add up to the escrowed amount exactly.                     | Act on a transfer that is not disputed, or send funds to anyone but the sender and operator.                                                                      |
+| **Rate guard admin**           | Enable or disable a currency corridor.                                                                                                            | Change a transfer's quote, or the oracle age limit set at deployment.                                                                                             |
+| **Receipts admin**             | Set which contract may write receipts, once.                                                                                                      | Edit or delete a receipt.                                                                                                                                         |
+| **Reflector oracle**           | Provide the FX reading every offer is checked against. A wrong reading would pass a bad quote.                                                    | Sign or move funds.                                                                                                                                               |
 
 Each transfer's escrow is a separate contract. Its admin and platform roles are held by the receipts contract, which has no code that calls an escrow. Its dispute resolver is `escrow_agent`, which obeys only the remittance contract. So no person's key can alter or drain an escrow ([ADR-004](docs/adr/004-one-escrow-per-remittance-no-key-can-alter-it.md)).
 

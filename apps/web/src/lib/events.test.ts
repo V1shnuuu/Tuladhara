@@ -4,7 +4,12 @@ import { cursorLedger, toChainEvent } from "./events";
 
 const event = (name: string, id: bigint | string, at = 1_796_739_219n) => ({
   id: "0026384473725632512-0000000005",
-  topic: [nativeToScVal(name, { type: "symbol" }), typeof id === "bigint" ? nativeToScVal(id, { type: "u64" }) : nativeToScVal(id, { type: "symbol" })],
+  topic: [
+    nativeToScVal(name, { type: "symbol" }),
+    typeof id === "bigint"
+      ? nativeToScVal(id, { type: "u64" })
+      : nativeToScVal(id, { type: "symbol" }),
+  ],
   value: nativeToScVal(at, { type: "u64" }),
   ledger: 6_143_114,
   txHash: "d5c2",

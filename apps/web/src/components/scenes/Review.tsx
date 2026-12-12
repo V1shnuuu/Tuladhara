@@ -33,8 +33,17 @@ export function ReviewScene({ j }: { j: Journey }) {
         <SplitHeadline as="h1" id="review-title" className="h1" text={`${name} receives`} />
       </div>
 
-      <motion.div className="hero-amount card" initial={{ scale: 0.94, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.7, ease: EASE }}>
-        <AnimatedNumber className="hero-amount__value" value={Number(j.quote.quotedMinor)} format={(n) => formatThb(Math.round(n))} />
+      <motion.div
+        className="hero-amount card"
+        initial={{ scale: 0.94, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ duration: 0.7, ease: EASE }}
+      >
+        <AnimatedNumber
+          className="hero-amount__value"
+          value={Number(j.quote.quotedMinor)}
+          format={(n) => formatThb(Math.round(n))}
+        />
         <span className="hero-amount__floor">
           <Icon name="shield" size={16} /> Guaranteed at least {formatThb(a.floorMinor)}
         </span>
@@ -44,7 +53,10 @@ export function ReviewScene({ j }: { j: Journey }) {
       <div className="card rows">
         <Row k="You send" v={formatUsdc(j.usdc)} />
         <Row k="Market would give" v={formatThb(a.marketMinor)} />
-        <Row k="Difference from market" v={`${formatThb(a.marketMinor - j.quote.quotedMinor)} (${formatPercent(a.spread)})`} />
+        <Row
+          k="Difference from market"
+          v={`${formatThb(a.marketMinor - j.quote.quotedMinor)} (${formatPercent(a.spread)})`}
+        />
         <Row k="Time to arrive" v="Usually under 15 min" />
       </div>
 
@@ -62,8 +74,9 @@ export function ReviewScene({ j }: { j: Journey }) {
       <div className="alert alert--info">
         <Icon name="lock" />
         <p>
-          <strong>If it fails, you can reclaim your funds.</strong> Your {formatUsdc(j.usdc)} is held, not spent, until your family is paid. If
-          the payout does not happen within 1 hour, you can take it back{j.mode === "testnet" ? " from the contract yourself" : ""}.
+          <strong>If it fails, you can reclaim your funds.</strong> Your {formatUsdc(j.usdc)} is
+          held, not spent, until your family is paid. If the payout does not happen within 1 hour,
+          you can take it back{j.mode === "testnet" ? " from the contract yourself" : ""}.
         </p>
       </div>
 
@@ -97,7 +110,11 @@ export function ReviewScene({ j }: { j: Journey }) {
                   <span className="signer__text">
                     <span className="signer__name">{w.label}</span>
                     <span className="signer__desc" id={`signer-${w.id}`}>
-                      {busy ? (w.id === "passkey" ? "Creating your wallet…" : "Connecting…") : w.desc}
+                      {busy
+                        ? w.id === "passkey"
+                          ? "Creating your wallet…"
+                          : "Connecting…"
+                        : w.desc}
                     </span>
                   </span>
                   {w.badge ? <span className="signer__badge">{w.badge}</span> : null}
@@ -132,14 +149,19 @@ export function ReviewScene({ j }: { j: Journey }) {
                       j.chooseFamilyWallet(v);
                     }}
                   >
-                    {j.familyWallet === v ? <motion.span layoutId="seg-family" className="segmented__pill" /> : null}
+                    {j.familyWallet === v ? (
+                      <motion.span layoutId="seg-family" className="segmented__pill" />
+                    ) : null}
                     <span>{asked === `family-${v}` && j.connecting ? "Creating…" : label}</span>
                   </button>
                 ))}
               </div>
             </div>
           ) : null}
-          <p className={`signer__note small${j.walletError || j.familyError ? " signer__error" : " muted"}`} role="status">
+          <p
+            className={`signer__note small${j.walletError || j.familyError ? " signer__error" : " muted"}`}
+            role="status"
+          >
             {[
               j.walletError ??
                 (j.senderWallet === "passkey" && j.passkeyAddress
@@ -159,9 +181,18 @@ export function ReviewScene({ j }: { j: Journey }) {
       ) : null}
 
       <div className="disclosure card">
-        <button type="button" className="disclosure__head" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <button
+          type="button"
+          className="disclosure__head"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+        >
           Under the hood
-          <motion.span animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.2 }} style={{ display: "inline-flex" }}>
+          <motion.span
+            animate={{ rotate: open ? 180 : 0 }}
+            transition={{ duration: 0.2 }}
+            style={{ display: "inline-flex" }}
+          >
             <Icon name="chevron" />
           </motion.span>
         </button>
@@ -182,23 +213,46 @@ export function ReviewScene({ j }: { j: Journey }) {
               <ul className="checks">
                 {[
                   `Offer is no more than ${j.limitBps} bps under market`,
-                  j.minimumMinor > 0n ? `Family receives at least ${formatThb(j.minimumMinor)}` : null,
+                  j.minimumMinor > 0n
+                    ? `Family receives at least ${formatThb(j.minimumMinor)}`
+                    : null,
                   `Market reading is under ${LIMITS.maxOracleAgeSecs} s old`,
                   `Amount is within the test limit of ${LIMITS.maxUsdc} USDC`,
                   "Funds stay held until payout or reclaim",
                 ]
                   .filter((c): c is string => c !== null)
                   .map((c, i) => (
-                    <motion.li key={c} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.08 * i }}>
+                    <motion.li
+                      key={c}
+                      initial={{ opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: 0.08 * i }}
+                    >
                       <Icon name="check" size={16} /> {c}
                     </motion.li>
                   ))}
               </ul>
               <h3 className="h3">Identifiers</h3>
-              <Row k="Payment contract" v={shortId(CONTRACTS.remittance)} href={`${NETWORK.explorer}/contract/${CONTRACTS.remittance}`} />
-              <Row k="Rate guard" v={shortId(CONTRACTS.rateGuard)} href={`${NETWORK.explorer}/contract/${CONTRACTS.rateGuard}`} />
-              <Row k="Receipts" v={shortId(CONTRACTS.receipts)} href={`${NETWORK.explorer}/contract/${CONTRACTS.receipts}`} />
-              <Row k="Market feed" v={shortId(REFLECTOR_FIAT_TESTNET)} href={`${NETWORK.explorer}/contract/${REFLECTOR_FIAT_TESTNET}`} />
+              <Row
+                k="Payment contract"
+                v={shortId(CONTRACTS.remittance)}
+                href={`${NETWORK.explorer}/contract/${CONTRACTS.remittance}`}
+              />
+              <Row
+                k="Rate guard"
+                v={shortId(CONTRACTS.rateGuard)}
+                href={`${NETWORK.explorer}/contract/${CONTRACTS.rateGuard}`}
+              />
+              <Row
+                k="Receipts"
+                v={shortId(CONTRACTS.receipts)}
+                href={`${NETWORK.explorer}/contract/${CONTRACTS.receipts}`}
+              />
+              <Row
+                k="Market feed"
+                v={shortId(REFLECTOR_FIAT_TESTNET)}
+                href={`${NETWORK.explorer}/contract/${REFLECTOR_FIAT_TESTNET}`}
+              />
               <Row k="Network" v={NETWORK.name} />
               <h3 className="h3">Where it runs</h3>
               <div className="segmented" role="radiogroup" aria-label="Where it runs">
@@ -215,10 +269,16 @@ export function ReviewScene({ j }: { j: Journey }) {
                     aria-checked={j.mode === v}
                     className={j.mode === v ? "is-on" : ""}
                     disabled={v === "testnet" && !j.chainEnabled}
-                    title={v === "testnet" && !j.chainEnabled ? (j.chainPaused ?? "Testnet payouts are not available") : undefined}
+                    title={
+                      v === "testnet" && !j.chainEnabled
+                        ? (j.chainPaused ?? "Testnet payouts are not available")
+                        : undefined
+                    }
                     onClick={() => j.setMode(v)}
                   >
-                    {j.mode === v ? <motion.span layoutId="seg-mode" className="segmented__pill" /> : null}
+                    {j.mode === v ? (
+                      <motion.span layoutId="seg-mode" className="segmented__pill" />
+                    ) : null}
                     <span>{label}</span>
                   </button>
                 ))}
@@ -237,8 +297,17 @@ export function ReviewScene({ j }: { j: Journey }) {
                     ["payout-fails", "Payout fails"],
                   ] as const
                 ).map(([v, label]) => (
-                  <button key={v} type="button" role="radio" aria-checked={j.scenario === v} className={j.scenario === v ? "is-on" : ""} onClick={() => j.setScenario(v)}>
-                    {j.scenario === v ? <motion.span layoutId="seg" className="segmented__pill" /> : null}
+                  <button
+                    key={v}
+                    type="button"
+                    role="radio"
+                    aria-checked={j.scenario === v}
+                    className={j.scenario === v ? "is-on" : ""}
+                    onClick={() => j.setScenario(v)}
+                  >
+                    {j.scenario === v ? (
+                      <motion.span layoutId="seg" className="segmented__pill" />
+                    ) : null}
                     <span>{label}</span>
                   </button>
                 ))}
@@ -250,7 +319,12 @@ export function ReviewScene({ j }: { j: Journey }) {
 
       <AnimatePresence>
         {approving ? (
-          <motion.div className="alert alert--accent" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}>
+          <motion.div
+            className="alert alert--accent"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+          >
             <Icon name="lock" />
             <p>
               <strong>Securing your funds.</strong> This takes a few seconds. Keep this page open.
@@ -279,9 +353,27 @@ export function ReviewScene({ j }: { j: Journey }) {
 }
 
 const WALLETS = [
-  { id: "passkey", label: "Passkey", icon: "fingerprint", badge: "Recommended", desc: "Face ID, fingerprint or security key. No seed phrase, no fees." },
-  { id: "browser", label: "Test wallet", icon: "lock", badge: null, desc: "A throwaway key in this browser. Nothing to set up." },
-  { id: "freighter", label: "Freighter", icon: "external", badge: null, desc: "Sign in the Freighter browser extension." },
+  {
+    id: "passkey",
+    label: "Passkey",
+    icon: "fingerprint",
+    badge: "Recommended",
+    desc: "Face ID, fingerprint or security key. No seed phrase, no fees.",
+  },
+  {
+    id: "browser",
+    label: "Test wallet",
+    icon: "lock",
+    badge: null,
+    desc: "A throwaway key in this browser. Nothing to set up.",
+  },
+  {
+    id: "freighter",
+    label: "Freighter",
+    icon: "external",
+    badge: null,
+    desc: "Sign in the Freighter browser extension.",
+  },
 ] as const;
 
 function Row({ k, v, href }: { k: string; v: string; href?: string }) {

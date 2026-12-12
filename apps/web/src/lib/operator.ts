@@ -126,7 +126,11 @@ export interface ActionResult {
   orderId?: string | undefined;
 }
 
-export function runOperator(action: OperatorAction, id: bigint, proof: PayoutProof | null = null): Promise<ActionResult> {
+export function runOperator(
+  action: OperatorAction,
+  id: bigint,
+  proof: PayoutProof | null = null,
+): Promise<ActionResult> {
   return serial(() => operate(action, id, proof));
 }
 
@@ -141,13 +145,21 @@ async function assertPayoutRecipient(committed: string, proof: PayoutProof | nul
     throw new Refused(403, "This payout request does not match the recipient the sender chose.");
   if (check === "not-committed") {
     if (gaianConfig() !== null)
-      throw new Refused(409, "This payment was opened without a recipient commitment, so the payout partner cannot pay it.");
+      throw new Refused(
+        409,
+        "This payment was opened without a recipient commitment, so the payout partner cannot pay it.",
+      );
     return;
   }
-  if (!proof || !parsePromptPay(proof.qr).ok) throw new Refused(400, "That is not a valid PromptPay QR.");
+  if (!proof || !parsePromptPay(proof.qr).ok)
+    throw new Refused(400, "That is not a valid PromptPay QR.");
 }
 
-async function operate(action: OperatorAction, id: bigint, proof: PayoutProof | null): Promise<ActionResult> {
+async function operate(
+  action: OperatorAction,
+  id: bigint,
+  proof: PayoutProof | null,
+): Promise<ActionResult> {
   const op = operator();
   if (!op) throw new Refused(503, "Testnet payouts are not configured on this server.");
   if ((await operatorXlm().catch(() => minXlm())) < minXlm())
@@ -171,7 +183,12 @@ async function operate(action: OperatorAction, id: bigint, proof: PayoutProof | 
       const orderId = simulatedOrderId(id, Date.now());
       const sent = await t.markPaid(op, id, orderId, r.quoted_local_minor);
       fuel = null;
-      return { hash: sent.hash, state: "Paid", paidMinor: r.quoted_local_minor.toString(), orderId };
+      return {
+        hash: sent.hash,
+        state: "Paid",
+        paidMinor: r.quoted_local_minor.toString(),
+        orderId,
+      };
     }
     case "finalize": {
       if (r.state !== "Delivered")
@@ -222,7 +239,11 @@ export async function sponsorAccount(envelope: string): Promise<{ hash: string; 
   const hash = await serial(async () => {
     const current = await operatorAccount(op.address);
     if (BigInt(tx.sequence) !== BigInt(current.sequenceNumber()) + 1n)
-      throw new Refused(409, "The operator's sequence moved on. Build the transaction again.", true);
+      throw new Refused(
+        409,
+        "The operator's sequence moved on. Build the transaction again.",
+        true,
+      );
     return sendAndWait(TESTNET, await coSign(TESTNET, tx, op));
   });
   fuel = null;
@@ -273,15 +294,21 @@ async function isPasskeyWallet(address: string): Promise<boolean> {
   }
 }
 
-export async function passkeyDeploy(publicKeyHex: string): Promise<{ hash: string; wallet: string }> {
+export async function passkeyDeploy(
+  publicKeyHex: string,
+): Promise<{ hash: string; wallet: string }> {
   const op = ready();
   await fueled();
-  if (!DEPLOYMENT.passkeyWalletWasmHash) throw new Refused(503, "Passkey wallets are not deployed here.");
-  if (!/^04[0-9a-f]{128}$/i.test(publicKeyHex)) throw new Refused(400, "Expected a 65-byte uncompressed P-256 key.");
+  if (!DEPLOYMENT.passkeyWalletWasmHash)
+    throw new Refused(503, "Passkey wallets are not deployed here.");
+  if (!/^04[0-9a-f]{128}$/i.test(publicKeyHex))
+    throw new Refused(400, "Expected a 65-byte uncompressed P-256 key.");
   const publicKey = Uint8Array.from(publicKeyHex.match(/../g)!, (h) => parseInt(h, 16));
   const salt = new Uint8Array(await crypto.subtle.digest("SHA-256", publicKey));
   try {
-    const deployed = await serial(() => deployPasskeyWallet(TESTNET, DEPLOYMENT.passkeyWalletWasmHash!, op, publicKey, salt));
+    const deployed = await serial(() =>
+      deployPasskeyWallet(TESTNET, DEPLOYMENT.passkeyWalletWasmHash!, op, publicKey, salt),
+    );
     knownWallets.add(deployed.wallet);
     fuel = null;
     return deployed;
@@ -296,7 +323,8 @@ export async function passkeyDeploy(publicKeyHex: string): Promise<{ hash: strin
 export async function passkeyTopUp(wallet: string, usdc: string): Promise<{ hash: string | null }> {
   const op = ready();
   await fueled();
-  if (!(await isPasskeyWallet(wallet))) throw new Refused(400, "Only passkey wallets can be topped up.");
+  if (!(await isPasskeyWallet(wallet)))
+    throw new Refused(400, "Only passkey wallets can be topped up.");
   let want: bigint;
   try {
     want = toStroops(usdc);
@@ -317,27 +345,42 @@ export async function passkeyTopUp(wallet: string, usdc: string): Promise<{ hash
 }
 
 /** Submit a remittance call a passkey wallet authorized, the operator as source and fee payer. */
-export async function passkeyCall(envelope: string): Promise<{ hash: string; value: string | null }> {
+export async function passkeyCall(
+  envelope: string,
+): Promise<{ hash: string; value: string | null }> {
   const op = ready();
   await fueled();
   const { call, tx } = checked(() => contractCall(TESTNET, envelope));
   if (call.source !== op.address) throw new Refused(400, "The operator must be the source.");
   if (call.contract !== CONTRACTS.remittance || !PASSKEY_CALLS.has(call.fn))
-    throw new Refused(400, "Only opening, funding, refunding or confirming a payment can be sponsored.");
+    throw new Refused(
+      400,
+      "Only opening, funding, refunding or confirming a payment can be sponsored.",
+    );
   // The operator's signature must pay the fee and nothing else.
   if (call.sourceAuth || call.authorizers.includes(op.address))
     throw new Refused(400, "The operator does not authorize anything here.");
   if (call.fee > MAX_PASSKEY_FEE) throw new Refused(400, "The fee bid is too high to sponsor.");
   if (call.fn === "attest_delivery") {
     const [recipient, id] = call.args;
-    if (typeof recipient !== "string" || typeof id !== "bigint" || !(await isPasskeyWallet(recipient)) || !call.authorizers.includes(recipient))
+    if (
+      typeof recipient !== "string" ||
+      typeof id !== "bigint" ||
+      !(await isPasskeyWallet(recipient)) ||
+      !call.authorizers.includes(recipient)
+    )
       throw new Refused(400, "The confirmation must be signed by the passkey wallet it names.");
     const r = await tuladhara().get(id);
-    if (r.recipient !== recipient) throw new Refused(403, "Only this payment's recipient can confirm it.");
+    if (r.recipient !== recipient)
+      throw new Refused(403, "Only this payment's recipient can confirm it.");
     if (r.state !== "Paid") throw new Refused(409, "This payment is not waiting for confirmation.");
   } else if (call.fn !== "refund_unpaid") {
     const sender = call.args[0];
-    if (typeof sender !== "string" || !(await isPasskeyWallet(sender)) || !call.authorizers.includes(sender))
+    if (
+      typeof sender !== "string" ||
+      !(await isPasskeyWallet(sender)) ||
+      !call.authorizers.includes(sender)
+    )
       throw new Refused(400, "The sender must be a passkey wallet that signed this call.");
   }
   // The passkey signed the call's authorization, not the envelope: rebuild it

@@ -96,7 +96,13 @@ export function passkeySignatureScVal(a: PasskeyAssertion): xdr.ScVal {
       client_data_json: a.clientDataJSON,
       signature: a.signature,
     },
-    { type: { authenticator_data: ["symbol", "bytes"], client_data_json: ["symbol", "bytes"], signature: ["symbol", "bytes"] } },
+    {
+      type: {
+        authenticator_data: ["symbol", "bytes"],
+        client_data_json: ["symbol", "bytes"],
+        signature: ["symbol", "bytes"],
+      },
+    },
   );
 }
 
@@ -155,7 +161,8 @@ async function invoke(
   return sendAndWaitResult(net, await coSign(net, prepared, operator));
 }
 
-const hexBytes = (hex: string): Uint8Array => Uint8Array.from(hex.match(/../g) ?? [], (h) => parseInt(h, 16));
+const hexBytes = (hex: string): Uint8Array =>
+  Uint8Array.from(hex.match(/../g) ?? [], (h) => parseInt(h, 16));
 
 /** Deploy a passkey wallet for `publicKey` (65 bytes), salted by it. Returns the wallet's C-address. */
 export async function deployPasskeyWallet(
@@ -197,7 +204,12 @@ export async function transferToken(
 }
 
 /** A token balance, read by simulation. */
-export async function tokenBalance(net: NetworkConfig, token: string, holder: string, reader: string): Promise<bigint> {
+export async function tokenBalance(
+  net: NetworkConfig,
+  token: string,
+  holder: string,
+  reader: string,
+): Promise<bigint> {
   const server = new rpc.Server(net.rpcUrl);
   const source = await server.getAccount(reader);
   const tx = new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: net.passphrase })
@@ -205,7 +217,8 @@ export async function tokenBalance(net: NetworkConfig, token: string, holder: st
     .setTimeout(30)
     .build();
   const sim = await server.simulateTransaction(tx);
-  if (!rpc.Api.isSimulationSuccess(sim) || !sim.result) throw new Error("could not read the balance");
+  if (!rpc.Api.isSimulationSuccess(sim) || !sim.result)
+    throw new Error("could not read the balance");
   return BigInt(scValToNative(sim.result.retval) as bigint);
 }
 

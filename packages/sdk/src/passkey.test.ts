@@ -4,7 +4,8 @@ import { derToLowS, p256PointFromSpki, passkeySignatureScVal } from "./index.js"
 
 const N = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
 const big = (b: Uint8Array) => b.reduce((n, x) => (n << 8n) | BigInt(x), 0n);
-const bytes32 = (n: bigint) => Uint8Array.from({ length: 32 }, (_, i) => Number((n >> BigInt(8 * (31 - i))) & 0xffn));
+const bytes32 = (n: bigint) =>
+  Uint8Array.from({ length: 32 }, (_, i) => Number((n >> BigInt(8 * (31 - i))) & 0xffn));
 
 /** DER-encode r, s as a browser's WebAuthn signature does (leading 0x00 when the high bit is set). */
 function der(r: bigint, s: bigint): Uint8Array {
@@ -35,7 +36,9 @@ describe("passkey signatures", () => {
   });
 
   it("reads the P-256 point out of a WebCrypto SubjectPublicKeyInfo", async () => {
-    const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign"]);
+    const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, [
+      "sign",
+    ]);
     const spki = new Uint8Array(await crypto.subtle.exportKey("spki", pair.publicKey));
     const raw = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
     expect(p256PointFromSpki(spki)).toEqual(raw);

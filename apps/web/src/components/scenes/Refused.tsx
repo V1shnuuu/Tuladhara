@@ -15,7 +15,7 @@ export function RefusedScene({ j }: { j: Journey }) {
   const [thenReview, setThenReview] = useState(false);
   const { refreshMarket, go, stale } = j;
   const a = j.assessment;
-  const variant = j.stale ? "stale" : a?.reason ?? "spread";
+  const variant = j.stale ? "stale" : (a?.reason ?? "spread");
 
   // Stale market data: retry every 5 s, three times.
   useEffect(() => {
@@ -41,8 +41,16 @@ export function RefusedScene({ j }: { j: Journey }) {
       <section className="panel-scene refused" role="status" aria-labelledby="refused-title">
         <div className="scene-head">
           <Pill tone="caution">Paused for a moment</Pill>
-          <SplitHeadline as="h1" id="refused-title" className="h1" text="Market data is a minute old" />
-          <p className="lede">We will refresh it. We only compare offers against a fresh market rate, so we paused instead of guessing.</p>
+          <SplitHeadline
+            as="h1"
+            id="refused-title"
+            className="h1"
+            text="Market data is a minute old"
+          />
+          <p className="lede">
+            We will refresh it. We only compare offers against a fresh market rate, so we paused
+            instead of guessing.
+          </p>
         </div>
         <div className="card rows">
           <Row k="Last market reading" v={`${waited} s ago`} />
@@ -57,12 +65,22 @@ export function RefusedScene({ j }: { j: Journey }) {
   const age = Math.round(j.now / 1000 - j.ready.timestamp);
 
   const title =
-    variant === "stale" ? "Market data is a minute old" : variant === "minimum" ? "This offer is below your minimum" : "This offer is worse than your limit";
+    variant === "stale"
+      ? "Market data is a minute old"
+      : variant === "minimum"
+        ? "This offer is below your minimum"
+        : "This offer is worse than your limit";
 
   return (
-    <section className="panel-scene panel-scene--wide refused" role={variant === "stale" ? "status" : "alert"} aria-labelledby="refused-title">
+    <section
+      className="panel-scene panel-scene--wide refused"
+      role={variant === "stale" ? "status" : "alert"}
+      aria-labelledby="refused-title"
+    >
       <div className="scene-head">
-        <Pill tone={variant === "stale" ? "caution" : "danger"}>{variant === "stale" ? "Paused for a moment" : "Refused for you"}</Pill>
+        <Pill tone={variant === "stale" ? "caution" : "danger"}>
+          {variant === "stale" ? "Paused for a moment" : "Refused for you"}
+        </Pill>
         <SplitHeadline as="h1" id="refused-title" className="h1" text={title} />
         <p className="lede">
           {variant === "stale"
@@ -74,7 +92,11 @@ export function RefusedScene({ j }: { j: Journey }) {
       </div>
 
       <div className="refused-grid">
-        <motion.div initial={{ rotate: -1.5, scale: 0.96 }} animate={{ rotate: 0, scale: 1 }} transition={{ type: "spring", stiffness: 200, damping: 14 }}>
+        <motion.div
+          initial={{ rotate: -1.5, scale: 0.96 }}
+          animate={{ rotate: 0, scale: 1 }}
+          transition={{ type: "spring", stiffness: 200, damping: 14 }}
+        >
           <SpreadMeter
             title="The offer we refused"
             marketMinor={a.marketMinor}
@@ -98,7 +120,10 @@ export function RefusedScene({ j }: { j: Journey }) {
               <Row k="Family would get" v={formatThb(j.quote.quotedMinor)} />
               <Row k="Your minimum" v={formatThb(j.minimumMinor)} />
               <Row k="Short by" v={formatThb(shortfall)} danger />
-              <Row k={`Spread (${formatPercent(a.spread)}, within your ${formatPercent(j.limitBps)})`} v="OK" />
+              <Row
+                k={`Spread (${formatPercent(a.spread)}, within your ${formatPercent(j.limitBps)})`}
+                v="OK"
+              />
             </>
           ) : (
             <>
@@ -143,7 +168,11 @@ export function RefusedScene({ j }: { j: Journey }) {
           </>
         ) : (
           <>
-            <Button variant="secondary" icon="refresh" onClick={() => (j.requestQuote(), j.go("amount"))}>
+            <Button
+              variant="secondary"
+              icon="refresh"
+              onClick={() => (j.requestQuote(), j.go("amount"))}
+            >
               Keep {formatPercent(j.limitBps)} and check again
             </Button>
             <Button size="lg" onClick={() => setConfirming(true)}>
@@ -162,7 +191,13 @@ export function RefusedScene({ j }: { j: Journey }) {
 
       <AnimatePresence>
         {confirming ? (
-          <motion.div className="modal-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setConfirming(false)}>
+          <motion.div
+            className="modal-scrim"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setConfirming(false)}
+          >
             <motion.div
               className="modal card"
               role="dialog"
@@ -178,8 +213,9 @@ export function RefusedScene({ j }: { j: Journey }) {
                 Raise your limit to {formatPercent(s.limitBps)}?
               </h2>
               <p>
-                Your family would receive {formatThb(j.quote.quotedMinor)}, which is {formatThb(a.marketMinor - j.quote.quotedMinor)} below the market
-                amount. This applies to this payment only.
+                Your family would receive {formatThb(j.quote.quotedMinor)}, which is{" "}
+                {formatThb(a.marketMinor - j.quote.quotedMinor)} below the market amount. This
+                applies to this payment only.
               </p>
               <div className="scene-actions">
                 <Button variant="secondary" onClick={() => setConfirming(false)}>

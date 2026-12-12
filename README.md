@@ -18,16 +18,16 @@ Tuladhara sends USDC on Stellar to a family member in Thailand, paid out in Thai
 
 A real transfer on Stellar testnet, through the web app: every step is a transaction on the deployed contracts, and the receipt is written to the receipts contract.
 
-| Track: each step links to its transaction | Receipt: what arrived, against the market at send |
-|---|---|
+| Track: each step links to its transaction        | Receipt: what arrived, against the market at send    |
+| ------------------------------------------------ | ---------------------------------------------------- |
 | ![Track](docs/screenshots/10-testnet-track.webp) | ![Receipt](docs/screenshots/11-testnet-receipt.webp) |
 
-| An offer worse than the limit is refused | The Spread Board reads the receipts contract, with live contract events |
-|---|---|
-| ![Refused](docs/screenshots/08-refused.webp) | ![Spread Board](docs/screenshots/07-board.webp) |
+| An offer worse than the limit is refused     | The Spread Board reads the receipts contract, with live contract events |
+| -------------------------------------------- | ----------------------------------------------------------------------- |
+| ![Refused](docs/screenshots/08-refused.webp) | ![Spread Board](docs/screenshots/07-board.webp)                         |
 
-| Sender and family each approve with a passkey: no seed phrase, no XLM | Mobile, dark theme |
-|---|---|
+| Sender and family each approve with a passkey: no seed phrase, no XLM                             | Mobile, dark theme                                                         |
+| ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | ![How you'll approve: passkey, test wallet or Freighter](docs/screenshots/12-passkey-review.webp) | ![Home on a phone in the dark theme](docs/screenshots/09-mobile-dark.webp) |
 
 The first transfer, step by step (2 USDC, quoted ฿67.39 against a ฿67.73 market, 0.51% under):
@@ -76,16 +76,16 @@ flowchart LR
     OP --> PAY
 ```
 
-| Part | Language | Role |
-|---|---|---|
-| `contracts/rate_guard` | Rust (Soroban) | Converts the USDC amount at the oracle rate and refuses offers whose spread is over the sender's limit, or whose market reading is stale. |
-| `contracts/remittance` | Rust (Soroban) | Owns each transfer's lifecycle. Deploys a dedicated escrow from a pinned wasm, re-checks the spread at payout, and enforces who may call what. |
-| `contracts/escrow_agent` | Rust (Soroban) | Holds the escrow's dispute-resolver role, and acts only when the remittance contract asks. |
-| `contracts/passkey_wallet` | Rust (Soroban) | A custom account holding one P-256 passkey key. Verifies WebAuthn signatures in `__check_auth`, so a sender can approve with Face ID or a fingerprint. |
-| `contracts/receipts` | Rust (Soroban) | Append-only receipts plus per-corridor count, volume and volume-weighted spread. |
-| `contracts/landed_types` | Rust | Shared types and the checked integer rate math, tested against independent golden vectors (`scripts/golden.py`). |
-| `apps/web` | TypeScript (React, Next.js) | The single-page sender experience. |
-| `packages/bindings/*` | TypeScript | Generated contract clients. |
+| Part                       | Language                    | Role                                                                                                                                                   |
+| -------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `contracts/rate_guard`     | Rust (Soroban)              | Converts the USDC amount at the oracle rate and refuses offers whose spread is over the sender's limit, or whose market reading is stale.              |
+| `contracts/remittance`     | Rust (Soroban)              | Owns each transfer's lifecycle. Deploys a dedicated escrow from a pinned wasm, re-checks the spread at payout, and enforces who may call what.         |
+| `contracts/escrow_agent`   | Rust (Soroban)              | Holds the escrow's dispute-resolver role, and acts only when the remittance contract asks.                                                             |
+| `contracts/passkey_wallet` | Rust (Soroban)              | A custom account holding one P-256 passkey key. Verifies WebAuthn signatures in `__check_auth`, so a sender can approve with Face ID or a fingerprint. |
+| `contracts/receipts`       | Rust (Soroban)              | Append-only receipts plus per-corridor count, volume and volume-weighted spread.                                                                       |
+| `contracts/landed_types`   | Rust                        | Shared types and the checked integer rate math, tested against independent golden vectors (`scripts/golden.py`).                                       |
+| `apps/web`                 | TypeScript (React, Next.js) | The single-page sender experience.                                                                                                                     |
+| `packages/bindings/*`      | TypeScript                  | Generated contract clients.                                                                                                                            |
 
 ---
 
@@ -195,7 +195,7 @@ flowchart LR
 
 **Live today:** the market rate, read from the Reflector oracle on testnet through `/api/market`, and the rate math, which mirrors the contracts and passes the same golden vectors. PromptPay QR payloads are parsed and checksum-verified. "Under the hood" links to the deployed contracts.
 
-**Runs on Stellar testnet:** with the operator key configured, Approve runs a real transfer against the deployed contracts. On the Review screen, *How you'll approve* offers three wallets. A **passkey** creates a smart wallet contract that only your device's Face ID, fingerprint or security key can move: no seed phrase, no XLM, the operator pays every fee ([ADR-007](docs/adr/007-passkey-smart-wallets-with-fee-sponsorship.md)). A **test wallet** kept in the browser is funded by friendbot and buys test USDC on the testnet DEX. **[Freighter](https://freighter.app)** signs with your own account on Testnet. The sender signs `open` and `fund`, the server-side operator signs `attach_escrow`, `mark_paid` and `finalize`, and the family signs `attest_delivery`, with their own passkey wallet or a test wallet (*Your family confirms with*). The family never holds XLM either: for a passkey wallet the operator submits the call and pays the fee; for a test wallet it sponsors the account's reserve and pays the fee with a fee bump ([ADR-009](docs/adr/009-the-family-needs-no-xlm.md)). Each step on the Track screen links to its transaction. The Spread Board reads the receipts contract, and its live feed shows the remittance contract's events from Soroban RPC as they land. A full send takes about a minute on a first run.
+**Runs on Stellar testnet:** with the operator key configured, Approve runs a real transfer against the deployed contracts. On the Review screen, _How you'll approve_ offers three wallets. A **passkey** creates a smart wallet contract that only your device's Face ID, fingerprint or security key can move: no seed phrase, no XLM, the operator pays every fee ([ADR-007](docs/adr/007-passkey-smart-wallets-with-fee-sponsorship.md)). A **test wallet** kept in the browser is funded by friendbot and buys test USDC on the testnet DEX. **[Freighter](https://freighter.app)** signs with your own account on Testnet. The sender signs `open` and `fund`, the server-side operator signs `attach_escrow`, `mark_paid` and `finalize`, and the family signs `attest_delivery`, with their own passkey wallet or a test wallet (_Your family confirms with_). The family never holds XLM either: for a passkey wallet the operator submits the call and pays the fee; for a test wallet it sponsors the account's reserve and pays the fee with a fee bump ([ADR-009](docs/adr/009-the-family-needs-no-xlm.md)). Each step on the Track screen links to its transaction. The Spread Board reads the receipts contract, and its live feed shows the remittance contract's events from Soroban RPC as they land. A full send takes about a minute on a first run.
 
 **Still simulated:** the baht payout itself. Until the payout partner (Gaian) is connected ([ADR-010](docs/adr/010-gaian-is-the-payout-partner.md)), the operator reports the quoted amount as paid, and the contract still re-checks it against the oracle. Because the paid amount is the quoted amount, a simulated receipt's spread is the quoted spread, not a measured one. The offer is an estimate, not a partner quote: the live market rate less a fixed 0.60% demo spread that nobody collects in this build. "Instant preview" (under the hood on Review) runs the whole journey in the browser with compressed timings, for the 1 hour and 24 hour windows.
 
@@ -207,13 +207,13 @@ flowchart LR
 
 ## Deployed on Stellar testnet
 
-| Contract | Address |
-|---|---|
-| remittance | [`CCKZYKGKLOWRGT7AEGPFJESS6I5XN3EZXXLVSS3VFIL77Y23IKE4HTUL`](https://stellar.expert/explorer/testnet/contract/CCKZYKGKLOWRGT7AEGPFJESS6I5XN3EZXXLVSS3VFIL77Y23IKE4HTUL) |
-| rate_guard | [`CBXFR7JYNVBRZC3ULUAI6U7Z62CIVT676KZ5NDMMQCRZCT6LCHJQTEHU`](https://stellar.expert/explorer/testnet/contract/CBXFR7JYNVBRZC3ULUAI6U7Z62CIVT676KZ5NDMMQCRZCT6LCHJQTEHU) |
-| receipts | [`CCEIVRN3VCL2A3BIFH7MMTJWPSYH2LINHJO4Q3ATIU63KT4Z5L3PTZUB`](https://stellar.expert/explorer/testnet/contract/CCEIVRN3VCL2A3BIFH7MMTJWPSYH2LINHJO4Q3ATIU63KT4Z5L3PTZUB) |
-| escrow_agent | [`CBETMFGA4GOJKBR4DIVODH42CPN7DD3HXXH3NELCLQMUX6KJVGZHBXBR`](https://stellar.expert/explorer/testnet/contract/CBETMFGA4GOJKBR4DIVODH42CPN7DD3HXXH3NELCLQMUX6KJVGZHBXBR) |
-| Trustless Work escrow wasm (uploaded) | `d7b5b8d4f00e654b51b117a0c656cf6e43db73026d80c900480cef1e2c4bff50` |
+| Contract                              | Address                                                                                                                                                                 |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| remittance                            | [`CCKZYKGKLOWRGT7AEGPFJESS6I5XN3EZXXLVSS3VFIL77Y23IKE4HTUL`](https://stellar.expert/explorer/testnet/contract/CCKZYKGKLOWRGT7AEGPFJESS6I5XN3EZXXLVSS3VFIL77Y23IKE4HTUL) |
+| rate_guard                            | [`CBXFR7JYNVBRZC3ULUAI6U7Z62CIVT676KZ5NDMMQCRZCT6LCHJQTEHU`](https://stellar.expert/explorer/testnet/contract/CBXFR7JYNVBRZC3ULUAI6U7Z62CIVT676KZ5NDMMQCRZCT6LCHJQTEHU) |
+| receipts                              | [`CCEIVRN3VCL2A3BIFH7MMTJWPSYH2LINHJO4Q3ATIU63KT4Z5L3PTZUB`](https://stellar.expert/explorer/testnet/contract/CCEIVRN3VCL2A3BIFH7MMTJWPSYH2LINHJO4Q3ATIU63KT4Z5L3PTZUB) |
+| escrow_agent                          | [`CBETMFGA4GOJKBR4DIVODH42CPN7DD3HXXH3NELCLQMUX6KJVGZHBXBR`](https://stellar.expert/explorer/testnet/contract/CBETMFGA4GOJKBR4DIVODH42CPN7DD3HXXH3NELCLQMUX6KJVGZHBXBR) |
+| Trustless Work escrow wasm (uploaded) | `d7b5b8d4f00e654b51b117a0c656cf6e43db73026d80c900480cef1e2c4bff50`                                                                                                      |
 
 Wiring and parameters (THB corridor enabled with 2 minor decimals, 600 s maximum oracle age, 200 USDC cap, 1 h pay window, 24 h challenge window) are recorded in [`deployments/testnet.json`](deployments/testnet.json). Redeploy with `pnpm --filter @tuladhara/scripts run deploy`; keys stay in the Stellar CLI keystore.
 
@@ -271,11 +271,11 @@ docs/           Decision records (adr/), versions, design system, spike evidence
 
 ## Trust
 
-| Verified on chain | Not verified on chain |
-|---|---|
-| The offer was within the sender's spread limit and minimum, against a fresh oracle reading, at open and again at payout. | That the payout partner's reported payout matches the bank transfer. The recipient's confirmation stands in for this. |
-| Funds sit in an escrow that releases to the operator only after the recipient confirms or the challenge window passes unchallenged, and returns to the sender if the pay window ends unpaid. | The oracle's own sources. Reflector aggregates them off chain. |
-| The receipt's numbers are the ones the contract checked. | The identity behind a recipient's key. |
+| Verified on chain                                                                                                                                                                            | Not verified on chain                                                                                                 |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| The offer was within the sender's spread limit and minimum, against a fresh oracle reading, at open and again at payout.                                                                     | That the payout partner's reported payout matches the bank transfer. The recipient's confirmation stands in for this. |
+| Funds sit in an escrow that releases to the operator only after the recipient confirms or the challenge window passes unchallenged, and returns to the sender if the pay window ends unpaid. | The oracle's own sources. Reflector aggregates them off chain.                                                        |
+| The receipt's numbers are the ones the contract checked.                                                                                                                                     | The identity behind a recipient's key.                                                                                |
 
 Dispute amounts are decided by a named arbiter, and the escrow takes a 0.3% fee on release and on resolution.
 

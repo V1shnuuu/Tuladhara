@@ -1,6 +1,19 @@
 import type { OpenParams } from "@tuladhara/sdk";
-import { prepareFamily, prepareWallets, senderSigner, tuladhara, wallets, type SenderWallet } from "./chain";
-import { passkeyFund, passkeyOpen, passkeyRefund, savedPasskey, topUpPasskeyWallet } from "./passkey";
+import {
+  prepareFamily,
+  prepareWallets,
+  senderSigner,
+  tuladhara,
+  wallets,
+  type SenderWallet,
+} from "./chain";
+import {
+  passkeyFund,
+  passkeyOpen,
+  passkeyRefund,
+  savedPasskey,
+  topUpPasskeyWallet,
+} from "./passkey";
 
 /** How the sender signs, whichever wallet they chose: the transfer flow only sees this. */
 export interface Sender {
@@ -19,7 +32,10 @@ export interface Sender {
 export function senderFor(address: string): Sender {
   if (address.startsWith("C")) {
     const pk = savedPasskey();
-    if (!pk || pk.wallet !== address) throw new Error("This payment was opened with a passkey wallet that is not saved in this browser.");
+    if (!pk || pk.wallet !== address)
+      throw new Error(
+        "This payment was opened with a passkey wallet that is not saved in this browser.",
+      );
     return {
       kind: "passkey",
       ask: " Approve it with your passkey.",

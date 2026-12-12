@@ -3,7 +3,15 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["**/dist/**", "**/.next/**", "**/node_modules/**", "packages/bindings/**", "docs/spikes/**"] },
+  {
+    ignores: [
+      "**/dist/**",
+      "**/.next/**",
+      "**/node_modules/**",
+      "packages/bindings/**",
+      "docs/spikes/**",
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.strict,
   {

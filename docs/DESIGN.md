@@ -2,13 +2,13 @@
 
 The interface is one React page (`apps/web`). Every value below lives in TypeScript; there are no static mockups.
 
-| Concern | Source |
-|---|---|
-| Colour, type, space, radius, shadow, motion tokens (light and dark) | `apps/web/src/design/tokens.ts`, emitted as CSS custom properties at render |
-| Contrast guarantees (WCAG AA for body, muted and danger text) | `apps/web/src/design/tokens.test.ts` |
-| Components (button, pill, countdown, animated number, headline reveal) | `apps/web/src/components/ui.tsx` |
-| Spread meter | `apps/web/src/components/SpreadMeter.tsx` |
-| Scenes and transitions | `apps/web/src/components/Experience.tsx`, `apps/web/src/components/scenes/*` |
+| Concern                                                                | Source                                                                       |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Colour, type, space, radius, shadow, motion tokens (light and dark)    | `apps/web/src/design/tokens.ts`, emitted as CSS custom properties at render  |
+| Contrast guarantees (WCAG AA for body, muted and danger text)          | `apps/web/src/design/tokens.test.ts`                                         |
+| Components (button, pill, countdown, animated number, headline reveal) | `apps/web/src/components/ui.tsx`                                             |
+| Spread meter                                                           | `apps/web/src/components/SpreadMeter.tsx`                                    |
+| Scenes and transitions                                                 | `apps/web/src/components/Experience.tsx`, `apps/web/src/components/scenes/*` |
 
 ## Principles
 

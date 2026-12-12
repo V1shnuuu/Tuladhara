@@ -44,7 +44,9 @@ export async function toAmount(page: Page) {
   await expect(page.getByText("SOMCHAI JAIDEE")).toBeVisible();
   await page.screenshot({ path: `${shots}/02-recipient.png`, fullPage: true });
   await page.getByRole("button", { name: "Continue", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "How much, and how far from market?" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "How much, and how far from market?" }),
+  ).toBeVisible();
 }
 
 export async function waitForQuote(page: Page) {

@@ -8,20 +8,23 @@ const golden = readFileSync(
   fileURLToPath(new URL("../../../../contracts/landed_types/src/golden.rs", import.meta.url)),
   "utf8",
 );
-const rows = [...golden.matchAll(/^\s*\((-?\d+), (-?\d+), (\d+), (\d+), (-?\d+), (-?\d+), (-?\d+)\),$/gm)].map((m) =>
-  m.slice(1).map((v) => BigInt(v)),
-);
+const rows = [
+  ...golden.matchAll(/^\s*\((-?\d+), (-?\d+), (\d+), (\d+), (-?\d+), (-?\d+), (-?\d+)\),$/gm),
+].map((m) => m.slice(1).map((v) => BigInt(v)));
 
 describe("rate math", () => {
   it("reads every golden vector", () => {
     expect(rows.length).toBe(14);
   });
 
-  it.each(rows)("matches golden %s @ %s", (usdc, price, decimals, minor, candidate, oracle, spread) => {
-    const o = oracleLocalMinor(usdc!, price!, Number(decimals), Number(minor));
-    expect(o).toBe(oracle);
-    expect(spreadBps(o, candidate!)).toBe(spread);
-  });
+  it.each(rows)(
+    "matches golden %s @ %s",
+    (usdc, price, decimals, minor, candidate, oracle, spread) => {
+      const o = oracleLocalMinor(usdc!, price!, Number(decimals), Number(minor));
+      expect(o).toBe(oracle);
+      expect(spreadBps(o, candidate!)).toBe(spread);
+    },
+  );
 
   it("rounds toward positive infinity", () => {
     expect(ceilDiv(7n, 2n)).toBe(4n);
@@ -30,11 +33,24 @@ describe("rate math", () => {
   });
 
   it("classifies verdicts", () => {
-    const base = { usdc: 10_000_000n, price: 4_000_000_000n, decimals: 14, minor: 0, minimumMinor: 0n };
+    const base = {
+      usdc: 10_000_000n,
+      price: 4_000_000_000n,
+      decimals: 14,
+      minor: 0,
+      minimumMinor: 0n,
+    };
     expect(assess({ ...base, candidateMinor: 24_900n, maxSpreadBps: 100 }).verdict).toBe("within");
-    expect(assess({ ...base, candidateMinor: 24_760n, maxSpreadBps: 100 }).verdict).toBe("at-limit");
-    expect(assess({ ...base, candidateMinor: 24_747n, maxSpreadBps: 100 })).toMatchObject({ verdict: "beyond", reason: "spread" });
-    expect(assess({ ...base, candidateMinor: 24_900n, maxSpreadBps: 100, minimumMinor: 24_950n })).toMatchObject({
+    expect(assess({ ...base, candidateMinor: 24_760n, maxSpreadBps: 100 }).verdict).toBe(
+      "at-limit",
+    );
+    expect(assess({ ...base, candidateMinor: 24_747n, maxSpreadBps: 100 })).toMatchObject({
+      verdict: "beyond",
+      reason: "spread",
+    });
+    expect(
+      assess({ ...base, candidateMinor: 24_900n, maxSpreadBps: 100, minimumMinor: 24_950n }),
+    ).toMatchObject({
       verdict: "beyond",
       reason: "minimum",
     });

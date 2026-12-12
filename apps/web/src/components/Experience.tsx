@@ -6,8 +6,22 @@ import { LIMITS } from "@/lib/config";
 import { ContractError } from "@tuladhara/sdk";
 import type { ChainEvent } from "@/lib/events";
 import { newSalt, qrCommitment } from "@/lib/qrCommit";
-import { callOperator, connectFreighter, prepareWallets, sponsoredAttest, tuladhara, wallets, type SenderWallet } from "@/lib/chain";
-import { createPasskeyWallet, passkeyAttest, passkeysAvailable, savedPasskey, type FamilyWallet } from "@/lib/passkey";
+import {
+  callOperator,
+  connectFreighter,
+  prepareWallets,
+  sponsoredAttest,
+  tuladhara,
+  wallets,
+  type SenderWallet,
+} from "@/lib/chain";
+import {
+  createPasskeyWallet,
+  passkeyAttest,
+  passkeysAvailable,
+  savedPasskey,
+  type FamilyWallet,
+} from "@/lib/passkey";
 import { senderFor } from "@/lib/sender";
 import {
   chainReceiptId,
@@ -42,10 +56,25 @@ import { TrackScene } from "./scenes/Track";
 import { ReceiptScene } from "./scenes/Receipt";
 import { BoardScene } from "./scenes/Board";
 
-const ORDER: Record<Scene, number> = { home: 0, recipient: 1, amount: 2, refused: 2.5, review: 3, track: 4, receipt: 5, board: 6 };
+const ORDER: Record<Scene, number> = {
+  home: 0,
+  recipient: 1,
+  amount: 2,
+  refused: 2.5,
+  review: 3,
+  track: 4,
+  receipt: 5,
+  board: 6,
+};
 
 /** Preview pacing. The live pay window is one hour; the preview compresses it. */
-const PREVIEW = { step: 1600, payout: 2600, settle: 1800, review: 4500, payWindow: 14_000 } as const;
+const PREVIEW = {
+  step: 1600,
+  payout: 2600,
+  settle: 1800,
+  review: 4500,
+  payWindow: 14_000,
+} as const;
 
 export interface Journey {
   now: number;
@@ -150,7 +179,8 @@ export function Experience() {
   const [reached, setReached] = useState(0);
   const sceneRoot = useRef<HTMLDivElement>(null);
 
-  const ready = market.kind === "ready" ? market.market : market.kind === "error" ? market.last : null;
+  const ready =
+    market.kind === "ready" ? market.market : market.kind === "error" ? market.last : null;
   const stale = ready ? now / 1000 - ready.timestamp > LIMITS.maxOracleAgeSecs : false;
 
   const assessment = useMemo(() => {
@@ -178,7 +208,11 @@ export function Experience() {
   // Real transfers run on testnet when this server has the operator key.
   useEffect(() => {
     void fetch("/api/chain/status", { cache: "no-store" })
-      .then((r) => (r.ok ? (r.json() as Promise<{ enabled: boolean; paused: string | null }>) : { enabled: false, paused: null }))
+      .then((r) =>
+        r.ok
+          ? (r.json() as Promise<{ enabled: boolean; paused: string | null }>)
+          : { enabled: false, paused: null },
+      )
       .then((s) => {
         setChainEnabled(s.enabled);
         setChainPaused(s.paused);
@@ -190,7 +224,8 @@ export function Experience() {
   const loadChainReceipts = useCallback(async () => {
     try {
       const res = await fetch("/api/chain/receipts", { cache: "no-store" });
-      if (res.ok) setChainReceipts(((await res.json()) as ChainReceiptWire[]).map(chainReceiptView));
+      if (res.ok)
+        setChainReceipts(((await res.json()) as ChainReceiptWire[]).map(chainReceiptView));
     } catch {
       // The board falls back to this session's receipts.
     }
@@ -213,7 +248,8 @@ export function Experience() {
         if (stopped) return;
         setEvents(list);
         setEventsLive(true);
-        const close = list.find((e) => e.kind === "finalized" || e.kind === "resolved")?.key ?? null;
+        const close =
+          list.find((e) => e.kind === "finalized" || e.kind === "resolved")?.key ?? null;
         if (lastClose.current !== null && close !== lastClose.current) void loadChainReceipts();
         lastClose.current = close;
       } catch {
@@ -231,7 +267,15 @@ export function Experience() {
   // Get the test wallets ready while the sender picks an amount. Not for
   // Freighter: it would open approval prompts the sender did not ask for.
   useEffect(() => {
-    if (!chainEnabled || mode !== "testnet" || senderWallet !== "browser" || scene !== "amount" || usdc <= 0 || usdc > LIMITS.maxUsdc) return;
+    if (
+      !chainEnabled ||
+      mode !== "testnet" ||
+      senderWallet !== "browser" ||
+      scene !== "amount" ||
+      usdc <= 0 ||
+      usdc > LIMITS.maxUsdc
+    )
+      return;
     const t = setTimeout(() => void prepareWallets(usdc).catch(() => undefined), 800);
     return () => clearTimeout(t);
   }, [chainEnabled, mode, senderWallet, scene, usdc]);
@@ -251,7 +295,8 @@ export function Experience() {
       }
     }
     setConnecting(true);
-    const connect = w === "passkey" ? createPasskeyWallet().then((pk) => pk.wallet) : connectFreighter();
+    const connect =
+      w === "passkey" ? createPasskeyWallet().then((pk) => pk.wallet) : connectFreighter();
     connect
       .then((address) => {
         if (w === "passkey") setPasskeyAddress(address);
@@ -297,13 +342,21 @@ export function Experience() {
         case "amount":
           return recipient !== null;
         case "review":
-          return recipient !== null && quote !== null && assessment !== null && assessment.verdict !== "beyond";
+          return (
+            recipient !== null &&
+            quote !== null &&
+            assessment !== null &&
+            assessment.verdict !== "beyond"
+          );
         case "refused":
           return recipient !== null && (stale || assessment?.verdict === "beyond");
         case "track":
           return transfer !== null;
         case "receipt":
-          return receiptId !== null && mergeReceipts(chainReceipts, receipts).some((r) => r.id === receiptId);
+          return (
+            receiptId !== null &&
+            mergeReceipts(chainReceipts, receipts).some((r) => r.id === receiptId)
+          );
         default:
           return true;
       }
@@ -312,18 +365,15 @@ export function Experience() {
   );
 
   const sceneRef = useRef<Scene>("home");
-  const show = useCallback(
-    (s: Scene, push: boolean) => {
-      setDirection(ORDER[s] >= ORDER[sceneRef.current] ? 1 : -1);
-      sceneRef.current = s;
-      setScene(s);
-      const fi = FLOW.indexOf(s as (typeof FLOW)[number]);
-      if (fi >= 0) setReached((r) => Math.max(r, fi));
-      if (push && window.location.hash.slice(1) !== s) history.pushState({ scene: s }, "", `#${s}`);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    },
-    [],
-  );
+  const show = useCallback((s: Scene, push: boolean) => {
+    setDirection(ORDER[s] >= ORDER[sceneRef.current] ? 1 : -1);
+    sceneRef.current = s;
+    setScene(s);
+    const fi = FLOW.indexOf(s as (typeof FLOW)[number]);
+    if (fi >= 0) setReached((r) => Math.max(r, fi));
+    if (push && window.location.hash.slice(1) !== s) history.pushState({ scene: s }, "", `#${s}`);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, []);
 
   const allowedRef = useRef(allowed);
   allowedRef.current = allowed;
@@ -331,7 +381,8 @@ export function Experience() {
 
   useEffect(() => {
     const initial = readHash();
-    if (initial !== "home" && initial !== "recipient" && initial !== "board") history.replaceState(null, "", "#");
+    if (initial !== "home" && initial !== "recipient" && initial !== "board")
+      history.replaceState(null, "", "#");
     else show(initial, false);
     const onPop = () => {
       const s = readHash();
@@ -343,7 +394,13 @@ export function Experience() {
 
   // Move focus to the new scene's heading for keyboard and screen reader users.
   useEffect(() => {
-    const t = setTimeout(() => sceneRoot.current?.querySelector<HTMLElement>(`[data-scene="${scene}"] h1, [data-scene="${scene}"] h2`)?.focus({ preventScroll: true }), 450);
+    const t = setTimeout(
+      () =>
+        sceneRoot.current
+          ?.querySelector<HTMLElement>(`[data-scene="${scene}"] h1, [data-scene="${scene}"] h2`)
+          ?.focus({ preventScroll: true }),
+      450,
+    );
     return () => clearTimeout(t);
   }, [scene]);
 
@@ -384,7 +441,11 @@ export function Experience() {
 
   useEffect(() => {
     if (!transfer) return;
-    if (transfer.state === "Finalized" || transfer.state === "Resolved" || transfer.state === "Refunded") {
+    if (
+      transfer.state === "Finalized" ||
+      transfer.state === "Resolved" ||
+      transfer.state === "Refunded"
+    ) {
       closeWith(transfer);
       if (transfer.mode === "testnet") void loadChainReceipts();
       return;
@@ -393,13 +454,23 @@ export function Experience() {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const { state, scenario: sc } = transfer;
     if (state === "Opened") timer = setTimeout(() => advance("EscrowReady"), PREVIEW.step);
-    if (state === "EscrowReady") timer = setTimeout(() => advance("Funded", { payWindowEndsAt: Date.now() + PREVIEW.payWindow }), PREVIEW.step);
-    if (state === "Funded" && sc === "on-time") timer = setTimeout(() => advance("Paid", { paidMinor: transfer.quotedMinor }), PREVIEW.payout);
-    if (state === "Delivered") timer = setTimeout(() => advance("Finalized", { basis: "Recipient" }), PREVIEW.settle);
+    if (state === "EscrowReady")
+      timer = setTimeout(
+        () => advance("Funded", { payWindowEndsAt: Date.now() + PREVIEW.payWindow }),
+        PREVIEW.step,
+      );
+    if (state === "Funded" && sc === "on-time")
+      timer = setTimeout(
+        () => advance("Paid", { paidMinor: transfer.quotedMinor }),
+        PREVIEW.payout,
+      );
+    if (state === "Delivered")
+      timer = setTimeout(() => advance("Finalized", { basis: "Recipient" }), PREVIEW.settle);
     if (state === "Disputed") {
       timer = setTimeout(() => {
         const gap = transfer.quotedMinor - (transfer.deliveredMinor ?? 0n);
-        const compensation = Math.round((Number(gap) / Number(transfer.marketMinor)) * transfer.usdc * 100) / 100;
+        const compensation =
+          Math.round((Number(gap) / Number(transfer.marketMinor)) * transfer.usdc * 100) / 100;
         advance("Resolved", { basis: "Arbiter", compensationUsdc: compensation });
       }, PREVIEW.review);
     }
@@ -412,7 +483,10 @@ export function Experience() {
   const update = useCallback((my: number, fn: (t: Transfer) => Partial<Transfer>) => {
     setTransfer((t) => (t && run.current === my ? { ...t, ...fn(t) } : t));
   }, []);
-  const progress = useCallback((my: number, text: string) => update(my, () => ({ progress: text, error: null })), [update]);
+  const progress = useCallback(
+    (my: number, text: string) => update(my, () => ({ progress: text, error: null })),
+    [update],
+  );
   const reach = useCallback(
     (my: number, state: TransferState, hash: string | null, patch: Partial<Transfer> = {}) =>
       update(my, (t) => ({
@@ -420,20 +494,26 @@ export function Experience() {
         state,
         progress: null,
         at: { ...t.at, [state]: Date.now() },
-        chain: t.chain && hash ? { ...t.chain, ...(patch.chain ?? {}), txs: { ...t.chain.txs, [state]: hash } } : (patch.chain ?? t.chain),
+        chain:
+          t.chain && hash
+            ? { ...t.chain, ...(patch.chain ?? {}), txs: { ...t.chain.txs, [state]: hash } }
+            : (patch.chain ?? t.chain),
       })),
     [update],
   );
-  const fail = useCallback((my: number, e: unknown) => {
-    const message =
-      e instanceof ContractError
-        ? e.message
-        : e instanceof Error && e.message && !/^[A-Z]\w+Error\b|simulation|xdr/i.test(e.message)
+  const fail = useCallback(
+    (my: number, e: unknown) => {
+      const message =
+        e instanceof ContractError
           ? e.message
-          : "The network did not accept this step. Nothing moved that you cannot get back.";
-    if (!(e instanceof ContractError)) console.warn("testnet step failed:", e);
-    update(my, () => ({ progress: null, error: message }));
-  }, [update]);
+          : e instanceof Error && e.message && !/^[A-Z]\w+Error\b|simulation|xdr/i.test(e.message)
+            ? e.message
+            : "The network did not accept this step. Nothing moved that you cannot get back.";
+      if (!(e instanceof ContractError)) console.warn("testnet step failed:", e);
+      update(my, () => ({ progress: null, error: message }));
+    },
+    [update],
+  );
 
   const runTestnet = useCallback(
     async (my: number, t: Transfer, q: Quote) => {
@@ -442,7 +522,10 @@ export function Experience() {
         const { ask } = sender;
         progress(my, sender.preparing);
         await sender.prepare(t.usdc);
-        if (Date.now() >= q.expiresAt - 3000) throw new Error("The quote expired while your wallet was being prepared. Go back and get a fresh one.");
+        if (Date.now() >= q.expiresAt - 3000)
+          throw new Error(
+            "The quote expired while your wallet was being prepared. Go back and get a fresh one.",
+          );
         progress(my, `Checking the rate and opening the payment on Stellar.${ask}`);
         const opened = await sender.open({
           recipient: t.chain!.recipient,
@@ -452,20 +535,34 @@ export function Experience() {
           minimumMinor: t.floorMinor,
           quoteExpiresAt: Math.floor(q.expiresAt / 1000),
           // The ledger holds a salted hash of the recipient's QR, so a payout can only go where the sender chose.
-          quoteId: t.recipient.qr && t.payoutSalt ? await qrCommitment(t.recipient.qr, t.payoutSalt) : `preview-${t.id}`,
+          quoteId:
+            t.recipient.qr && t.payoutSalt
+              ? await qrCommitment(t.recipient.qr, t.payoutSalt)
+              : `preview-${t.id}`,
         });
         const id = opened.id;
         reach(my, "Opened", opened.hash, { id: chainReceiptId(id), chain: { ...t.chain!, id } });
         progress(my, "Setting up escrow for this payment");
         const attached = await callOperator("attach", id);
-        reach(my, "EscrowReady", attached.hash, { chain: { ...t.chain!, id, escrow: attached.escrow ?? null } });
+        reach(my, "EscrowReady", attached.hash, {
+          chain: { ...t.chain!, id, escrow: attached.escrow ?? null },
+        });
         progress(my, `Moving your USDC into escrow.${ask}`);
         const funded = await sender.fund(id);
-        reach(my, "Funded", funded.hash, { payWindowEndsAt: Date.now() + LIMITS.payWindowSecs * 1000 });
+        reach(my, "Funded", funded.hash, {
+          payWindowEndsAt: Date.now() + LIMITS.payWindowSecs * 1000,
+        });
         if (t.scenario !== "on-time") return;
         progress(my, "The payout partner is paying");
-        const paid = await callOperator("payout", id, t.recipient.qr && t.payoutSalt ? { qr: t.recipient.qr, salt: t.payoutSalt } : undefined);
-        reach(my, "Paid", paid.hash, { paidMinor: BigInt(paid.paidMinor ?? t.quotedMinor.toString()), payoutOrderId: paid.orderId ?? null });
+        const paid = await callOperator(
+          "payout",
+          id,
+          t.recipient.qr && t.payoutSalt ? { qr: t.recipient.qr, salt: t.payoutSalt } : undefined,
+        );
+        reach(my, "Paid", paid.hash, {
+          paidMinor: BigInt(paid.paidMinor ?? t.quotedMinor.toString()),
+          payoutOrderId: paid.orderId ?? null,
+        });
       } catch (e) {
         fail(my, e);
       }
@@ -475,7 +572,8 @@ export function Experience() {
 
   // A disputed testnet payment waits for the reviewer (scripts/arbiter.ts).
   useEffect(() => {
-    if (transfer?.mode !== "testnet" || transfer.state !== "Disputed" || transfer.chain?.id == null) return;
+    if (transfer?.mode !== "testnet" || transfer.state !== "Disputed" || transfer.chain?.id == null)
+      return;
     const id = transfer.chain.id;
     const my = run.current;
     const poll = setInterval(() => {
@@ -501,7 +599,10 @@ export function Experience() {
         : senderWallet === "freighter" && freighterAddress
           ? freighterAddress
           : wallets().sender.address;
-    const familyAddress = familyWallet === "passkey" && familyPasskeyAddress ? familyPasskeyAddress : wallets().family.address;
+    const familyAddress =
+      familyWallet === "passkey" && familyPasskeyAddress
+        ? familyPasskeyAddress
+        : wallets().family.address;
     const w = testnet ? { sender: senderAddress, family: familyAddress } : null;
     const t: Transfer = {
       id: newId(),
@@ -535,7 +636,26 @@ export function Experience() {
     show("track", true);
     if (testnet) void runTestnet(my, t, quote);
     return "ok";
-  }, [quote, recipient, ready, assessment, stale, usdc, limitBps, minimumMinor, scenario, show, mode, chainEnabled, runTestnet, senderWallet, freighterAddress, passkeyAddress, familyWallet, familyPasskeyAddress]);
+  }, [
+    quote,
+    recipient,
+    ready,
+    assessment,
+    stale,
+    usdc,
+    limitBps,
+    minimumMinor,
+    scenario,
+    show,
+    mode,
+    chainEnabled,
+    runTestnet,
+    senderWallet,
+    freighterAddress,
+    passkeyAddress,
+    familyWallet,
+    familyPasskeyAddress,
+  ]);
 
   const familyConfirm = useCallback(
     (deliveredMinor: bigint) => {
@@ -552,14 +672,18 @@ export function Experience() {
         try {
           const family = named.startsWith("C") ? savedPasskey("family") : null;
           if (named.startsWith("C") && family?.wallet !== named)
-            throw new Error("This payment names a family passkey wallet that is not saved in this browser.");
+            throw new Error(
+              "This payment names a family passkey wallet that is not saved in this browser.",
+            );
           progress(
             my,
             family
               ? "Your family is confirming with their passkey. The operator pays the fee."
               : "Your family is confirming on Stellar. The operator pays the fee.",
           );
-          const attested = family ? await passkeyAttest(family, id, deliveredMinor) : await sponsoredAttest(id, deliveredMinor);
+          const attested = family
+            ? await passkeyAttest(family, id, deliveredMinor)
+            : await sponsoredAttest(id, deliveredMinor);
           reach(my, ok ? "Delivered" : "Disputed", attested.hash, { deliveredMinor });
           if (!ok) return;
           progress(my, "Releasing escrow and publishing the receipt");
@@ -580,7 +704,13 @@ export function Experience() {
   }, [transfer, advance]);
 
   const reclaim = useCallback(() => {
-    if (!transfer || transfer.state !== "Funded" || Date.now() < transfer.payWindowEndsAt || transfer.progress) return;
+    if (
+      !transfer ||
+      transfer.state !== "Funded" ||
+      Date.now() < transfer.payWindowEndsAt ||
+      transfer.progress
+    )
+      return;
     if (transfer.mode === "preview" || transfer.chain?.id == null) {
       advance("Refunded");
       return;
@@ -590,7 +720,10 @@ export function Experience() {
     void (async () => {
       try {
         const sender = senderFor(transfer.chain!.sender);
-        progress(my, `Returning your USDC from escrow.${sender.kind === "passkey" ? "" : sender.ask}`);
+        progress(
+          my,
+          `Returning your USDC from escrow.${sender.kind === "passkey" ? "" : sender.ask}`,
+        );
         const r = await sender.refund(id);
         reach(my, "Refunded", r.hash);
       } catch (e) {
@@ -615,7 +748,10 @@ export function Experience() {
     [show],
   );
 
-  const allReceipts = useMemo(() => mergeReceipts(chainReceipts, receipts), [chainReceipts, receipts]);
+  const allReceipts = useMemo(
+    () => mergeReceipts(chainReceipts, receipts),
+    [chainReceipts, receipts],
+  );
   const receipt = allReceipts.find((r) => r.id === receiptId) ?? null;
 
   const j: Journey = {
@@ -674,7 +810,9 @@ export function Experience() {
         : "alert"
       : scene === "receipt"
         ? "done"
-        : scene === "track" && (transfer?.state === "Disputed" || (transfer?.state === "Funded" && now >= transfer.payWindowEndsAt))
+        : scene === "track" &&
+            (transfer?.state === "Disputed" ||
+              (transfer?.state === "Funded" && now >= transfer.payWindowEndsAt))
           ? "warm"
           : "calm";
 
@@ -733,4 +871,3 @@ export function Experience() {
     </MotionConfig>
   );
 }
-

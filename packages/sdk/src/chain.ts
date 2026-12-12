@@ -109,7 +109,10 @@ export class Tuladhara {
    * someone else (a passkey wallet) authorizes.
    */
   remittanceFrom(source: string): RemittanceClient {
-    return new RemittanceClient({ ...this.options(this.deployment.contracts.remittance), publicKey: source });
+    return new RemittanceClient({
+      ...this.options(this.deployment.contracts.remittance),
+      publicKey: source,
+    });
   }
 
   receipts(): ReceiptsClient {
@@ -156,7 +159,11 @@ export class Tuladhara {
 
   /** The recipient's delivery confirmation, with another account as source (a passkey wallet's sponsor). */
   attestFrom(source: string, recipient: string, id: bigint, deliveredMinor: bigint) {
-    return this.remittanceFrom(source).attest_delivery({ recipient, id, delivered_local_minor: deliveredMinor });
+    return this.remittanceFrom(source).attest_delivery({
+      recipient,
+      id,
+      delivered_local_minor: deliveredMinor,
+    });
   }
 
   async attachEscrow(operator: Signer, id: bigint): Promise<Sent<string>> {

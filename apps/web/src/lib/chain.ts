@@ -81,7 +81,9 @@ export async function connectFreighter(): Promise<string> {
   const f = await freighterApi();
   const connected = await f.isConnected();
   if (!connected.isConnected)
-    throw new Error("Freighter is not installed in this browser. Add it from freighter.app, then try again.");
+    throw new Error(
+      "Freighter is not installed in this browser. Add it from freighter.app, then try again.",
+    );
   const access = await f.requestAccess();
   if (access.error || !access.address)
     throw new Error(freighterMessage(access.error, "Freighter did not share an account."));
@@ -146,7 +148,11 @@ async function sponsor<T>(kind: "account" | "attest", xdr: string): Promise<T> {
     body: JSON.stringify({ kind, xdr }),
   });
   const body = (await res.json()) as T & { error?: string; retry?: boolean };
-  if (!res.ok) throw Object.assign(new Error(body.error ?? `sponsor ${kind} failed`), { status: res.status, retry: body.retry === true });
+  if (!res.ok)
+    throw Object.assign(new Error(body.error ?? `sponsor ${kind} failed`), {
+      status: res.status,
+      retry: body.retry === true,
+    });
   return body;
 }
 
@@ -196,7 +202,10 @@ async function createFamily(family: Signer): Promise<void> {
 }
 
 /** The family signs their confirmation; the operator submits it and pays the fee. */
-export async function sponsoredAttest(id: bigint, deliveredMinor: bigint): Promise<{ hash: string }> {
+export async function sponsoredAttest(
+  id: bigint,
+  deliveredMinor: bigint,
+): Promise<{ hash: string }> {
   const xdr = await tuladhara().signAttestDelivery(wallets().family, id, deliveredMinor);
   return sponsor<{ hash: string }>("attest", xdr);
 }

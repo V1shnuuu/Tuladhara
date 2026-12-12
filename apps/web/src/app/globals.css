@@ -16,7 +16,9 @@ body {
   font-size: 16px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
-  transition: background-color 0.5s var(--ease), color 0.5s var(--ease);
+  transition:
+    background-color 0.5s var(--ease),
+    color 0.5s var(--ease);
   overflow-x: hidden;
 }
 button,
@@ -174,7 +176,11 @@ p {
 .backdrop__rules {
   position: absolute;
   inset: 0;
-  background-image: linear-gradient(to bottom, transparent 31px, color-mix(in srgb, var(--color-line) 45%, transparent) 32px);
+  background-image: linear-gradient(
+    to bottom,
+    transparent 31px,
+    color-mix(in srgb, var(--color-line) 45%, transparent) 32px
+  );
   background-size: 100% 32px;
   mask-image: linear-gradient(to bottom, #000 0%, transparent 70%);
   opacity: 0.6;
@@ -367,7 +373,11 @@ p {
   font-weight: 600;
   font-size: 15px;
   white-space: nowrap;
-  transition: background 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    box-shadow 0.2s,
+    opacity 0.2s;
 }
 .btn--lg {
   min-height: var(--size-control-lg);
@@ -503,7 +513,12 @@ p {
   display: block;
   height: 14px;
   border-radius: 6px;
-  background: linear-gradient(90deg, var(--color-neutral-tint), var(--color-line), var(--color-neutral-tint));
+  background: linear-gradient(
+    90deg,
+    var(--color-neutral-tint),
+    var(--color-line),
+    var(--color-neutral-tint)
+  );
   background-size: 200% 100%;
   animation: shimmer 1.4s infinite;
 }
@@ -794,7 +809,11 @@ p {
 .meter__zone {
   right: 0;
   border-radius: 0 99px 99px 0;
-  background: repeating-linear-gradient(135deg, var(--color-danger-tint) 0 5px, var(--color-danger-hatch) 5px 8px);
+  background: repeating-linear-gradient(
+    135deg,
+    var(--color-danger-tint) 0 5px,
+    var(--color-danger-hatch) 5px 8px
+  );
 }
 .meter__gap {
   left: 0;
@@ -846,7 +865,9 @@ p {
   border-radius: 50%;
   background: var(--tone);
   border: 3px solid var(--color-surface);
-  box-shadow: 0 0 0 6px color-mix(in srgb, var(--tone) 22%, transparent), var(--shadow-2);
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--tone) 22%, transparent),
+    var(--shadow-2);
 }
 .meter--beyond .meter__quote {
   border-radius: 7px;
@@ -954,7 +975,9 @@ p {
   border-radius: var(--radius-md);
   background: var(--color-surface);
   border: 1px solid var(--color-line);
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
 }
 .field__control:focus-within {
   border-color: var(--color-accent);
@@ -1009,7 +1032,11 @@ p {
   appearance: none;
   height: 8px;
   border-radius: 99px;
-  background: linear-gradient(90deg, var(--color-accent) var(--fill), var(--color-neutral-tint) var(--fill));
+  background: linear-gradient(
+    90deg,
+    var(--color-accent) var(--fill),
+    var(--color-neutral-tint) var(--fill)
+  );
 }
 .slider input::-webkit-slider-thumb {
   appearance: none;
@@ -1277,8 +1304,7 @@ p {
   padding: var(--space-10) var(--space-6);
   text-align: center;
   background:
-    radial-gradient(120% 120% at 50% 0%, var(--color-accent-tint), transparent 60%),
-    var(--glass);
+    radial-gradient(120% 120% at 50% 0%, var(--color-accent-tint), transparent 60%), var(--glass);
 }
 .hero-amount__value {
   font-family: var(--font-family-display);
@@ -1523,7 +1549,9 @@ p {
   display: grid;
   gap: var(--space-3);
   --perf: radial-gradient(circle at 8px 0, transparent 6px, #000 6.5px);
-  mask: var(--perf) top / 16px 51% repeat-x, radial-gradient(circle at 8px 100%, transparent 6px, #000 6.5px) bottom / 16px 51% repeat-x;
+  mask:
+    var(--perf) top / 16px 51% repeat-x,
+    radial-gradient(circle at 8px 100%, transparent 6px, #000 6.5px) bottom / 16px 51% repeat-x;
 }
 .receipt__head {
   display: flex;
@@ -1790,7 +1818,10 @@ p {
   border: 1px solid var(--color-line);
   background: var(--color-surface);
   text-align: left;
-  transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+  transition:
+    border-color 0.2s,
+    background 0.2s,
+    box-shadow 0.2s;
 }
 .signer__option:hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--color-accent) 50%, var(--color-line));

@@ -34,8 +34,15 @@ const ID = {
 } as const;
 
 function stellar(args: string[], quiet = false): string {
-  if (!quiet) console.log(`$ stellar ${args.map((a) => (a.length > 72 ? a.slice(0, 69) + "..." : a)).join(" ")}`);
-  return execFileSync("stellar", args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+  if (!quiet)
+    console.log(
+      `$ stellar ${args.map((a) => (a.length > 72 ? a.slice(0, 69) + "..." : a)).join(" ")}`,
+    );
+  return execFileSync("stellar", args, {
+    cwd: ROOT,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  }).trim();
 }
 
 function lastLine(out: string): string {
@@ -57,7 +64,17 @@ function ensureIdentity(identity: string): string {
 
 function ensureUsdcTrustline(identity: string): void {
   try {
-    stellar(["tx", "new", "change-trust", "--source", identity, "--line", `USDC:${USDC_ISSUER}`, "--network", NETWORK]);
+    stellar([
+      "tx",
+      "new",
+      "change-trust",
+      "--source",
+      identity,
+      "--line",
+      `USDC:${USDC_ISSUER}`,
+      "--network",
+      NETWORK,
+    ]);
   } catch (e) {
     // An existing trustline makes the operation a no-op; anything else is fatal.
     const msg = String((e as { stderr?: string }).stderr ?? e);
@@ -66,12 +83,38 @@ function ensureUsdcTrustline(identity: string): void {
 }
 
 function deploy(wasm: string, ctor: string[]): string {
-  return lastLine(stellar(["contract", "deploy", "--wasm", wasm, "--source", ID.admin, "--network", NETWORK, "--", ...ctor]));
+  return lastLine(
+    stellar([
+      "contract",
+      "deploy",
+      "--wasm",
+      wasm,
+      "--source",
+      ID.admin,
+      "--network",
+      NETWORK,
+      "--",
+      ...ctor,
+    ]),
+  );
 }
 
 function invoke(contract: string, source: string, fn: string, args: string[], send = true): string {
   return lastLine(
-    stellar(["contract", "invoke", "--id", contract, "--source", source, "--network", NETWORK, ...(send ? [] : ["--send=no"]), "--", fn, ...args]),
+    stellar([
+      "contract",
+      "invoke",
+      "--id",
+      contract,
+      "--source",
+      source,
+      "--network",
+      NETWORK,
+      ...(send ? [] : ["--send=no"]),
+      "--",
+      fn,
+      ...args,
+    ]),
   );
 }
 
@@ -82,8 +125,30 @@ const operator = address(ID.operator);
 ensureUsdcTrustline(ID.platform);
 
 stellar(["contract", "build"]);
-const escrowWasmHash = lastLine(stellar(["contract", "upload", "--wasm", ESCROW_WASM, "--source", ID.admin, "--network", NETWORK]));
-const passkeyWalletWasmHash = lastLine(stellar(["contract", "upload", "--wasm", `${RELEASE}/passkey_wallet.wasm`, "--source", ID.admin, "--network", NETWORK]));
+const escrowWasmHash = lastLine(
+  stellar([
+    "contract",
+    "upload",
+    "--wasm",
+    ESCROW_WASM,
+    "--source",
+    ID.admin,
+    "--network",
+    NETWORK,
+  ]),
+);
+const passkeyWalletWasmHash = lastLine(
+  stellar([
+    "contract",
+    "upload",
+    "--wasm",
+    `${RELEASE}/passkey_wallet.wasm`,
+    "--source",
+    ID.admin,
+    "--network",
+    NETWORK,
+  ]),
+);
 
 const receipts = deploy(`${RELEASE}/receipts.wasm`, ["--admin", admin]);
 const rateGuard = deploy(`${RELEASE}/rate_guard.wasm`, [
@@ -124,7 +189,13 @@ invoke(rateGuard, ID.admin, "set_corridor", [
 ]);
 
 // Smoke check against the live oracle: 1 USDC at an offer of zero spread is evaluated, not refused.
-const evaluation = invoke(rateGuard, ID.admin, "evaluate", ["--local", PARAMS.corridor.local, "--usdc_amount", "10000000", "--candidate_local_minor", "0"], false);
+const evaluation = invoke(
+  rateGuard,
+  ID.admin,
+  "evaluate",
+  ["--local", PARAMS.corridor.local, "--usdc_amount", "10000000", "--candidate_local_minor", "0"],
+  false,
+);
 
 const out = {
   network: NETWORK,
@@ -135,7 +206,10 @@ const out = {
   accounts: { admin, arbiter, operator, platform },
   external: { reflectorFiat: REFLECTOR_FIAT, usdcSac: USDC_SAC, usdcIssuer: USDC_ISSUER },
   params: { ...PARAMS, maxUsdcAmount: PARAMS.maxUsdcAmount.toString() },
-  smokeCheck: { fn: "rate_guard.evaluate(THB, 1 USDC, 0)", result: JSON.parse(evaluation) as unknown },
+  smokeCheck: {
+    fn: "rate_guard.evaluate(THB, 1 USDC, 0)",
+    result: JSON.parse(evaluation) as unknown,
+  },
 };
 mkdirSync(resolve(ROOT, "deployments"), { recursive: true });
 writeFileSync(resolve(ROOT, "deployments/testnet.json"), JSON.stringify(out, null, 2) + "\n");

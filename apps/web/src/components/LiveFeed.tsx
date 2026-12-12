@@ -26,18 +26,31 @@ const TONE: Partial<Record<EventKind, string>> = {
 };
 
 /** The remittance contract's state transitions as they land on chain. */
-export function LiveFeed({ events, live, now }: { events: ChainEvent[]; live: boolean; now: number }) {
+export function LiveFeed({
+  events,
+  live,
+  now,
+}: {
+  events: ChainEvent[];
+  live: boolean;
+  now: number;
+}) {
   const shown = events.slice(0, 12);
   return (
     <div className="card feed">
       <div className="feed__head">
         <h2 className="h3">
-          <span className={`live-dot ${live ? "" : "is-idle"}`} aria-hidden="true" /> Live on {NETWORK.name}
+          <span className={`live-dot ${live ? "" : "is-idle"}`} aria-hidden="true" /> Live on{" "}
+          {NETWORK.name}
         </h2>
-        <span className="muted small">{live ? "Contract events, every 5 s" : "Waiting for Soroban RPC"}</span>
+        <span className="muted small">
+          {live ? "Contract events, every 5 s" : "Waiting for Soroban RPC"}
+        </span>
       </div>
       {shown.length === 0 ? (
-        <p className="muted small">{live ? "No payments in the last day." : "Reading the contract's events…"}</p>
+        <p className="muted small">
+          {live ? "No payments in the last day." : "Reading the contract's events…"}
+        </p>
       ) : (
         <ol className="feed__list" aria-label="Latest contract events">
           <AnimatePresence initial={false}>
@@ -54,8 +67,15 @@ export function LiveFeed({ events, live, now }: { events: ChainEvent[]; live: bo
                 <span className="feed__id tabular">#{e.id}</span>
                 <span className="feed__what">{LABEL[e.kind]}</span>
                 <span className="feed__when muted tabular">{ago(now / 1000 - e.at)}</span>
-                <a className="feed__tx link" href={`${NETWORK.explorer}/tx/${e.tx}`} target="_blank" rel="noreferrer">
-                  <span className="sr-only">View the transaction for payment {e.id}: {LABEL[e.kind]}, on Stellar Expert</span>
+                <a
+                  className="feed__tx link"
+                  href={`${NETWORK.explorer}/tx/${e.tx}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <span className="sr-only">
+                    View the transaction for payment {e.id}: {LABEL[e.kind]}, on Stellar Expert
+                  </span>
                   <Icon name="external" size={14} />
                 </a>
               </motion.li>

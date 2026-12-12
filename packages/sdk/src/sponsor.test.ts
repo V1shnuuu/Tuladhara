@@ -38,36 +38,81 @@ describe("sponsored account creation", () => {
 
   it("refuses another source, extra operations, a balance, or no time limit", () => {
     const other = Keypair.random();
-    const fromOther = sponsoredAccountTx(TESTNET, new Account(other.publicKey(), "1"), family.publicKey());
-    expect(() => checkSponsoredAccount(TESTNET, fromOther.toXDR(), sponsor.publicKey())).toThrow(SponsorRefused);
+    const fromOther = sponsoredAccountTx(
+      TESTNET,
+      new Account(other.publicKey(), "1"),
+      family.publicKey(),
+    );
+    expect(() => checkSponsoredAccount(TESTNET, fromOther.toXDR(), sponsor.publicKey())).toThrow(
+      SponsorRefused,
+    );
 
-    const build = (extra: (b: TransactionBuilder) => TransactionBuilder, balance = "0", timeout = 60) =>
+    const build = (
+      extra: (b: TransactionBuilder) => TransactionBuilder,
+      balance = "0",
+      timeout = 60,
+    ) =>
       extra(
         new TransactionBuilder(source(), { fee: BASE_FEE, networkPassphrase: TESTNET.passphrase })
-          .addOperation(Operation.beginSponsoringFutureReserves({ sponsoredId: family.publicKey() }))
-          .addOperation(Operation.createAccount({ destination: family.publicKey(), startingBalance: balance }))
+          .addOperation(
+            Operation.beginSponsoringFutureReserves({ sponsoredId: family.publicKey() }),
+          )
+          .addOperation(
+            Operation.createAccount({ destination: family.publicKey(), startingBalance: balance }),
+          )
           .addOperation(Operation.endSponsoringFutureReserves({ source: family.publicKey() })),
       )
         .setTimeout(timeout)
         .build()
         .toXDR();
     const drain = (b: TransactionBuilder) =>
-      b.addOperation(Operation.payment({ destination: family.publicKey(), asset: Asset.native(), amount: "1000" }));
-    expect(() => checkSponsoredAccount(TESTNET, build((b) => b, "5"), sponsor.publicKey())).toThrow(SponsorRefused);
-    expect(() => checkSponsoredAccount(TESTNET, build((b) => b, "0", 0), sponsor.publicKey())).toThrow(SponsorRefused);
-    expect(() => checkSponsoredAccount(TESTNET, build((b) => b, "0", 86_400), sponsor.publicKey())).toThrow(SponsorRefused);
-    expect(() => checkSponsoredAccount(TESTNET, build(drain), sponsor.publicKey())).toThrow(SponsorRefused);
+      b.addOperation(
+        Operation.payment({
+          destination: family.publicKey(),
+          asset: Asset.native(),
+          amount: "1000",
+        }),
+      );
+    expect(() =>
+      checkSponsoredAccount(
+        TESTNET,
+        build((b) => b, "5"),
+        sponsor.publicKey(),
+      ),
+    ).toThrow(SponsorRefused);
+    expect(() =>
+      checkSponsoredAccount(
+        TESTNET,
+        build((b) => b, "0", 0),
+        sponsor.publicKey(),
+      ),
+    ).toThrow(SponsorRefused);
+    expect(() =>
+      checkSponsoredAccount(
+        TESTNET,
+        build((b) => b, "0", 86_400),
+        sponsor.publicKey(),
+      ),
+    ).toThrow(SponsorRefused);
+    expect(() => checkSponsoredAccount(TESTNET, build(drain), sponsor.publicKey())).toThrow(
+      SponsorRefused,
+    );
   });
 
   it("refuses something that is not a transaction", () => {
-    expect(() => checkSponsoredAccount(TESTNET, "AAAA", sponsor.publicKey())).toThrow(SponsorRefused);
+    expect(() => checkSponsoredAccount(TESTNET, "AAAA", sponsor.publicKey())).toThrow(
+      SponsorRefused,
+    );
   });
 });
 
 describe("sponsored contract calls", () => {
   const remittance = new Contract("CCKZYKGKLOWRGT7AEGPFJESS6I5XN3EZXXLVSS3VFIL77Y23IKE4HTUL");
   const attest = () =>
-    new TransactionBuilder(new Account(family.publicKey(), "5"), { fee: "250000", networkPassphrase: TESTNET.passphrase })
+    new TransactionBuilder(new Account(family.publicKey(), "5"), {
+      fee: "250000",
+      networkPassphrase: TESTNET.passphrase,
+    })
       .addOperation(
         remittance.call(
           "attest_delivery",
@@ -98,7 +143,10 @@ describe("sponsored contract calls", () => {
   });
 
   it("rebuilds a call for a newer sponsor sequence, keeping operation, resources and fee", () => {
-    const original = new TransactionBuilder(new Account(sponsor.publicKey(), "41"), { fee: "100", networkPassphrase: TESTNET.passphrase })
+    const original = new TransactionBuilder(new Account(sponsor.publicKey(), "41"), {
+      fee: "100",
+      networkPassphrase: TESTNET.passphrase,
+    })
       .addOperation(remittance.call("refund_unpaid", nativeToScVal(13n, { type: "u64" })))
       .setSorobanData(new SorobanDataBuilder().setResourceFee(250_000n).build())
       .setTimeout(60)

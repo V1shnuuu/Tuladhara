@@ -1,8 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { DEMO_SPREAD_BPS } from "./config";
-import { chainReceiptView, marketMinorFor, mergeReceipts, previewQuote, receiptOf, spreadStats, suggestions, type Market, type Transfer } from "./journey";
+import {
+  chainReceiptView,
+  marketMinorFor,
+  mergeReceipts,
+  previewQuote,
+  receiptOf,
+  spreadStats,
+  suggestions,
+  type Market,
+  type Transfer,
+} from "./journey";
 
-const m: Market = { price: 2_936_410_848_511n, decimals: 14, timestamp: 0, readAt: 0, source: "test" };
+const m: Market = {
+  price: 2_936_410_848_511n,
+  decimals: 14,
+  timestamp: 0,
+  readAt: 0,
+  source: "test",
+};
 
 describe("refusal suggestions", () => {
   it("works when no minimum is set", () => {
@@ -22,8 +38,12 @@ describe("refusal suggestions", () => {
     const quoted = (marketMinorFor(100, m) * 9_940n) / 10_000n;
     const minimum = 400_000n; // ฿4,000.00
     const s = suggestions(60, quoted, minimum, 100, m);
-    expect(Number(marketMinorFor(s.usdc, m)) * (1 - 60 / 10_000)).toBeGreaterThanOrEqual(Number(minimum));
-    expect(Number(marketMinorFor(s.usdc - 0.1, m)) * (1 - 60 / 10_000)).toBeLessThan(Number(minimum));
+    expect(Number(marketMinorFor(s.usdc, m)) * (1 - 60 / 10_000)).toBeGreaterThanOrEqual(
+      Number(minimum),
+    );
+    expect(Number(marketMinorFor(s.usdc - 0.1, m)) * (1 - 60 / 10_000)).toBeLessThan(
+      Number(minimum),
+    );
   });
 });
 
@@ -46,7 +66,15 @@ describe("chain receipts", () => {
 
   it("maps a contract receipt to the receipt view", () => {
     const r = chainReceiptView(wire);
-    expect(r).toMatchObject({ id: "#7", usdc: 2, floorMinor: 6671n, limitBps: 100, spreadPaidBps: 51, closedAt: 1_796_732_669_000, refunded: false });
+    expect(r).toMatchObject({
+      id: "#7",
+      usdc: 2,
+      floorMinor: 6671n,
+      limitBps: 100,
+      spreadPaidBps: 51,
+      closedAt: 1_796_732_669_000,
+      refunded: false,
+    });
     expect(r.chain).toEqual({ id: "7", recipient: wire.recipient, txs: {} });
   });
 
@@ -73,7 +101,14 @@ describe("chain receipts", () => {
 describe("session receipts", () => {
   const base = {
     id: "A1B2C3",
-    recipient: { scheme: "PromptPay", kind: "mobile", last4: "5678", holderName: null, country: "TH", currency: "THB" },
+    recipient: {
+      scheme: "PromptPay",
+      kind: "mobile",
+      last4: "5678",
+      holderName: null,
+      country: "TH",
+      currency: "THB",
+    },
     usdc: 2,
     limitBps: 100,
     minimumMinor: 0n,
@@ -105,8 +140,11 @@ describe("session receipts", () => {
 describe("demo offer", () => {
   it("is the same every time: the market amount less the fixed demo spread", () => {
     const first = previewQuote(100, m, 0, 60);
-    for (let i = 0; i < 20; i++) expect(previewQuote(100, m, 0, 60).quotedMinor).toBe(first.quotedMinor);
-    expect(first.quotedMinor).toBe((marketMinorFor(100, m) * (10_000n - DEMO_SPREAD_BPS)) / 10_000n);
+    for (let i = 0; i < 20; i++)
+      expect(previewQuote(100, m, 0, 60).quotedMinor).toBe(first.quotedMinor);
+    expect(first.quotedMinor).toBe(
+      (marketMinorFor(100, m) * (10_000n - DEMO_SPREAD_BPS)) / 10_000n,
+    );
     expect(first.expiresAt).toBe(60_000);
   });
 });
@@ -130,14 +168,32 @@ describe("spread statistics", () => {
 
   it("averages only receipts backed by a payout partner order, weighted by volume", () => {
     const measured = chainReceiptView(wire); // 2 USDC, 50 bps
-    const bigger = chainReceiptView({ ...wire, id: "2", usdcStroops: "60000000", deliveredMinor: "9900" }); // 6 USDC, 100 bps
-    const simulated = chainReceiptView({ ...wire, id: "3", orderId: "preview-3-1", deliveredMinor: "9000" }); // 1000 bps, must not count
+    const bigger = chainReceiptView({
+      ...wire,
+      id: "2",
+      usdcStroops: "60000000",
+      deliveredMinor: "9900",
+    }); // 6 USDC, 100 bps
+    const simulated = chainReceiptView({
+      ...wire,
+      id: "3",
+      orderId: "preview-3-1",
+      deliveredMinor: "9000",
+    }); // 1000 bps, must not count
     const s = spreadStats([measured, bigger, simulated]);
-    expect(s).toEqual({ measured: 2, simulated: 1, volume: 8, averageBps: Math.round((2 * 50 + 6 * 100) / 8) });
+    expect(s).toEqual({
+      measured: 2,
+      simulated: 1,
+      volume: 8,
+      averageBps: Math.round((2 * 50 + 6 * 100) / 8),
+    });
   });
 
   it("has no average when every receipt is simulated", () => {
-    const s = spreadStats([chainReceiptView({ ...wire, orderId: "preview-1-1" }), chainReceiptView({ ...wire, id: "2", orderId: null })]);
+    const s = spreadStats([
+      chainReceiptView({ ...wire, orderId: "preview-1-1" }),
+      chainReceiptView({ ...wire, id: "2", orderId: null }),
+    ]);
     expect(s).toEqual({ measured: 0, simulated: 2, volume: 0, averageBps: null });
   });
 });

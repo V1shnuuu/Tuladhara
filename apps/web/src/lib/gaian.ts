@@ -17,7 +17,9 @@ export interface GaianConfig {
 }
 
 /** Null unless every setting is present, so the simulated payout keeps working without Gaian. */
-export function gaianConfig(env: Record<string, string | undefined> = process.env): GaianConfig | null {
+export function gaianConfig(
+  env: Record<string, string | undefined> = process.env,
+): GaianConfig | null {
   const key = env.GAIAN_API_KEY;
   const secret = env.GAIAN_API_SECRET;
   const userId = env.GAIAN_USER_ID;
@@ -69,7 +71,14 @@ export function canonicalBody(body: Record<string, unknown> | undefined): string
 }
 
 /** HMAC-SHA256 over key + method + path + query + body + timestamp, base64url with the "=" padding kept. */
-export function sign(cfg: Pick<GaianConfig, "key" | "secret">, method: string, path: string, query: string, body: string, timestamp: string): string {
+export function sign(
+  cfg: Pick<GaianConfig, "key" | "secret">,
+  method: string,
+  path: string,
+  query: string,
+  body: string,
+  timestamp: string,
+): string {
   return createHmac("sha256", cfg.secret)
     .update(cfg.key + method + path + query + body + timestamp)
     .digest("base64")
@@ -77,7 +86,12 @@ export function sign(cfg: Pick<GaianConfig, "key" | "secret">, method: string, p
     .replace(/\//g, "_");
 }
 
-async function call<T>(cfg: GaianConfig, method: "GET" | "POST", path: string, body?: Record<string, unknown>): Promise<T> {
+async function call<T>(
+  cfg: GaianConfig,
+  method: "GET" | "POST",
+  path: string,
+  body?: Record<string, unknown>,
+): Promise<T> {
   const payload = canonicalBody(body);
   const timestamp = Math.floor(Date.now() / 1000).toString();
   let res: Response;
@@ -98,17 +112,32 @@ async function call<T>(cfg: GaianConfig, method: "GET" | "POST", path: string, b
   } catch {
     throw new GaianError("UNREACHABLE", "The payout partner did not answer.", 503);
   }
-  let json: { success?: boolean; data?: T; error?: { code?: string; message?: string }; message?: string } = {};
+  let json: {
+    success?: boolean;
+    data?: T;
+    error?: { code?: string; message?: string };
+    message?: string;
+  } = {};
   try {
     json = (await res.json()) as typeof json;
   } catch {
     /* an empty or non-JSON body is handled below */
   }
   if (!res.ok || json.success === false) {
-    const code = json.error?.code ?? (res.status === 401 ? "AUTH_FAILED" : res.status === 429 ? "RATE_LIMITED" : "FAILED");
-    throw new GaianError(code, FRIENDLY[code] ?? json.error?.message ?? json.message ?? "The payout partner refused the request.", res.status);
+    const code =
+      json.error?.code ??
+      (res.status === 401 ? "AUTH_FAILED" : res.status === 429 ? "RATE_LIMITED" : "FAILED");
+    throw new GaianError(
+      code,
+      FRIENDLY[code] ??
+        json.error?.message ??
+        json.message ??
+        "The payout partner refused the request.",
+      res.status,
+    );
   }
-  if (json.data === undefined) throw new GaianError("FAILED", "The payout partner sent an empty answer.", 502);
+  if (json.data === undefined)
+    throw new GaianError("FAILED", "The payout partner sent an empty answer.", 502);
   return json.data;
 }
 
@@ -160,7 +189,10 @@ export function minorFromThb(thb: number): bigint {
 }
 
 /** Lock a price for paying `thbMinor` baht to a PromptPay QR, funded in Stellar USDC from `payer`. */
-export function quoteThb(cfg: GaianConfig, args: { qr: string; thbMinor: bigint; payer: string }): Promise<Quote> {
+export function quoteThb(
+  cfg: GaianConfig,
+  args: { qr: string; thbMinor: bigint; payer: string },
+): Promise<Quote> {
   return call<Quote>(cfg, "POST", "/api/v2/quote", {
     qrString: args.qr,
     amount: thbFromMinor(args.thbMinor),
@@ -176,8 +208,14 @@ export function placeOrder(cfg: GaianConfig, quoteId: string): Promise<Order> {
   return call<Order>(cfg, "POST", "/api/v2/orders", { quoteId });
 }
 
-export function verifyOrder(cfg: GaianConfig, orderId: string, transactionHash: string): Promise<{ status: number; statusLabel: string }> {
-  return call(cfg, "POST", `/api/v2/orders/${encodeURIComponent(orderId)}/verify`, { transactionHash });
+export function verifyOrder(
+  cfg: GaianConfig,
+  orderId: string,
+  transactionHash: string,
+): Promise<{ status: number; statusLabel: string }> {
+  return call(cfg, "POST", `/api/v2/orders/${encodeURIComponent(orderId)}/verify`, {
+    transactionHash,
+  });
 }
 
 export function orderStatus(cfg: GaianConfig, orderId: string): Promise<OrderStatus> {
@@ -190,7 +228,11 @@ export async function waitForOrder(
   orderId: string,
   opts: { timeoutMs?: number; intervalMs?: number; sleep?: (ms: number) => Promise<void> } = {},
 ): Promise<OrderStatus> {
-  const { timeoutMs = 60_000, intervalMs = 3_000, sleep = (ms) => new Promise<void>((r) => setTimeout(r, ms)) } = opts;
+  const {
+    timeoutMs = 60_000,
+    intervalMs = 3_000,
+    sleep = (ms) => new Promise<void>((r) => setTimeout(r, ms)),
+  } = opts;
   const started = Date.now();
   let last = await orderStatus(cfg, orderId);
   while (!TERMINAL.has(last.status) && Date.now() - started < timeoutMs) {

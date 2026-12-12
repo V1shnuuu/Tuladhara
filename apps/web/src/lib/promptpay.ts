@@ -28,7 +28,8 @@ export function crc16(payload: string): string {
   let crc = 0xffff;
   for (let i = 0; i < payload.length; i++) {
     crc ^= payload.charCodeAt(i) << 8;
-    for (let b = 0; b < 8; b++) crc = crc & 0x8000 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+    for (let b = 0; b < 8; b++)
+      crc = crc & 0x8000 ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
   }
   return crc.toString(16).toUpperCase().padStart(4, "0");
 }
@@ -49,7 +50,14 @@ function readTlv(s: string): Map<string, string> | null {
   return out;
 }
 
-const COUNTRY_NAMES: Record<string, string> = { VN: "Vietnam", PH: "the Philippines", MX: "Mexico", ID: "Indonesia", MY: "Malaysia", SG: "Singapore" };
+const COUNTRY_NAMES: Record<string, string> = {
+  VN: "Vietnam",
+  PH: "the Philippines",
+  MX: "Mexico",
+  ID: "Indonesia",
+  MY: "Malaysia",
+  SG: "Singapore",
+};
 
 export function countryName(code: string): string {
   return COUNTRY_NAMES[code] ?? code;
@@ -62,24 +70,38 @@ export function parsePromptPay(raw: string): ParseResult {
   // (Searching for "6304" would misfire when the checksum itself is 6304.)
   const crcAt = s.length - 8;
   if (s.slice(crcAt, crcAt + 4) !== "6304") return { ok: false, error: "invalid" };
-  if (crc16(s.slice(0, crcAt + 4)) !== s.slice(crcAt + 4).toUpperCase()) return { ok: false, error: "invalid" };
+  if (crc16(s.slice(0, crcAt + 4)) !== s.slice(crcAt + 4).toUpperCase())
+    return { ok: false, error: "invalid" };
   const top = readTlv(s);
   if (!top) return { ok: false, error: "invalid" };
   const country = top.get("58");
   if (country && country !== "TH") return { ok: false, error: "unsupported", country };
-  if (top.get("53") && top.get("53") !== "764") return { ok: false, error: "unsupported", country: country ?? "??" };
+  if (top.get("53") && top.get("53") !== "764")
+    return { ok: false, error: "unsupported", country: country ?? "??" };
   const account = top.get("29");
   if (!account) return { ok: false, error: "invalid" };
   const sub = readTlv(account);
   if (!sub || sub.get("00") !== PROMPTPAY_AID) return { ok: false, error: "invalid" };
-  const kinds: [string, ProxyKind][] = [["01", "mobile"], ["02", "national-id"], ["03", "e-wallet"]];
+  const kinds: [string, ProxyKind][] = [
+    ["01", "mobile"],
+    ["02", "national-id"],
+    ["03", "e-wallet"],
+  ];
   for (const [tag, kind] of kinds) {
     const value = sub.get(tag);
     if (value && /^\d{13,15}$/.test(value)) {
       const name = top.get("59")?.trim();
       return {
         ok: true,
-        recipient: { scheme: "PromptPay", kind, last4: value.slice(-4), holderName: name ? name : null, country: "TH", currency: "THB", qr: s },
+        recipient: {
+          scheme: "PromptPay",
+          kind,
+          last4: value.slice(-4),
+          holderName: name ? name : null,
+          country: "TH",
+          currency: "THB",
+          qr: s,
+        },
       };
     }
   }
