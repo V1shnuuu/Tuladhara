@@ -197,6 +197,17 @@ export function ReceiptScene({ j }: { j: Journey }) {
           </p>
         ) : null}
 
+        {r.settledTx ? (
+          <p className="footnote receipt__chain">
+            The USDC leg was sent on the Stellar testnet by a Fystack MPC wallet (two of three nodes
+            signed).{" "}
+            <a href={txUrl(r.settledTx)} target="_blank" rel="noreferrer">
+              See that transaction
+            </a>
+            .
+          </p>
+        ) : null}
+
         {r.deliveredMinor !== null && r.spreadPaidBps !== null ? (
           <SpreadMeter
             title={r.simulated ? "The quoted spread (payout simulated)" : "The real spread"}

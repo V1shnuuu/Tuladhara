@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { isSimulatedOrder, SIMULATED_ORDER_PREFIX, simulatedOrderId } from "./payout.js";
+import {
+  fystackOrderId,
+  fystackTxHash,
+  isSimulatedOrder,
+  payoutKind,
+  SIMULATED_ORDER_PREFIX,
+  simulatedOrderId,
+} from "./payout.js";
 
 describe("simulated payouts", () => {
   it("builds an order id that is recognised as simulated", () => {
@@ -23,5 +30,26 @@ describe("simulated payouts", () => {
   it("treats a partner order id as measured", () => {
     expect(isSimulatedOrder("ord_01H8XGJWBWBAQ4ZP")).toBe(false);
     expect(isSimulatedOrder("my-preview-order")).toBe(false);
+  });
+
+  it("classifies every kind of order id", () => {
+    const hash = "a".repeat(64);
+    expect(payoutKind(null)).toBe("simulated");
+    expect(payoutKind("preview-3-1")).toBe("simulated");
+    expect(payoutKind("e2e-order-1-2")).toBe("simulated");
+    expect(payoutKind(fystackOrderId(hash))).toBe("mpc-settled");
+    expect(payoutKind("ord_01H8XGJWBWBAQ4ZP")).toBe("measured");
+  });
+
+  it("counts an MPC-settled payout as not measured, since the baht leg is simulated", () => {
+    expect(isSimulatedOrder(fystackOrderId("b".repeat(64)))).toBe(true);
+  });
+
+  it("reads the transaction hash back out of a Fystack order id", () => {
+    const hash = "c".repeat(64);
+    expect(fystackTxHash(fystackOrderId(hash))).toBe(hash);
+    expect(fystackTxHash("fystack-nothex")).toBeNull();
+    expect(fystackTxHash("preview-1-2")).toBeNull();
+    expect(fystackTxHash(null)).toBeNull();
   });
 });

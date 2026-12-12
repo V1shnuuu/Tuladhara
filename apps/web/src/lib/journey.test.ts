@@ -83,6 +83,14 @@ describe("chain receipts", () => {
     expect(chainReceiptView({ ...wire, orderId: null }).simulated).toBe(true);
   });
 
+  it("shows the tx of a USDC leg a Fystack wallet sent, and still counts the baht leg as simulated", () => {
+    const hash = "f".repeat(64);
+    const r = chainReceiptView({ ...wire, orderId: `fystack-${hash}` });
+    expect(r.simulated).toBe(true);
+    expect(r.settledTx).toBe(hash);
+    expect(chainReceiptView(wire).settledTx).toBeNull();
+  });
+
   it("does not mark a receipt simulated when a payout partner order backs it", () => {
     expect(chainReceiptView({ ...wire, orderId: "ord_01H8XGJWBWBAQ4ZP" }).simulated).toBe(false);
   });

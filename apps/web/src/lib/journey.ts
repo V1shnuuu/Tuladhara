@@ -1,4 +1,4 @@
-import { isSimulatedOrder } from "@tuladhara/sdk";
+import { fystackTxHash, isSimulatedOrder } from "@tuladhara/sdk";
 import type { Recipient } from "./promptpay";
 import { oracleLocalMinor, spreadBps, usdcToStroops } from "./rate";
 import { CORRIDOR, DEMO_SPREAD_BPS } from "./config";
@@ -97,6 +97,8 @@ export interface ReceiptView {
   spreadPaidBps: number | null;
   /** True when the baht payout was simulated: then the spread is the quoted spread, not a measured one. */
   simulated: boolean;
+  /** The Stellar tx hash of the USDC leg when a Fystack MPC wallet sent it; the baht leg is still simulated. */
+  settledTx: string | null;
   basis: DeliveryBasis | null;
   refunded: boolean;
   compensationUsdc: number | null;
@@ -145,6 +147,7 @@ export function chainReceiptView(w: ChainReceiptWire): ReceiptView {
     spreadOpenBps: w.spreadOpenBps,
     spreadPaidBps: Number(spreadBps(market, delivered)),
     simulated: isSimulatedOrder(w.orderId),
+    settledTx: fystackTxHash(w.orderId),
     basis: w.basis,
     refunded: false,
     compensationUsdc: null,
@@ -249,6 +252,7 @@ export function receiptOf(t: Transfer, closedAt: number): ReceiptView {
     spreadOpenBps: t.spreadOpenBps,
     spreadPaidBps: delivered === null ? null : Number(spreadBps(t.marketMinor, delivered)),
     simulated: isSimulatedOrder(t.payoutOrderId),
+    settledTx: fystackTxHash(t.payoutOrderId),
     basis: t.basis,
     refunded: t.state === "Refunded",
     compensationUsdc: t.compensationUsdc,

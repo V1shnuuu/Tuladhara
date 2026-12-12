@@ -22,6 +22,8 @@ import {
 import { type Account, Keypair, rpc, scValToNative } from "@stellar/stellar-sdk";
 import { DEPLOYMENT, tuladhara, TESTNET } from "./chain";
 import { CONTRACTS } from "./config";
+import { fystackConfig } from "./fystack";
+import { SettleRefused, settleWithFystack } from "./fystackPayout";
 import { gaianConfig } from "./gaian";
 import { freshEnough } from "./guard";
 import { parsePromptPay } from "./promptpay";
@@ -180,7 +182,25 @@ async function operate(
       if (r.state !== "Funded")
         throw new ContractError(301, "BadState", "This payment is not waiting for a payout.");
       await assertPayoutRecipient(r.gaian_quote_id, proof);
-      const orderId = simulatedOrderId(id, Date.now());
+      // With a Fystack MPC wallet configured it sends the USDC leg first; nothing is marked paid
+      // unless that transaction is confirmed on the ledger. The baht leg stays simulated.
+      const fystackCfg = fystackConfig(DEPLOYMENT.external.usdcIssuer);
+      let orderId: string;
+      if (fystackCfg) {
+        try {
+          orderId = await settleWithFystack(
+            fystackCfg,
+            id,
+            r.usdc_amount,
+            BigInt(DEPLOYMENT.params.maxUsdcAmount),
+          );
+        } catch (e) {
+          if (e instanceof SettleRefused) throw new Refused(e.status, e.message);
+          throw e;
+        }
+      } else {
+        orderId = simulatedOrderId(id, Date.now());
+      }
       const sent = await t.markPaid(op, id, orderId, r.quoted_local_minor);
       fuel = null;
       return {
