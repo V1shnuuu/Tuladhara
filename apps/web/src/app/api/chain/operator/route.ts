@@ -2,6 +2,7 @@ import { ContractError } from "@tuladhara/sdk";
 import { clientKey, sameOrigin } from "@/lib/guard";
 import { everyone, perClient } from "@/lib/limits";
 import { Refused, runOperator, type OperatorAction } from "@/lib/operator";
+import { parsePayoutProof, type PayoutProof } from "@/lib/qrCommit";
 
 export const dynamic = "force-dynamic";
 // Each step simulates, submits and waits for the ledger: usually 5-10 s.
@@ -20,8 +21,9 @@ export async function POST(req: Request): Promise<Response> {
 
   let action: OperatorAction;
   let id: bigint;
+  let proof: PayoutProof | null;
   try {
-    const body = (await req.json()) as { action?: unknown; id?: unknown };
+    const body = (await req.json()) as { action?: unknown; id?: unknown; proof?: unknown };
     if (
       !ACTIONS.includes(body.action as OperatorAction) ||
       typeof body.id !== "string" ||
@@ -30,6 +32,9 @@ export async function POST(req: Request): Promise<Response> {
       throw new Error();
     action = body.action as OperatorAction;
     id = BigInt(body.id);
+    const parsed = parsePayoutProof(body);
+    if (parsed === "invalid") throw new Error();
+    proof = parsed;
   } catch {
     return refuse(400, 'Expected { action: attach | payout | finalize, id: "<number>" }.');
   }
@@ -45,7 +50,7 @@ export async function POST(req: Request): Promise<Response> {
     );
 
   try {
-    return Response.json(await runOperator(action, id));
+    return Response.json(await runOperator(action, id, proof));
   } catch (e) {
     if (e instanceof Refused) return refuse(e.status, e.message);
     if (e instanceof ContractError)

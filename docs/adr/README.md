@@ -13,5 +13,6 @@ Short records of the decisions that shape Tuladhara: what was decided, why, and 
 | [007](007-passkey-smart-wallets-with-fee-sponsorship.md) | Passkey smart wallets with server-side fee sponsorship | Accepted (testnet) |
 | [008](008-receipts-contract-is-the-source-of-truth.md) | The receipts contract is the source of truth; no indexer | Accepted |
 | [009](009-the-family-needs-no-xlm.md) | The family needs no XLM: sponsored reserves and fee bumps | Accepted (testnet) |
+| [010](010-gaian-is-the-payout-partner.md) | Gaian is the payout partner; the payout is bound to the QR the sender committed to | Proposed |
 
-Recorded 2026-12-08. Earlier decisions were taken during the spikes (docs/spikes) and the contract build, and are written down here after the fact.
+Recorded 2026-12-08 (010: 2026-12-12). Earlier decisions were taken during the spikes (docs/spikes) and the contract build, and are written down here after the fact.

@@ -46,7 +46,7 @@ for (const theme of ["light", "dark"] as const) {
 
     await page.getByRole("button", { name: "Yes, it arrived" }).click();
     await page.getByRole("button", { name: "View receipt" }).click({ timeout: 10_000 });
-    await expect(page.getByRole("heading", { name: "Here is what really arrived." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Here is the record of this payment." })).toBeVisible();
     await scan(page, "receipt");
 
     await page.getByRole("button", { name: "Spread Board" }).first().click();

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { LIMITS } from "@/lib/config";
 import { ContractError } from "@tuladhara/sdk";
 import type { ChainEvent } from "@/lib/events";
+import { newSalt, qrCommitment } from "@/lib/qrCommit";
 import { callOperator, connectFreighter, prepareWallets, sponsoredAttest, tuladhara, wallets, type SenderWallet } from "@/lib/chain";
 import { createPasskeyWallet, passkeyAttest, passkeysAvailable, savedPasskey, type FamilyWallet } from "@/lib/passkey";
 import { senderFor } from "@/lib/sender";
@@ -450,7 +451,8 @@ export function Experience() {
           maxSpreadBps: t.limitBps,
           minimumMinor: t.floorMinor,
           quoteExpiresAt: Math.floor(q.expiresAt / 1000),
-          quoteId: `preview-${t.id}`,
+          // The ledger holds a salted hash of the recipient's QR, so a payout can only go where the sender chose.
+          quoteId: t.recipient.qr && t.payoutSalt ? await qrCommitment(t.recipient.qr, t.payoutSalt) : `preview-${t.id}`,
         });
         const id = opened.id;
         reach(my, "Opened", opened.hash, { id: chainReceiptId(id), chain: { ...t.chain!, id } });
@@ -462,8 +464,8 @@ export function Experience() {
         reach(my, "Funded", funded.hash, { payWindowEndsAt: Date.now() + LIMITS.payWindowSecs * 1000 });
         if (t.scenario !== "on-time") return;
         progress(my, "The payout partner is paying");
-        const paid = await callOperator("payout", id);
-        reach(my, "Paid", paid.hash, { paidMinor: BigInt(paid.paidMinor ?? t.quotedMinor.toString()) });
+        const paid = await callOperator("payout", id, t.recipient.qr && t.payoutSalt ? { qr: t.recipient.qr, salt: t.payoutSalt } : undefined);
+        reach(my, "Paid", paid.hash, { paidMinor: BigInt(paid.paidMinor ?? t.quotedMinor.toString()), payoutOrderId: paid.orderId ?? null });
       } catch (e) {
         fail(my, e);
       }
@@ -516,6 +518,8 @@ export function Experience() {
       at: { Opened: Date.now() },
       payWindowEndsAt: Date.now() + LIMITS.payWindowSecs * 1000,
       paidMinor: null,
+      payoutSalt: testnet && recipient.qr ? newSalt() : null,
+      payoutOrderId: null,
       deliveredMinor: null,
       basis: null,
       compensationUsdc: null,

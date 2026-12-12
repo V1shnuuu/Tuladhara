@@ -28,6 +28,7 @@ export async function GET(): Promise<Response> {
           basis: r.basis,
           finalizedAt: Number(r.finalized_at),
           recipient: p.recipient,
+          orderId: p.gaian_order_id ?? null,
         };
       }),
     );

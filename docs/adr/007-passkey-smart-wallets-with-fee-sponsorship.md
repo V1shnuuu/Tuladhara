@@ -3,7 +3,7 @@
 Status: Accepted (testnet). Built for both the sender and the family; the sponsored test wallet of [ADR-009](009-the-family-needs-no-xlm.md) remains the family's other choice.
 
 ## Context
-Senders should not manage seed phrases or hold XLM for fees. Spike U5 showed a passkey smart wallet (`smart-account-kit` 0.11, on the OpenZeppelin `stellar-accounts` contracts) authorizing a nested USDC transfer of the same shape as `remittance.fund`, verified on testnet with real P-256 WebAuthn signatures.
+Senders should not manage seed phrases or hold XLM for fees. Spike U5 showed a passkey smart wallet (`smart-account-kit` 0.11, on the OpenZeppelin `stellar-accounts` contracts) authorizing a nested USDC transfer of the same shape as `remittance.fund`, verified on testnet with real P-256 WebAuthn signatures. Stellar's [Passkey Kit](https://github.com/stellar/passkey-kit) (moved from the archived kalepail/passkey-kit) is the reference for the same pattern; the spike used `smart-account-kit` because it was the maintained OpenZeppelin-based option at the time.
 
 ## Decision
 - **Our own minimal wallet contract.** `contracts/passkey_wallet` is a Soroban custom account that stores one secp256r1 public key. Its `__check_auth` checks that `clientDataJSON` is a `webauthn.get` whose challenge is the base64url of the authorization payload, that the user-presence flag is set, and that the signature verifies over `authenticatorData ‖ sha256(clientDataJSON)`. About 150 lines with 7 tests, against a kit with context rules, policies and many signers. That generality is not needed for one key per wallet, and the U5 spike showed it costs an extra step, deriving `contextRuleIds`.

@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import { useState } from "react";
 import { CORRIDOR, NETWORK } from "@/lib/config";
 import { formatDate, formatPercent, formatUsdc } from "@/lib/format";
+import { spreadStats } from "@/lib/journey";
 import type { Journey } from "../Experience";
 import { LiveFeed } from "../LiveFeed";
 import { Button, EASE, Icon, SplitHeadline } from "../ui";
@@ -20,8 +21,7 @@ export function BoardScene({ j }: { j: Journey }) {
   const [win, setWin] = useState<number>(12);
   const settled = j.receipts.filter((r) => r.spreadPaidBps !== null);
   const shown = settled.slice(0, win);
-  const vol = settled.reduce((a, r) => a + r.usdc, 0);
-  const weighted = vol ? Math.round(settled.reduce((a, r) => a + r.usdc * (r.spreadPaidBps ?? 0), 0) / vol) : null;
+  const stats = spreadStats(j.receipts);
   const maxBps = Math.max(100, ...shown.map((r) => Math.abs(r.spreadPaidBps ?? 0)));
 
   return (
@@ -29,7 +29,7 @@ export function BoardScene({ j }: { j: Journey }) {
       <div className="scene-head">
         <span className="eyebrow">Public receipts</span>
         <SplitHeadline as="h1" id="board-title" className="h1" text="The Spread Board" />
-        <p className="lede">Every confirmed payment leaves a receipt with the real spread: what arrived, measured against the market rate at send.</p>
+        <p className="lede">Every confirmed payment leaves a receipt with its spread: what arrived, measured against the market rate at send. A receipt is marked simulated when the baht payout was not made by the payout partner; its spread is then the quoted spread, so it is left out of the average.</p>
       </div>
 
       <div className="board-grid">
@@ -45,19 +45,24 @@ export function BoardScene({ j }: { j: Journey }) {
           </div>
           <div className="corridor__stats">
             <div className="stat">
-              <span className="stat__value tabular">{weighted === null ? "—" : formatPercent(weighted)}</span>
-              <span className="stat__label">average spread, by volume</span>
+              <span className="stat__value tabular">{stats.averageBps === null ? "—" : formatPercent(stats.averageBps)}</span>
+              <span className="stat__label">average measured spread, by volume</span>
             </div>
             <div className="stat">
               <span className="stat__value tabular">{settled.length}</span>
               <span className="stat__label">receipts</span>
             </div>
             <div className="stat">
-              <span className="stat__value tabular">{vol.toFixed(2)}</span>
-              <span className="stat__label">USDC sent</span>
+              <span className="stat__value tabular">{stats.volume.toFixed(2)}</span>
+              <span className="stat__label">USDC sent, measured</span>
             </div>
           </div>
-          {settled.length > 0 && settled.length < 20 ? (
+          {stats.simulated > 0 ? (
+            <p className="alert alert--info">
+              <Icon name="info" /> {stats.simulated} of {settled.length} receipts used a simulated payout. They are listed below but not counted in the average.
+            </p>
+          ) : null}
+          {stats.measured > 0 && stats.measured < 20 ? (
             <p className="alert alert--info">
               <Icon name="info" /> Small sample: fewer than 20 receipts, so the average can move a lot.
             </p>
@@ -66,7 +71,7 @@ export function BoardScene({ j }: { j: Journey }) {
 
         <div className="card board-chart">
           <div className="board-chart__head">
-            <h2 className="h3">Real spread per payment</h2>
+            <h2 className="h3">Spread per payment</h2>
             <div className="segmented" role="radiogroup" aria-label="How many receipts">
               {WINDOWS.map(([n, label]) => (
                 <button key={label} type="button" role="radio" aria-checked={win === n} className={win === n ? "is-on" : ""} onClick={() => setWin(n)}>
@@ -88,15 +93,15 @@ export function BoardScene({ j }: { j: Journey }) {
             </div>
           ) : (
             <>
-              <div className="bars" role="img" aria-label={`Real spreads: ${shown.map((r) => formatPercent(r.spreadPaidBps ?? 0)).join(", ")}`}>
+              <div className="bars" role="img" aria-label={`Spreads: ${shown.map((r) => `${formatPercent(r.spreadPaidBps ?? 0)}${r.simulated ? " (simulated payout)" : ""}`).join(", ")}`}>
                 {[...shown].reverse().map((r, i) => (
                   <motion.span
                     key={r.id}
-                    className={`bars__bar ${(r.spreadPaidBps ?? 0) > r.spreadOpenBps ? "is-worse" : ""}`}
+                    className={`bars__bar ${(r.spreadPaidBps ?? 0) > r.spreadOpenBps ? "is-worse" : ""} ${r.simulated ? "is-simulated" : ""}`}
                     initial={{ scaleY: 0 }}
                     animate={{ scaleY: Math.max(0.04, Math.abs(r.spreadPaidBps ?? 0) / maxBps) }}
                     transition={{ duration: 0.8, ease: EASE, delay: i * 0.05 }}
-                    title={formatPercent(r.spreadPaidBps ?? 0)}
+                    title={`${formatPercent(r.spreadPaidBps ?? 0)}${r.simulated ? " (simulated payout)" : ""}`}
                   />
                 ))}
               </div>
@@ -105,7 +110,7 @@ export function BoardScene({ j }: { j: Journey }) {
                   <tr>
                     <th scope="col">Receipt</th>
                     <th scope="col">Sent</th>
-                    <th scope="col">Real spread</th>
+                    <th scope="col">Spread</th>
                     <th scope="col">Basis</th>
                     <th scope="col">Closed</th>
                   </tr>
@@ -119,7 +124,10 @@ export function BoardScene({ j }: { j: Journey }) {
                         </button>
                       </td>
                       <td className="tabular">{formatUsdc(r.usdc)}</td>
-                      <td className="tabular">{formatPercent(r.spreadPaidBps ?? 0)}</td>
+                      <td className="tabular">
+                        {formatPercent(r.spreadPaidBps ?? 0)}
+                        {r.simulated ? <span className="muted"> · simulated</span> : null}
+                      </td>
                       <td>{r.basis ? BASIS[r.basis] : "—"}</td>
                       <td className="tabular">{formatDate(r.closedAt)}</td>
                     </tr>

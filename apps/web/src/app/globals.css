@@ -1735,6 +1735,12 @@ p {
 .bars__bar.is-worse {
   background: var(--color-caution);
 }
+/* A simulated payout: the spread is the quoted one, so the bar is drawn hatched, not solid. */
+.bars__bar.is-simulated {
+  background: repeating-linear-gradient(45deg, var(--color-accent) 0 4px, transparent 4px 8px);
+  outline: 1px solid var(--color-accent);
+  outline-offset: -1px;
+}
 .table {
   width: 100%;
   border-collapse: collapse;

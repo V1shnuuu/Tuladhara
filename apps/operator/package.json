@@ -14,7 +14,6 @@
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0",
     "@tuladhara/config": "workspace:*",
-    "@tuladhara/gaian": "workspace:*",
     "@tuladhara/sdk": "workspace:*",
     "pino": "10.4.0",
     "zod": "4.6.7"

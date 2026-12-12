@@ -13,6 +13,12 @@ export const REFLECTOR_FIAT_TESTNET = deployment.external.reflectorFiat;
 /** Contract addresses written by scripts/deploy.ts. */
 export const CONTRACTS = deployment.contracts;
 
+/**
+ * The demo offer is the live market amount less this fixed spread. It is an estimate: no payout
+ * partner has quoted it, and nobody collects the spread in this build (ADR-010).
+ */
+export const DEMO_SPREAD_BPS = 60n;
+
 export const CORRIDOR = {
   code: "THB",
   country: "Thailand",

@@ -12,6 +12,7 @@ import {
   rebuildForSource,
   sendAndWait,
   sendAndWaitResult,
+  simulatedOrderId,
   SponsorRefused,
   tokenBalance,
   toStroops,
@@ -21,7 +22,10 @@ import {
 import { type Account, Keypair, rpc, scValToNative } from "@stellar/stellar-sdk";
 import { DEPLOYMENT, tuladhara, TESTNET } from "./chain";
 import { CONTRACTS } from "./config";
+import { gaianConfig } from "./gaian";
 import { freshEnough } from "./guard";
+import { parsePromptPay } from "./promptpay";
+import { checkPayoutProof, type PayoutProof } from "./qrCommit";
 
 // The payout operator runs here, server side, with OPERATOR_SECRET_KEY from
 // .env.local. Until the payout partner (Gaian) is connected, "payout" reports
@@ -118,13 +122,32 @@ export interface ActionResult {
   state: string;
   escrow?: string | undefined;
   paidMinor?: string | undefined;
+  /** The order id recorded on chain for the payout; a simulated one starts with SIMULATED_ORDER_PREFIX. */
+  orderId?: string | undefined;
 }
 
-export function runOperator(action: OperatorAction, id: bigint): Promise<ActionResult> {
-  return serial(() => operate(action, id));
+export function runOperator(action: OperatorAction, id: bigint, proof: PayoutProof | null = null): Promise<ActionResult> {
+  return serial(() => operate(action, id, proof));
 }
 
-async function operate(action: OperatorAction, id: bigint): Promise<ActionResult> {
+/**
+ * A payout goes only where the sender chose (ADR-010): the request must carry the QR and salt that
+ * hash to the commitment recorded when the payment was opened. A payment opened without a commitment
+ * can only be paid while the payout is simulated, because nothing is sent to anyone.
+ */
+async function assertPayoutRecipient(committed: string, proof: PayoutProof | null): Promise<void> {
+  const check = await checkPayoutProof(committed, proof);
+  if (check === "mismatch")
+    throw new Refused(403, "This payout request does not match the recipient the sender chose.");
+  if (check === "not-committed") {
+    if (gaianConfig() !== null)
+      throw new Refused(409, "This payment was opened without a recipient commitment, so the payout partner cannot pay it.");
+    return;
+  }
+  if (!proof || !parsePromptPay(proof.qr).ok) throw new Refused(400, "That is not a valid PromptPay QR.");
+}
+
+async function operate(action: OperatorAction, id: bigint, proof: PayoutProof | null): Promise<ActionResult> {
   const op = operator();
   if (!op) throw new Refused(503, "Testnet payouts are not configured on this server.");
   if ((await operatorXlm().catch(() => minXlm())) < minXlm())
@@ -144,9 +167,11 @@ async function operate(action: OperatorAction, id: bigint): Promise<ActionResult
     case "payout": {
       if (r.state !== "Funded")
         throw new ContractError(301, "BadState", "This payment is not waiting for a payout.");
-      const sent = await t.markPaid(op, id, `preview-${id}-${Date.now()}`, r.quoted_local_minor);
+      await assertPayoutRecipient(r.gaian_quote_id, proof);
+      const orderId = simulatedOrderId(id, Date.now());
+      const sent = await t.markPaid(op, id, orderId, r.quoted_local_minor);
       fuel = null;
-      return { hash: sent.hash, state: "Paid", paidMinor: r.quoted_local_minor.toString() };
+      return { hash: sent.hash, state: "Paid", paidMinor: r.quoted_local_minor.toString(), orderId };
     }
     case "finalize": {
       if (r.state !== "Delivered")

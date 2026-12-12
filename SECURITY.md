@@ -37,15 +37,16 @@ What the chain does not check is listed under [Trust in the README](README.md#tr
 These keep the demo usable without a wallet install or a banking partner ([ADR-006](docs/adr/006-testnet-demo-wallets-and-simulated-payout.md)):
 
 - **Browser test wallets.** The sender's and recipient's testnet secret keys are generated in the browser and kept in `localStorage`. Anyone with access to that browser profile can use them. They hold only friendbot XLM and test USDC.
-- **Simulated payout.** No baht is sent. The operator marks the payout as made, and the recipient's in-app confirmation stands in for the bank's.
+- **Simulated payout.** No baht is sent. The operator marks the payout as made, and the recipient's in-app confirmation stands in for the bank's. Such receipts carry an order id starting `preview-`, are labelled simulated in the app, and are left out of the Spread Board average.
+- **The payout is bound to the recipient the sender chose.** When a payment is opened the sender records a salted hash of the recipient's PromptPay QR on chain (`qr:` + sha256 of salt and QR; [ADR-010](docs/adr/010-gaian-is-the-payout-partner.md)). A payout request must carry the QR and salt that hash to it, so a third party who calls the payout endpoint with their own QR is refused with `403`. The salt stays in the sender's browser; if it is lost the payment is simply not paid and the sender refunds.
 - **Operator key on the server.** The web server holds `OPERATOR_SECRET_KEY`, a testnet key, so that visitors can run real transfers.
 
 ## Abuse limits on the operator's routes
 
 `/api/chain/operator`, `/api/chain/sponsor` and `/api/chain/passkey` spend the operator's testnet XLM, so together they:
 
-- accepts only same-origin requests;
-- allows 15 calls a minute per client and 300 an hour in total, answering `429` with `Retry-After` past either limit;
+- accepts only same-origin requests. This is a convenience, not authentication: the `Origin` header is set by the caller, so a script can send any value. Browsers cannot be driven by other sites, which is all it protects against;
+- allows 15 calls a minute per client and 300 an hour in total, answering `429` with `Retry-After` past either limit. The counters live in each server instance's memory, so on serverless hosting every instance counts separately and a restart resets them. They bound the damage per instance, not globally. The operator's account sequence is also shared by all instances, so two simultaneous steps on different instances can collide; the client retries on the resulting `409`;
 - acts only on transfers opened in the last 15 minutes and in the state the step expects;
 - co-signs only two exact transaction shapes ([ADR-009](docs/adr/009-the-family-needs-no-xlm.md)): the creation of a new account with a sponsored reserve and a zero balance, and a fee bump around one `attest_delivery` call, signed by the recipient it names, for a payment awaiting confirmation, bidding at most 1 XLM. Each sponsored account locks 1 XLM of the operator's reserve;
 - for passkey wallets ([ADR-007](docs/adr/007-passkey-smart-wallets-with-fee-sponsorship.md)), deploy only `passkey_wallet` contracts from the pinned wasm, top up only those wallets and only up to the testnet amount limit, and submit only `open`, `fund` or `refund_unpaid` calls the sender's wallet authorized, or an `attest_delivery` the payment's own recipient wallet authorized while the payment awaits confirmation. The operator is the source and fee payer, never an authorizer, and bids at most 2 XLM;

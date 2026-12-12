@@ -7,10 +7,11 @@ describe("PromptPay", () => {
   });
 
   it("parses a payload it built", () => {
-    const r = parsePromptPay(buildPromptPay("081-234-5678", "SOMCHAI J"));
+    const code = buildPromptPay("081-234-5678", "SOMCHAI J");
+    const r = parsePromptPay(code);
     expect(r).toEqual({
       ok: true,
-      recipient: { scheme: "PromptPay", kind: "mobile", last4: "5678", holderName: "SOMCHAI J", country: "TH", currency: "THB" },
+      recipient: { scheme: "PromptPay", kind: "mobile", last4: "5678", holderName: "SOMCHAI J", country: "TH", currency: "THB", qr: code },
     });
   });
 

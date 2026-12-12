@@ -19,13 +19,19 @@ test("send, family confirms, receipt", async ({ page }) => {
   await page.screenshot({ path: `${shots}/05-track.png`, fullPage: true });
   await page.getByRole("button", { name: "Yes, it arrived" }).click();
   await page.getByRole("button", { name: "View receipt" }).click({ timeout: 10_000 });
-  await expect(page.getByRole("heading", { name: "Here is what really arrived." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Here is the record of this payment." })).toBeVisible();
   await expect(page.getByRole("img", { name: "confirmed by family" })).toBeVisible();
+  // The baht payout is simulated, so the receipt must not claim a measured spread.
+  await expect(page.getByText("Quoted spread (payout simulated)", { exact: true })).toBeVisible();
+  await expect(page.getByText(/The baht payout was simulated, so no money moved in Thailand/)).toBeVisible();
   await page.waitForTimeout(1500);
   await page.screenshot({ path: `${shots}/06-receipt.png`, fullPage: true });
   await page.getByRole("button", { name: "Spread Board" }).first().click();
   await expect(page.getByRole("heading", { name: "The Spread Board" })).toBeVisible();
   await expect(page.getByRole("table")).toBeVisible();
+  // This session's receipt used a simulated payout: the Board must say so, and the table row must be tagged.
+  await expect(page.getByText(/receipts? used a simulated payout\. They are listed below but not counted in the average/)).toBeVisible();
+  await expect(page.getByRole("cell", { name: /· simulated/ }).first()).toBeVisible();
   // The live feed needs Soroban RPC; wait for it for the screenshot, but don't fail without it.
   await page.getByRole("list", { name: "Latest contract events" }).waitFor({ timeout: 15_000 }).catch(() => undefined);
   await page.waitForTimeout(900);

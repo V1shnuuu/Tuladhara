@@ -1,6 +1,7 @@
+import { isSimulatedOrder } from "@tuladhara/sdk";
 import type { Recipient } from "./promptpay";
 import { oracleLocalMinor, spreadBps, usdcToStroops } from "./rate";
-import { CORRIDOR } from "./config";
+import { CORRIDOR, DEMO_SPREAD_BPS } from "./config";
 
 export type Scene = "home" | "recipient" | "amount" | "refused" | "review" | "track" | "receipt" | "board";
 
@@ -61,6 +62,10 @@ export interface Transfer {
   at: Partial<Record<TransferState, number>>;
   payWindowEndsAt: number;
   paidMinor: bigint | null;
+  /** Kept with the sender: with the QR it proves the payout request is for the recipient they chose (ADR-010). Never sent to the chain. */
+  payoutSalt: string | null;
+  /** The payout partner's order id; null until paid. A simulated payout carries SIMULATED_ORDER_PREFIX. */
+  payoutOrderId: string | null;
   deliveredMinor: bigint | null;
   basis: DeliveryBasis | null;
   compensationUsdc: number | null;
@@ -83,6 +88,8 @@ export interface ReceiptView {
   deliveredMinor: bigint | null;
   spreadOpenBps: number;
   spreadPaidBps: number | null;
+  /** True when the baht payout was simulated: then the spread is the quoted spread, not a measured one. */
+  simulated: boolean;
   basis: DeliveryBasis | null;
   refunded: boolean;
   compensationUsdc: number | null;
@@ -105,6 +112,8 @@ export interface ChainReceiptWire {
   basis: DeliveryBasis;
   finalizedAt: number;
   recipient: string;
+  /** The payment's payout order id (Gaian's, or a simulated one). */
+  orderId: string | null;
 }
 
 export function chainReceiptId(id: bigint | string): string {
@@ -128,6 +137,7 @@ export function chainReceiptView(w: ChainReceiptWire): ReceiptView {
     deliveredMinor: delivered,
     spreadOpenBps: w.spreadOpenBps,
     spreadPaidBps: Number(spreadBps(market, delivered)),
+    simulated: isSimulatedOrder(w.orderId),
     basis: w.basis,
     refunded: false,
     compensationUsdc: null,
@@ -147,6 +157,35 @@ export function mergeReceipts(chain: ReceiptView[], session: ReceiptView[]): Rec
   return [...session, ...chain.filter((r) => !mine.has(r.id))].sort((a, b) => b.closedAt - a.closedAt);
 }
 
+export interface SpreadStats {
+  /** Receipts whose spread was measured against a real payout. */
+  measured: number;
+  /** Receipts closed with a simulated payout: their spread is the quoted spread, so they are left out of the average. */
+  simulated: number;
+  /** USDC sent in the measured receipts. */
+  volume: number;
+  /** Volume-weighted average spread of the measured receipts, in bps; null when there are none. */
+  averageBps: number | null;
+}
+
+export function spreadStats(receipts: ReceiptView[]): SpreadStats {
+  let measured = 0;
+  let simulated = 0;
+  let volume = 0;
+  let weighted = 0;
+  for (const r of receipts) {
+    if (r.spreadPaidBps === null) continue;
+    if (r.simulated) {
+      simulated += 1;
+      continue;
+    }
+    measured += 1;
+    volume += r.usdc;
+    weighted += r.usdc * r.spreadPaidBps;
+  }
+  return { measured, simulated, volume, averageBps: volume > 0 ? Math.round(weighted / volume) : null };
+}
+
 export function marketMinorFor(usdc: number, m: Market): bigint {
   return oracleLocalMinor(usdcToStroops(usdc), m.price, m.decimals, CORRIDOR.minorDecimals);
 }
@@ -157,13 +196,13 @@ export function thbPerUsd(m: Market): number {
 }
 
 /**
- * Preview quote: until the payout partner is connected, the offer is the
- * live market amount less a house spread that drifts between refreshes.
+ * Demo offer: the live market amount less a fixed demo spread. It is computed here, not quoted by a
+ * payout partner, so it is an estimate; the contract still bounds it against the oracle when it is
+ * opened and again when it is paid.
  */
 export function previewQuote(usdc: number, m: Market, now: number, ttlSecs: number): Quote {
-  const houseBps = 45n + BigInt(Math.floor(Math.random() * 31));
   const market = marketMinorFor(usdc, m);
-  return { quotedMinor: (market * (10_000n - houseBps)) / 10_000n, issuedAt: now, expiresAt: now + ttlSecs * 1000 };
+  return { quotedMinor: (market * (10_000n - DEMO_SPREAD_BPS)) / 10_000n, issuedAt: now, expiresAt: now + ttlSecs * 1000 };
 }
 
 export function receiptOf(t: Transfer, closedAt: number): ReceiptView {
@@ -181,11 +220,13 @@ export function receiptOf(t: Transfer, closedAt: number): ReceiptView {
     deliveredMinor: delivered,
     spreadOpenBps: t.spreadOpenBps,
     spreadPaidBps: delivered === null ? null : Number(spreadBps(t.marketMinor, delivered)),
+    simulated: isSimulatedOrder(t.payoutOrderId),
     basis: t.basis,
     refunded: t.state === "Refunded",
     compensationUsdc: t.compensationUsdc,
     closedAt,
-    recipient: t.recipient,
+    // The raw QR is for the payout only: a receipt keeps the last four digits and the name.
+    recipient: { scheme: t.recipient.scheme, kind: t.recipient.kind, last4: t.recipient.last4, holderName: t.recipient.holderName, country: t.recipient.country, currency: t.recipient.currency },
     chain,
   };
 }

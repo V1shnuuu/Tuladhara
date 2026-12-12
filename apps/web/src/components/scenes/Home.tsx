@@ -1,16 +1,15 @@
 "use client";
 
 import { motion } from "motion/react";
-import { CORRIDOR, REFLECTOR_FIAT_TESTNET, NETWORK } from "@/lib/config";
+import { CORRIDOR, DEMO_SPREAD_BPS, REFLECTOR_FIAT_TESTNET, NETWORK } from "@/lib/config";
 import { ago, formatThb, formatPercent, shortId } from "@/lib/format";
-import { marketMinorFor, thbPerUsd } from "@/lib/journey";
+import { marketMinorFor, spreadStats, thbPerUsd } from "@/lib/journey";
 import { spreadBps } from "@/lib/rate";
 import type { Journey } from "../Experience";
 import { SpreadMeter } from "../SpreadMeter";
 import { AnimatedNumber, Button, Icon, InView, SplitHeadline, rise, stagger } from "../ui";
 
 const SAMPLE_USDC = 500;
-const HOUSE_BPS = 60n;
 
 const RIBBON = [
   "Rate checked against a live oracle",
@@ -46,19 +45,16 @@ const FEATURES = [
 const STEPS = [
   { title: "Set your guarantee.", body: "Choose the least your family should get and how far from market you accept." },
   { title: "We check every offer.", body: "If it is worse than your limit, the payment does not go ahead." },
-  { title: "Family confirms.", body: "They tap once to say it arrived. A public receipt records the real spread." },
+  { title: "Family confirms.", body: "They tap once to say it arrived. A public receipt records what arrived and the spread against the market." },
 ];
 
 export function Home({ j }: { j: Journey }) {
   const m = j.ready;
   const market = m ? marketMinorFor(SAMPLE_USDC, m) : null;
-  const quoted = market !== null ? (market * (10_000n - HOUSE_BPS)) / 10_000n : null;
+  const quoted = market !== null ? (market * (10_000n - DEMO_SPREAD_BPS)) / 10_000n : null;
   // Rounded up, as the contract measures it, so the caption matches the meter.
   const sampleSpread = market !== null && quoted !== null ? Number(spreadBps(market, quoted)) : null;
-  const totals = j.receipts.reduce(
-    (a, r) => (r.spreadPaidBps === null ? a : { n: a.n + 1, vol: a.vol + r.usdc, w: a.w + r.usdc * r.spreadPaidBps }),
-    { n: 0, vol: 0, w: 0 },
-  );
+  const stats = spreadStats(j.receipts);
 
   return (
     <div className="home">
@@ -187,20 +183,24 @@ export function Home({ j }: { j: Journey }) {
 
       <InView className="stats card">
         <div className="stat">
-          <span className="stat__value tabular">{totals.n ? formatPercent(Math.round(totals.w / totals.vol)) : "—"}</span>
-          <span className="stat__label">average spread, {CORRIDOR.country}</span>
+          <span className="stat__value tabular">{stats.averageBps !== null ? formatPercent(stats.averageBps) : "—"}</span>
+          <span className="stat__label">average measured spread, {CORRIDOR.country}</span>
         </div>
         <div className="stat">
-          <span className="stat__value tabular">{totals.n}</span>
-          <span className="stat__label">public receipts</span>
+          <span className="stat__value tabular">{stats.measured}</span>
+          <span className="stat__label">measured receipts</span>
         </div>
         <div className="stat">
-          <span className="stat__value tabular">{totals.vol.toFixed(2)}</span>
+          <span className="stat__value tabular">{stats.volume.toFixed(2)}</span>
           <span className="stat__label">USDC sent</span>
         </div>
-        {totals.n === 0 ? (
+        {stats.measured === 0 ? (
           <p className="stats__empty">
-            <strong>No public receipts yet.</strong> The first confirmed payment will set the average spread here.
+            <strong>No measured receipts yet.</strong>{" "}
+            {stats.simulated > 0
+              ? `${stats.simulated} receipt${stats.simulated === 1 ? "" : "s"} used a simulated payout, so ${stats.simulated === 1 ? "its" : "their"} spread is the quoted spread and is left out. `
+              : ""}
+            The first payment paid out by the payout partner will set the average spread here.
             {market !== null ? ` At today’s rate, ${SAMPLE_USDC} USDC is ${formatThb(market)} at market.` : ""}
           </p>
         ) : null}

@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useState, type ReactNode } from "react";
 import { txUrl } from "@/lib/chain";
+import { isSimulatedOrder } from "@tuladhara/sdk";
 import { formatThb, formatTime, formatUsdc } from "@/lib/format";
 import type { Transfer, TransferState } from "@/lib/journey";
 import type { Journey } from "../Experience";
@@ -41,9 +42,11 @@ function steps(t: Transfer, now: number): Step[] {
         "Paid",
         t.at.Paid ? "Paid out" : "Paying out",
         t.at.Paid
-          ? t.mode === "testnet"
-            ? `${formatThb(t.paidMinor ?? 0n)} reported paid. The contract re-checked it against the market; the baht transfer itself is simulated on testnet.`
-            : `${formatThb(t.paidMinor ?? 0n)} sent by PromptPay.`
+          ? isSimulatedOrder(t.payoutOrderId)
+            ? t.mode === "testnet"
+              ? `${formatThb(t.paidMinor ?? 0n)} reported paid. The contract re-checked it against the market; the baht transfer itself is simulated, so the spread stays the quoted one.`
+              : `${formatThb(t.paidMinor ?? 0n)} reported paid in this preview. Nothing was sent; the payout is simulated.`
+            : `${formatThb(t.paidMinor ?? 0n)} paid by the payout partner (order ${t.payoutOrderId}).`
           : `The payout partner is sending ${formatThb(t.quotedMinor)}.`,
       ),
     );

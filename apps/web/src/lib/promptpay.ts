@@ -13,6 +13,11 @@ export interface Recipient {
   holderName: string | null;
   country: "TH";
   currency: "THB";
+  /**
+   * The raw QR payload. It goes only to the server that pays it (ADR-010) and is never shown
+   * or put on chain; the ledger holds a salted hash of it.
+   */
+  qr?: string;
 }
 
 export type ParseResult =
@@ -74,7 +79,7 @@ export function parsePromptPay(raw: string): ParseResult {
       const name = top.get("59")?.trim();
       return {
         ok: true,
-        recipient: { scheme: "PromptPay", kind, last4: value.slice(-4), holderName: name ? name : null, country: "TH", currency: "THB" },
+        recipient: { scheme: "PromptPay", kind, last4: value.slice(-4), holderName: name ? name : null, country: "TH", currency: "THB", qr: s },
       };
     }
   }

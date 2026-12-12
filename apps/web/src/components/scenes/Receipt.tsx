@@ -64,7 +64,7 @@ export function ReceiptScene({ j }: { j: Journey }) {
     <section className="panel-scene" aria-labelledby="receipt-title">
       <div className="scene-head">
         <span className="eyebrow">Receipt {r.id}</span>
-        <SplitHeadline as="h1" id="receipt-title" className="h1" text={r.refunded ? "Your money came back." : "Here is what really arrived."} />
+        <SplitHeadline as="h1" id="receipt-title" className="h1" text={r.refunded ? "Your money came back." : r.simulated ? "Here is the record of this payment." : "Here is what really arrived."} />
       </div>
 
       <div className="receipt-stage">
@@ -95,7 +95,7 @@ export function ReceiptScene({ j }: { j: Journey }) {
             <Line k="Guaranteed at least" v={formatThb(r.floorMinor)} />
             {r.paidMinor !== null ? <Line k="Paid out" v={formatThb(r.paidMinor)} /> : null}
             {r.deliveredMinor !== null ? <Line k="Arrived" v={formatThb(r.deliveredMinor)} /> : null}
-            {r.spreadPaidBps !== null ? <Line k="Real spread" v={formatPercent(r.spreadPaidBps)} strong /> : null}
+            {r.spreadPaidBps !== null ? <Line k={r.simulated ? "Quoted spread (payout simulated)" : "Real spread"} v={formatPercent(r.spreadPaidBps)} strong /> : null}
             {r.compensationUsdc !== null ? <Line k="Returned for the gap" v={formatUsdc(r.compensationUsdc)} strong /> : null}
           </div>
           <footer className="receipt__foot">
@@ -135,9 +135,15 @@ export function ReceiptScene({ j }: { j: Journey }) {
           <p className="footnote receipt__chain">Preview receipt: kept in this browser only.</p>
         )}
 
+        {r.simulated && r.deliveredMinor !== null ? (
+          <p className="footnote receipt__chain">
+            The baht payout was simulated, so no money moved in Thailand. The spread above is the quoted spread, not a measured one, and this receipt is left out of the Spread Board average.
+          </p>
+        ) : null}
+
         {r.deliveredMinor !== null && r.spreadPaidBps !== null ? (
           <SpreadMeter
-            title="The real spread"
+            title={r.simulated ? "The quoted spread (payout simulated)" : "The real spread"}
             marketMinor={r.marketMinor}
             quotedMinor={r.deliveredMinor}
             spreadBps={r.spreadPaidBps}
@@ -181,6 +187,8 @@ function summary(r: ReceiptView): string {
   return [
     `Tuladhara receipt ${r.id}`,
     `Sent ${formatUsdc(r.usdc)}; market ${formatThb(r.marketMinor)}; offer ${formatThb(r.quotedMinor)} (${formatPercent(r.spreadOpenBps)} under)`,
-    r.deliveredMinor !== null ? `Arrived ${formatThb(r.deliveredMinor)}; real spread ${formatPercent(r.spreadPaidBps ?? 0)}` : "Refunded in full",
+    r.deliveredMinor !== null
+      ? `Arrived ${formatThb(r.deliveredMinor)}; ${r.simulated ? "quoted spread (payout simulated)" : "real spread"} ${formatPercent(r.spreadPaidBps ?? 0)}`
+      : "Refunded in full",
   ].join("\n");
 }

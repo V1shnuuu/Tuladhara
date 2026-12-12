@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { LIMITS } from "@/lib/config";
+import { DEMO_SPREAD_BPS, LIMITS } from "@/lib/config";
 import { formatPercent, formatThb } from "@/lib/format";
 import { marketMinorFor } from "@/lib/journey";
 import type { Journey } from "../Experience";
@@ -177,6 +177,11 @@ export function AmountScene({ j }: { j: Journey }) {
             <span className="muted">{expired ? "This quote expired. Get a fresh one." : "Your family receives"}</span>
             {j.quote && !expired ? <AnimatedNumber className="receives__value" value={Number(j.quote.quotedMinor)} format={(n) => formatThb(Math.round(n))} /> : null}
           </div>
+          {j.quote && !expired ? (
+            <p className="footnote">
+              A demo offer: the live market rate less a fixed {formatPercent(Number(DEMO_SPREAD_BPS))} demo spread. No payout partner has quoted it, and nobody collects the spread in this build.
+            </p>
+          ) : null}
         </div>
       </div>
 

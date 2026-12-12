@@ -206,16 +206,19 @@ export async function sponsoredAttest(id: bigint, deliveredMinor: bigint): Promi
 export async function callOperator(
   action: "attach" | "payout" | "finalize",
   id: bigint,
-): Promise<{ hash: string; escrow?: string; paidMinor?: string }> {
+  /** For a payout: the recipient's QR and the sender's salt, checked against the commitment made at open. */
+  proof?: { qr: string; salt: string },
+): Promise<{ hash: string; escrow?: string; paidMinor?: string; orderId?: string }> {
   const res = await fetch("/api/chain/operator", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ action, id: id.toString() }),
+    body: JSON.stringify({ action, id: id.toString(), ...(proof ? { proof } : {}) }),
   });
   const body = (await res.json()) as {
     hash: string;
     escrow?: string;
     paidMinor?: string;
+    orderId?: string;
     error?: string;
   };
   if (!res.ok) throw new Error(body.error ?? `operator ${action} failed`);

@@ -12,7 +12,7 @@ Tuladhara sends USDC on Stellar to a family member in Thailand, paid out in Thai
 
 ![Home: the live market rate and a spread check against it](docs/screenshots/01-home.webp)
 
-**Everything here is testnet, sandbox or free tier:** Stellar testnet with test USDC, the Reflector and Trustless Work testnet deployments, the Gaian sandbox, an x402 testnet payment, and free hosting. No mainnet endpoint is configured, and the Gaian client refuses any non-sandbox URL.
+**Everything here is testnet or free tier:** Stellar testnet with test USDC, the Reflector and Trustless Work testnet deployments, an x402 testnet payment, and free hosting. No mainnet endpoint is configured. The baht payout is still simulated; the Gaian sandbox client is written but not connected yet ([ADR-010](docs/adr/010-gaian-is-the-payout-partner.md)), and it refuses any non-sandbox URL.
 
 ## See it work
 
@@ -197,13 +197,13 @@ flowchart LR
 
 **Runs on Stellar testnet:** with the operator key configured, Approve runs a real transfer against the deployed contracts. On the Review screen, *How you'll approve* offers three wallets. A **passkey** creates a smart wallet contract that only your device's Face ID, fingerprint or security key can move: no seed phrase, no XLM, the operator pays every fee ([ADR-007](docs/adr/007-passkey-smart-wallets-with-fee-sponsorship.md)). A **test wallet** kept in the browser is funded by friendbot and buys test USDC on the testnet DEX. **[Freighter](https://freighter.app)** signs with your own account on Testnet. The sender signs `open` and `fund`, the server-side operator signs `attach_escrow`, `mark_paid` and `finalize`, and the family signs `attest_delivery`, with their own passkey wallet or a test wallet (*Your family confirms with*). The family never holds XLM either: for a passkey wallet the operator submits the call and pays the fee; for a test wallet it sponsors the account's reserve and pays the fee with a fee bump ([ADR-009](docs/adr/009-the-family-needs-no-xlm.md)). Each step on the Track screen links to its transaction. The Spread Board reads the receipts contract, and its live feed shows the remittance contract's events from Soroban RPC as they land. A full send takes about a minute on a first run.
 
-**Still simulated:** the baht payout itself. Until the payout partner (Gaian) is connected, the operator reports the quoted amount as paid, and the contract still re-checks it against the oracle. Quotes are the live market rate less a house spread. "Instant preview" (under the hood on Review) runs the whole journey in the browser with compressed timings, for the 1 hour and 24 hour windows.
+**Still simulated:** the baht payout itself. Until the payout partner (Gaian) is connected ([ADR-010](docs/adr/010-gaian-is-the-payout-partner.md)), the operator reports the quoted amount as paid, and the contract still re-checks it against the oracle. Because the paid amount is the quoted amount, a simulated receipt's spread is the quoted spread, not a measured one. The offer is an estimate, not a partner quote: the live market rate less a fixed 0.60% demo spread that nobody collects in this build. "Instant preview" (under the hood on Review) runs the whole journey in the browser with compressed timings, for the 1 hour and 24 hour windows.
 
 ---
 
 ## Paid quote API (x402)
 
-`GET /api/x402/quote?usdc=100` is the oracle-bounded quote as a machine-payable API, built on [x402 on Stellar](https://developers.stellar.org/docs/build/agentic-payments/x402). An unpaid request gets `402 Payment Required` with the price (0.001 USDC on `stellar:testnet`); a client that pays receives the Reflector mid-market THB amount, its age and its source. `scripts/x402-client.ts` shows an agent paying for it. The settlement facilitator is `X402_FACILITATOR_URL` (default `https://www.x402.org/facilitator`) and payments go to `X402_PAY_TO` (default the operator account, which needs a testnet USDC trustline).
+`GET /api/x402/quote?usdc=100` is the oracle-bounded quote as a machine-payable API, built on [x402 on Stellar](https://developers.stellar.org/docs/build/agentic-payments/x402). An unpaid request gets `402 Payment Required` with the price (0.001 USDC on `stellar:testnet`); a client that pays receives the Reflector mid-market THB amount, its age and its source. `scripts/x402-client.ts` shows an agent paying for it: run on 2026-12-12 against a local server, it made a throwaway testnet account, paid 0.001 USDC through the x402.org facilitator, and received the quote ([settlement transaction](https://stellar.expert/explorer/testnet/tx/03868a8e9aa6164c1898c00804edef26709de377fe0395b3e8bb579827dafec5)). The settlement facilitator is `X402_FACILITATOR_URL` (default `https://www.x402.org/facilitator`) and payments go to `X402_PAY_TO` (default the operator account, which needs a testnet USDC trustline).
 
 ## Deployed on Stellar testnet
 
@@ -241,7 +241,7 @@ pnpm --filter @tuladhara/scripts arbiter    # list disputes; `arbiter <id> <usdc
 ```
 
 ```bash
-cargo test --workspace                  # 56 contract tests: golden, property, transition, auth, budget
+cargo test --workspace                  # 63 contract tests: golden, property, transition, auth, budget
 pnpm test                               # unit tests: rate math, PromptPay, receipts, SDK, operator schedule
 pnpm --filter @tuladhara/web e2e        # browser journeys, a real testnet transfer, and axe WCAG 2.1 AA checks in both themes
 bash scripts/bindings.sh                # rebuild wasm and regenerate TypeScript clients
