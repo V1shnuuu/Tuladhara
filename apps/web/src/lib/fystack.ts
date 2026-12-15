@@ -98,6 +98,8 @@ export function fystack(cfg: FystackConfig): FystackClient {
         method,
         headers: {
           "content-type": "application/json",
+          // The wallet's CSRF guard refuses an unsafe request without this header.
+          "x-csrf-protection": "1",
           ...(cookie ? { cookie } : {}),
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),

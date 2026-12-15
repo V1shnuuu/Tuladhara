@@ -85,6 +85,20 @@ describe("sendUsdc", () => {
     });
   });
 
+  it("sends the CSRF header the wallet requires on every request", async () => {
+    const seenHeaders: Array<string | null> = [];
+    const inner = fake([
+      login,
+      { status: 201, body: { data: { transaction: { id: "t1", status: "signing" } } } },
+    ]);
+    const f = (async (url: string, init: RequestInit) => {
+      seenHeaders.push(new Headers(init.headers).get("x-csrf-protection"));
+      return inner.f(url, init);
+    }) as unknown as typeof fetch;
+    await fystack(cfg(f)).sendUsdc("1", "a");
+    expect(seenHeaders).toEqual(["1", "1"]);
+  });
+
   it("reuses the session for a second payment", async () => {
     const { f, seen } = fake([
       login,
