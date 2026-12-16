@@ -1,6 +1,6 @@
 # ADR-011: A Fystack MPC testnet wallet signs the payout's USDC leg
 
-Status: Proposed (2026-12-13). The client and the operator wiring are written and tested, and were run once against a local Fystack stack on 2026-12-13: a 2-of-3 MPC wallet sent 1 USDC to a partner wallet, and Horizon shows the transaction as successful ([tx f9bb9a8e…0c8d](https://stellar.expert/explorer/testnet/tx/f9bb9a8e8bcfaa3997a099a0ec37bad17760596e340e2ce4c0bd4ce0da390c8d)). That run used the settlement code directly, not a full app transfer. Whether a self-hosted Fystack testnet wallet counts for the hackathon challenge has been put to the organisers.
+Status: Proposed (2026-12-13). The client and the operator wiring are written and tested, and were run once against a local Fystack stack on 2026-12-13: a 2-of-3 MPC wallet sent 1 USDC to a partner wallet, and Horizon shows the transaction as successful ([tx f9bb9a8e…0c8d](https://stellar.expert/explorer/testnet/tx/f9bb9a8e8bcfaa3997a099a0ec37bad17760596e340e2ce4c0bd4ce0da390c8d)). That run used the settlement code directly. On 2026-12-16 a full app transfer ran with Fystack on: the MPC wallet sent 100 USDC ([tx e039a254…eb99](https://stellar.expert/explorer/testnet/tx/e039a254413f3c52f4797a37fd33afb9ecbecdcf75f8861bdcc55989273deb99)) and the receipts contract records it as receipt 46 with that hash in the order id. Whether a self-hosted Fystack testnet wallet counts for the hackathon challenge has been put to the organisers.
 
 ## Context
 
