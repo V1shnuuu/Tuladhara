@@ -281,6 +281,17 @@ Dispute amounts are decided by a named arbiter, and the escrow takes a 0.3% fee 
 
 Security policy, trusted roles and how to report a vulnerability: [SECURITY.md](SECURITY.md).
 
+## Mainnet roadmap
+
+Tuladhara runs on testnet only, and its contracts must not hold real funds yet. These come first, in this order:
+
+1. **A real payout partner.** No baht is paid today. A licensed partner has to deliver it, or a sender's USDC would leave with nothing arriving.
+2. **Licensing and identity checks.** Sending money to Thailand is a regulated activity.
+3. **A security audit** of the contracts, including the passkey wallet.
+4. **Key custody.** Admin and operator keys move to multisig or a custody wallet.
+5. **Network support.** Add mainnet settings to [network.ts](packages/sdk/src/network.ts), replace friendbot funding, and confirm the mainnet Reflector feed serves THB and that Trustless Work and USDC addresses are right.
+6. **A separate deployment with limits.** Real XLM for fees and reserves, a low per-payment cap and a small pilot before opening it up.
+
 ## License
 
 MIT © V1shnuuu
