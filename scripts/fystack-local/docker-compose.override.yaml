@@ -1,0 +1,17 @@
+services:
+  backend:
+    user: "0:0"
+    cap_add: [DAC_OVERRIDE]
+  ui:
+    build: !reset null
+    image: nginx:1.27-alpine
+    volumes:
+      - ./ui-dist:/usr/share/nginx/html:ro
+      - ./ui/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    read_only: false
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+      - /tmp
+    cap_drop: !reset []
+    security_opt: !reset []

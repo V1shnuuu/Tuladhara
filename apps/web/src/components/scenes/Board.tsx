@@ -1,5 +1,6 @@
 "use client";
 
+import { txUrl } from "@/lib/chain";
 import { motion } from "motion/react";
 import { useState } from "react";
 import { CORRIDOR, NETWORK } from "@/lib/config";
@@ -154,6 +155,14 @@ export function BoardScene({ j }: { j: Journey }) {
                       <td className="tabular">
                         {formatPercent(r.spreadPaidBps ?? 0)}
                         {r.simulated ? <span className="muted"> · simulated</span> : null}
+                        {r.settledTx ? (
+                          <>
+                            {" · "}
+                            <a href={txUrl(r.settledTx)} target="_blank" rel="noreferrer">
+                              USDC via Fystack MPC
+                            </a>
+                          </>
+                        ) : null}
                       </td>
                       <td>{r.basis ? BASIS[r.basis] : "—"}</td>
                       <td className="tabular">{formatDate(r.closedAt)}</td>

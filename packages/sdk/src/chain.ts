@@ -2,6 +2,7 @@ import { contract, Keypair, rpc } from "@stellar/stellar-sdk";
 import { Client as RemittanceClient, type Remittance } from "@tuladhara/bindings-remittance";
 import { Client as ReceiptsClient, type Receipt } from "@tuladhara/bindings-receipts";
 import { Client as RateGuardClient } from "@tuladhara/bindings-rate-guard";
+import { mapLimit, retryBusy } from "./limit.js";
 import { asContractError, ContractError, CONTRACT_ERRORS } from "./errors.js";
 import type { Deployment, NetworkConfig } from "./network.js";
 
@@ -288,9 +289,17 @@ export class Tuladhara {
 
   /** Most recent receipts for the corridor, newest first. */
   async recentReceipts(limit = 50): Promise<ReceiptView[]> {
-    const ids = (await this.receipts().recent({ local: this.local })).result;
-    const newest = [...ids].reverse().slice(0, limit);
-    return Promise.all(newest.map((id) => this.receipt(id)));
+    return mapLimit(await this.recentReceiptIds(limit), 4, (id) =>
+      retryBusy(() => this.receipt(id)),
+    );
+  }
+
+  /** Ids of the most recent receipts for the corridor, newest first. */
+  async recentReceiptIds(limit = 50): Promise<bigint[]> {
+    const ids = await retryBusy(
+      async () => (await this.receipts().recent({ local: this.local })).result,
+    );
+    return [...ids].reverse().slice(0, limit);
   }
 
   async stats(): Promise<{ count: bigint; totalUsdc: bigint; spreadWeightedSum: bigint }> {
