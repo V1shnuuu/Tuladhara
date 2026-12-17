@@ -18,15 +18,13 @@ describe("operator schedule", () => {
     expect(due({ ...at, state: "Funded" }, 1_001)).toBe("refund_unpaid");
   });
 
+  it("refunds a dispute the arbiter left open, only after the arbiter's deadline", () => {
+    expect(due({ ...at, state: "Disputed" }, 2_000)).toBeNull();
+    expect(due({ ...at, state: "Disputed" }, 2_001)).toBe("refund_disputed");
+  });
+
   it("leaves everything else to people", () => {
-    for (const state of [
-      "Opened",
-      "EscrowReady",
-      "Disputed",
-      "Finalized",
-      "Resolved",
-      "Refunded",
-    ] as const)
+    for (const state of ["Opened", "EscrowReady", "Finalized", "Resolved", "Refunded"] as const)
       expect(due({ ...at, state }, 1e12)).toBeNull();
   });
 });

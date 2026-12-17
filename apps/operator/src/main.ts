@@ -6,6 +6,7 @@
 // - Delivered               -> finalize (normally done right after the family confirms)
 // - Paid, challenge closed  -> finalize_unchallenged (family stayed silent 24 h)
 // - Funded, pay window over -> refund_unpaid (no payout within 1 h; USDC back to sender)
+// - Disputed, arbiter silent 7 days -> refund_disputed (USDC back to sender)
 //
 // Signs with OPERATOR_SECRET_KEY, or the Stellar CLI identity tuladhara-operator.
 
@@ -64,7 +65,9 @@ async function pass(op: Signer): Promise<void> {
           ? await t.finalize(op, id)
           : action === "finalize_unchallenged"
             ? await t.finalizeUnchallenged(op, id)
-            : await t.refundUnpaid(op, id);
+            : action === "refund_disputed"
+              ? await t.refundDisputed(op, id)
+              : await t.refundUnpaid(op, id);
       acted++;
       log.info({ id: n, action, tx: `${TESTNET.explorer}/tx/${sent.hash}` }, "settled");
     } catch (e) {

@@ -239,6 +239,10 @@ export class Tuladhara {
     return submit(await this.remittance(caller).refund_unpaid({ id }));
   }
 
+  async refundDisputed(caller: Signer, id: bigint): Promise<Sent<null>> {
+    return submit(await this.remittance(caller).refund_disputed({ id }));
+  }
+
   async resolve(
     arbiter: Signer,
     id: bigint,

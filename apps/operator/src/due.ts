@@ -1,6 +1,6 @@
 import type { RemittanceView } from "@tuladhara/sdk";
 
-export type Due = "finalize" | "finalize_unchallenged" | "refund_unpaid";
+export type Due = "finalize" | "finalize_unchallenged" | "refund_unpaid" | "refund_disputed";
 
 /**
  * What the operator should do next for a remittance, if anything, at ledger
@@ -18,6 +18,9 @@ export function due(
       return now > Number(r.challenge_deadline) ? "finalize_unchallenged" : null;
     case "Funded":
       return now > Number(r.pay_deadline) ? "refund_unpaid" : null;
+    case "Disputed":
+      // After a dispute, challenge_deadline is the arbiter's deadline.
+      return now > Number(r.challenge_deadline) ? "refund_disputed" : null;
     default:
       return null;
   }
