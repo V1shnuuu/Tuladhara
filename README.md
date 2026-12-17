@@ -218,6 +218,8 @@ flowchart LR
 
 Wiring and parameters (THB corridor enabled with 2 minor decimals, 600 s maximum oracle age, 200 USDC cap, 1 h pay window, 24 h challenge window) are recorded in [`deployments/testnet.json`](deployments/testnet.json). Redeploy with `pnpm --filter @tuladhara/scripts run deploy`; keys stay in the Stellar CLI keystore.
 
+**Why the Spread Board shows only a few receipts.** On Dec 17 these contracts were redeployed with a deadline for disputes the arbiter leaves open ([`refund_disputed`](contracts/remittance/src/lib.rs)). A receipts contract accepts one writer, once, so it was redeployed too and its history started again. The earlier payments, up to receipt #59, are still on chain in the previous [receipts contract](https://stellar.expert/explorer/testnet/contract/CCEIVRN3VCL2A3BIFH7MMTJWPSYH2LINHJO4Q3ATIU63KT4Z5L3PTZUB) and [remittance contract](https://stellar.expert/explorer/testnet/contract/CCKZYKGKLOWRGT7AEGPFJESS6I5XN3EZXXLVSS3VFIL77Y23IKE4HTUL).
+
 ---
 
 ## Run it
