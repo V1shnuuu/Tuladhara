@@ -520,81 +520,6 @@
         }
       ]
     ],
-    [
-      [
-        "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4",
-        {
-          "function": {
-            "contract_fn": {
-              "contract_address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA2ZMN",
-              "function_name": "mark_paid",
-              "args": [
-                {
-                  "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4"
-                },
-                {
-                  "u64": "1"
-                },
-                {
-                  "string": "order-1"
-                },
-                {
-                  "i128": "169250"
-                }
-              ]
-            }
-          },
-          "sub_invocations": [
-            {
-              "function": {
-                "contract_fn": {
-                  "contract_address": "CCQKZOIDMF2VT4X4ORZ5SUQAU755YKYTS7F2D36K3TSNU4WFJZJD6OYY",
-                  "function_name": "change_milestone_status",
-                  "args": [
-                    {
-                      "vec": [
-                        {
-                          "map": [
-                            {
-                              "key": {
-                                "symbol": "milestone_index"
-                              },
-                              "val": {
-                                "u32": 0
-                              }
-                            },
-                            {
-                              "key": {
-                                "symbol": "new_evidence"
-                              },
-                              "val": {
-                                "string": "order-1"
-                              }
-                            },
-                            {
-                              "key": {
-                                "symbol": "new_status"
-                              },
-                              "val": {
-                                "string": "paid"
-                              }
-                            }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "address": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4"
-                    }
-                  ]
-                }
-              },
-              "sub_invocations": []
-            }
-          ]
-        }
-      ]
-    ],
     [],
     [],
     [],
@@ -741,26 +666,6 @@
               "key": {
                 "ledger_key_nonce": {
                   "nonce": "6277191135259896685"
-                }
-              },
-              "durability": "temporary",
-              "val": "void"
-            }
-          },
-          "ext": "v0"
-        },
-        "live_until": 6311999
-      },
-      {
-        "entry": {
-          "last_modified_ledger_seq": 0,
-          "data": {
-            "contract_data": {
-              "ext": "v0",
-              "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAITA4",
-              "key": {
-                "ledger_key_nonce": {
-                  "nonce": "5806905060045992000"
                 }
               },
               "durability": "temporary",
@@ -1108,33 +1013,6 @@
               "key": {
                 "vec": [
                   {
-                    "symbol": "OrderUsed"
-                  },
-                  {
-                    "string": "order-1"
-                  }
-                ]
-              },
-              "durability": "persistent",
-              "val": {
-                "u64": "1"
-              }
-            }
-          },
-          "ext": "v0"
-        },
-        "live_until": 518400
-      },
-      {
-        "entry": {
-          "last_modified_ledger_seq": 0,
-          "data": {
-            "contract_data": {
-              "ext": "v0",
-              "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA2ZMN",
-              "key": {
-                "vec": [
-                  {
                     "symbol": "Remittance"
                   },
                   {
@@ -1150,7 +1028,7 @@
                       "symbol": "challenge_deadline"
                     },
                     "val": {
-                      "u64": "1796581020"
+                      "u64": "0"
                     }
                   },
                   {
@@ -1181,9 +1059,7 @@
                     "key": {
                       "symbol": "gaian_order_id"
                     },
-                    "val": {
-                      "string": "order-1"
-                    }
+                    "val": "void"
                   },
                   {
                     "key": {
@@ -1246,7 +1122,7 @@
                       "symbol": "paid_local_minor"
                     },
                     "val": {
-                      "i128": "169250"
+                      "i128": "0"
                     }
                   },
                   {
@@ -1294,7 +1170,7 @@
                       "symbol": "spread_paid_bps"
                     },
                     "val": {
-                      "i128": "61"
+                      "i128": "0"
                     }
                   },
                   {
@@ -1304,7 +1180,7 @@
                     "val": {
                       "vec": [
                         {
-                          "symbol": "Paid"
+                          "symbol": "Funded"
                         }
                       ]
                     }
@@ -1590,7 +1466,7 @@
                                 "symbol": "evidence"
                               },
                               "val": {
-                                "string": "order-1"
+                                "string": ""
                               }
                             },
                             {
@@ -1598,7 +1474,7 @@
                                 "symbol": "status"
                               },
                               "val": {
-                                "string": "paid"
+                                "string": "pending"
                               }
                             }
                           ]

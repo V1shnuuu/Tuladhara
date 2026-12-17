@@ -611,7 +611,7 @@
                   "u64": "1"
                 },
                 {
-                  "i128": "0"
+                  "i128": "169250"
                 }
               ]
             }
@@ -1211,7 +1211,7 @@
                       "symbol": "delivered_local_minor"
                     },
                     "val": {
-                      "i128": "0"
+                      "i128": "169250"
                     }
                   },
                   {
@@ -1349,7 +1349,7 @@
                     "val": {
                       "vec": [
                         {
-                          "symbol": "Disputed"
+                          "symbol": "Delivered"
                         }
                       ]
                     }
@@ -1551,7 +1551,7 @@
                             "symbol": "is_disputed"
                           },
                           "val": {
-                            "bool": true
+                            "bool": false
                           }
                         },
                         {
@@ -1559,7 +1559,7 @@
                             "symbol": "reason"
                           },
                           "val": {
-                            "string": "Recipient reported a shortfall"
+                            "string": ""
                           }
                         },
                         {

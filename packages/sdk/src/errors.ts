@@ -47,6 +47,10 @@ export const CONTRACT_ERRORS: Record<number, { name: string; message: string }> 
   314: { name: "ResolutionMismatch", message: "The split must add up to the amount in escrow." },
   315: { name: "NotFound", message: "No payment with that number." },
   316: { name: "Overflow", message: "That amount is too large." },
+  317: {
+    name: "DisputeWindowOpen",
+    message: "The arbiter still has time to resolve this dispute.",
+  },
   401: { name: "NotAdmin", message: "Only the administrator can do that." },
   402: { name: "AlreadyBound", message: "The escrow agent is already bound." },
   403: { name: "NotBound", message: "The escrow agent is not set up yet." },

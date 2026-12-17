@@ -314,6 +314,23 @@ fn shortfall_dispute_resolved_by_arbiter() {
 }
 
 #[test]
+fn silent_arbiter_cannot_lock_a_dispute() {
+    let w = World::new();
+    let start = w.usdc.balance(&w.sender);
+    let id = w.paid("order-1");
+    w.remit.attest_delivery(&w.recipient, &id, &0);
+    assert_eq!(w.remit.get(&id).challenge_deadline, T0 + ARBITER_WINDOW_SECS);
+    w.advance(ARBITER_WINDOW_SECS);
+    assert_eq!(w.remit.try_refund_disputed(&id), Err(Ok(Error::DisputeWindowOpen)));
+    w.advance(1);
+    w.remit.refund_disputed(&id);
+    assert_eq!(w.state(id), State::Refunded);
+    assert_eq!(w.usdc.balance(&w.sender), start - fee(USDC_50));
+    assert_eq!(w.usdc.balance(&w.operator), 0);
+    assert_eq!(w.remit.try_resolve(&w.arbiter, &id, &USDC_50, &0), Err(Ok(Error::BadState)));
+}
+
+#[test]
 fn arbiter_may_return_everything_to_the_sender() {
     let w = World::new();
     let id = w.paid("order-1");
@@ -486,9 +503,10 @@ enum Call {
     FinalizeUnchallenged,
     Refund,
     Resolve,
+    RefundDisputed,
 }
 
-const ALL_CALLS: [Call; 8] = [
+const ALL_CALLS: [Call; 9] = [
     Call::Attach,
     Call::Fund,
     Call::MarkPaid,
@@ -497,6 +515,7 @@ const ALL_CALLS: [Call; 8] = [
     Call::FinalizeUnchallenged,
     Call::Refund,
     Call::Resolve,
+    Call::RefundDisputed,
 ];
 
 /// Which call is legal from which state (spec 3.3). Time guards are satisfied
@@ -512,6 +531,7 @@ fn legal(state: State, call: Call) -> bool {
             | (State::Paid, Call::FinalizeUnchallenged)
             | (State::Delivered, Call::Finalize)
             | (State::Disputed, Call::Resolve)
+            | (State::Disputed, Call::RefundDisputed)
     )
 }
 
@@ -525,6 +545,7 @@ fn invoke(w: &World, id: u64, call: Call, order: &str) -> Result<(), Error> {
         Call::FinalizeUnchallenged => w.remit.try_finalize_unchallenged(&id).map(|_| ()),
         Call::Refund => w.remit.try_refund_unpaid(&id).map(|_| ()),
         Call::Resolve => w.remit.try_resolve(&w.arbiter, &id, &USDC_50, &0).map(|_| ()),
+        Call::RefundDisputed => w.remit.try_refund_disputed(&id).map(|_| ()),
     };
     match r {
         Ok(_) => Ok(()),

@@ -37,7 +37,11 @@ pub enum Error {
     ResolutionMismatch = 314,
     NotFound = 315,
     Overflow = 316,
+    DisputeWindowOpen = 317,
 }
+
+/// How long the arbiter has to resolve a dispute. After it, anyone may return the funds to the sender.
+pub const ARBITER_WINDOW_SECS: u64 = 7 * 24 * 60 * 60;
 
 /// Deployment configuration. Escrow `admin` and `platform` roles are given to
 /// the receipts contract, which has no code path that calls an escrow, so no
@@ -442,6 +446,12 @@ impl RemittanceContract {
             Delivered { id, at: env.ledger().timestamp() }.publish(&env);
         } else {
             open_dispute(&env, &r, "Recipient reported a shortfall");
+            // Once disputed, `challenge_deadline` is the arbiter's deadline (see `refund_disputed`).
+            r.challenge_deadline = env
+                .ledger()
+                .timestamp()
+                .checked_add(ARBITER_WINDOW_SECS)
+                .ok_or(Error::Overflow)?;
             r.state = State::Disputed;
             save(&env, &r);
             Disputed { id, at: env.ledger().timestamp() }.publish(&env);
@@ -490,6 +500,27 @@ impl RemittanceContract {
             return Err(Error::PayWindowOpen);
         }
         open_dispute(&env, &r, "Payout window closed");
+        EscrowAgentClient::new(&env, &cfg.escrow_agent).resolve(
+            &escrow_of(&r),
+            &cfg.trustless_work_fee_to,
+            &map![&env, (r.sender.clone(), r.usdc_amount)],
+        );
+        r.state = State::Refunded;
+        r.closed_at = env.ledger().timestamp();
+        save(&env, &r);
+        Refunded { id, at: r.closed_at }.publish(&env);
+        Ok(())
+    }
+
+    /// Anyone may return the sender's funds when the arbiter has not resolved a dispute in time,
+    /// so a missing arbiter cannot lock them.
+    pub fn refund_disputed(env: Env, id: u64) -> Result<(), Error> {
+        let cfg = config(&env);
+        let mut r = load(&env, id)?;
+        expect_state(&r, State::Disputed)?;
+        if env.ledger().timestamp() <= r.challenge_deadline {
+            return Err(Error::DisputeWindowOpen);
+        }
         EscrowAgentClient::new(&env, &cfg.escrow_agent).resolve(
             &escrow_of(&r),
             &cfg.trustless_work_fee_to,

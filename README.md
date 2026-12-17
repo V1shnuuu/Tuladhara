@@ -144,6 +144,7 @@ stateDiagram-v2
     Paid --> Finalized: finalize_unchallenged (after the challenge window)
     Delivered --> Finalized: finalize
     Disputed --> Resolved: resolve (arbiter splits the escrow)
+    Disputed --> Refunded: refund_disputed (arbiter silent for 7 days)
     Finalized --> [*]
     Resolved --> [*]
     Refunded --> [*]
