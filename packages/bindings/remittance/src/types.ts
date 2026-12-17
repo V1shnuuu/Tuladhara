@@ -30,7 +30,8 @@ export const Error = {
   313 : { message: "BelowGuarantee" },
   314 : { message: "ResolutionMismatch" },
   315 : { message: "NotFound" },
-  316 : { message: "Overflow" }
+  316 : { message: "Overflow" },
+  317 : { message: "DisputeWindowOpen" }
 }
 
 /**

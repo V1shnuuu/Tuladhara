@@ -38,7 +38,7 @@ The first transfer, step by step (2 USDC, quoted ฿67.39 against a ฿67.73 mar
 [family confirms](https://stellar.expert/explorer/testnet/tx/eb1509df1490803ec7dbc5548c4011647d9d07fc2e556247d0c016ad6b11e09c) ·
 [finalize and receipt](https://stellar.expert/explorer/testnet/tx/cd6bea8114b2a7b4775560b9d26e6f5fe7fce4fa1c16e758f1be3a106b3a4c84).
 A shortfall resolved by the arbiter: [resolve](https://stellar.expert/explorer/testnet/tx/12f9019ab8cb9148bfd59337ee36e9c2667c5336386f5eac3329d973e8c95e9f).
-Every receipt so far: [receipts contract](https://stellar.expert/explorer/testnet/contract/CCEIVRN3VCL2A3BIFH7MMTJWPSYH2LINHJO4Q3ATIU63KT4Z5L3PTZUB).
+Every receipt so far: [receipts contract](https://stellar.expert/explorer/testnet/contract/CC3KW6EQAYABRERGKESUE2VLWJAFA7LXDU7DVIJXDTU3VQEHKCOZZMTR).
 The latest scripted run, with every transaction it sent: [docs/DEMO.md](docs/DEMO.md).
 
 Why it is built this way: [architecture decision records](docs/adr/README.md).
@@ -210,10 +210,10 @@ flowchart LR
 
 | Contract                              | Address                                                                                                                                                                 |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| remittance                            | [`CCKZYKGKLOWRGT7AEGPFJESS6I5XN3EZXXLVSS3VFIL77Y23IKE4HTUL`](https://stellar.expert/explorer/testnet/contract/CCKZYKGKLOWRGT7AEGPFJESS6I5XN3EZXXLVSS3VFIL77Y23IKE4HTUL) |
-| rate_guard                            | [`CBXFR7JYNVBRZC3ULUAI6U7Z62CIVT676KZ5NDMMQCRZCT6LCHJQTEHU`](https://stellar.expert/explorer/testnet/contract/CBXFR7JYNVBRZC3ULUAI6U7Z62CIVT676KZ5NDMMQCRZCT6LCHJQTEHU) |
-| receipts                              | [`CCEIVRN3VCL2A3BIFH7MMTJWPSYH2LINHJO4Q3ATIU63KT4Z5L3PTZUB`](https://stellar.expert/explorer/testnet/contract/CCEIVRN3VCL2A3BIFH7MMTJWPSYH2LINHJO4Q3ATIU63KT4Z5L3PTZUB) |
-| escrow_agent                          | [`CBETMFGA4GOJKBR4DIVODH42CPN7DD3HXXH3NELCLQMUX6KJVGZHBXBR`](https://stellar.expert/explorer/testnet/contract/CBETMFGA4GOJKBR4DIVODH42CPN7DD3HXXH3NELCLQMUX6KJVGZHBXBR) |
+| remittance                            | [`CAA6WIW7KEJHVJMBH664KIOQ3HBXQTJLTGIMXIFQD2CRB2B3PS7E63T7`](https://stellar.expert/explorer/testnet/contract/CAA6WIW7KEJHVJMBH664KIOQ3HBXQTJLTGIMXIFQD2CRB2B3PS7E63T7) |
+| rate_guard                            | [`CDRZQXH4JDIDR4UCILCHB3XCKKXI4AMJ3BPUCX6U4TFIVFDQHUX2CLBY`](https://stellar.expert/explorer/testnet/contract/CDRZQXH4JDIDR4UCILCHB3XCKKXI4AMJ3BPUCX6U4TFIVFDQHUX2CLBY) |
+| receipts                              | [`CC3KW6EQAYABRERGKESUE2VLWJAFA7LXDU7DVIJXDTU3VQEHKCOZZMTR`](https://stellar.expert/explorer/testnet/contract/CC3KW6EQAYABRERGKESUE2VLWJAFA7LXDU7DVIJXDTU3VQEHKCOZZMTR) |
+| escrow_agent                          | [`CBZOXYWFMHCWZZ6X6QAWM47NWEADXMQM7T3JXU55LRYJGNYYTY7O2G2Z`](https://stellar.expert/explorer/testnet/contract/CBZOXYWFMHCWZZ6X6QAWM47NWEADXMQM7T3JXU55LRYJGNYYTY7O2G2Z) |
 | Trustless Work escrow wasm (uploaded) | `d7b5b8d4f00e654b51b117a0c656cf6e43db73026d80c900480cef1e2c4bff50`                                                                                                      |
 
 Wiring and parameters (THB corridor enabled with 2 minor decimals, 600 s maximum oracle age, 200 USDC cap, 1 h pay window, 24 h challenge window) are recorded in [`deployments/testnet.json`](deployments/testnet.json). Redeploy with `pnpm --filter @tuladhara/scripts run deploy`; keys stay in the Stellar CLI keystore.

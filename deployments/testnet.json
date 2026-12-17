@@ -1,11 +1,11 @@
 {
   "network": "testnet",
-  "deployedAt": "2026-12-07T12:46:23.452Z",
+  "deployedAt": "2026-12-17T03:46:13.117Z",
   "contracts": {
-    "remittance": "CCKZYKGKLOWRGT7AEGPFJESS6I5XN3EZXXLVSS3VFIL77Y23IKE4HTUL",
-    "rateGuard": "CBXFR7JYNVBRZC3ULUAI6U7Z62CIVT676KZ5NDMMQCRZCT6LCHJQTEHU",
-    "receipts": "CCEIVRN3VCL2A3BIFH7MMTJWPSYH2LINHJO4Q3ATIU63KT4Z5L3PTZUB",
-    "escrowAgent": "CBETMFGA4GOJKBR4DIVODH42CPN7DD3HXXH3NELCLQMUX6KJVGZHBXBR"
+    "remittance": "CAA6WIW7KEJHVJMBH664KIOQ3HBXQTJLTGIMXIFQD2CRB2B3PS7E63T7",
+    "rateGuard": "CDRZQXH4JDIDR4UCILCHB3XCKKXI4AMJ3BPUCX6U4TFIVFDQHUX2CLBY",
+    "receipts": "CC3KW6EQAYABRERGKESUE2VLWJAFA7LXDU7DVIJXDTU3VQEHKCOZZMTR",
+    "escrowAgent": "CBZOXYWFMHCWZZ6X6QAWM47NWEADXMQM7T3JXU55LRYJGNYYTY7O2G2Z"
   },
   "escrowWasmHash": "d7b5b8d4f00e654b51b117a0c656cf6e43db73026d80c900480cef1e2c4bff50",
   "passkeyWalletWasmHash": "5d388558656b2748b7adfc97055b0e709a49ab262874a3f150458c9c34e6149f",
@@ -33,9 +33,9 @@
   "smokeCheck": {
     "fn": "rate_guard.evaluate(THB, 1 USDC, 0)",
     "result": {
-      "oracle_local_minor": "3386",
-      "oracle_price": "2953660153559",
-      "oracle_timestamp": 1796647500,
+      "oracle_local_minor": "3400",
+      "oracle_price": "2942033367231",
+      "oracle_timestamp": 1797479100,
       "spread_bps": "10000"
     }
   }
