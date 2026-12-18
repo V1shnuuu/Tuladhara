@@ -230,6 +230,9 @@ export function Home({ j }: { j: Journey }) {
             {stats.simulated > 0
               ? `${stats.simulated} receipt${stats.simulated === 1 ? "" : "s"} used a simulated payout, so ${stats.simulated === 1 ? "its" : "their"} spread is the quoted spread and is left out. `
               : ""}
+            {stats.unverified > 0
+              ? `${stats.unverified} receipt${stats.unverified === 1 ? "" : "s"} ${stats.unverified === 1 ? "has a payout that is" : "have payouts that are"} not verified and ${stats.unverified === 1 ? "is" : "are"} left out. `
+              : ""}
             The first payment paid out by the payout partner will set the average spread here.
             {market !== null
               ? ` At today’s rate, ${SAMPLE_USDC} USDC is ${formatThb(market)} at market.`

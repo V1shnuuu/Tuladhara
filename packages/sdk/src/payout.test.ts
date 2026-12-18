@@ -27,9 +27,9 @@ describe("simulated payouts", () => {
     expect(isSimulatedOrder("arb-1796733629917")).toBe(true);
   });
 
-  it("treats a partner order id as measured", () => {
-    expect(isSimulatedOrder("ord_01H8XGJWBWBAQ4ZP")).toBe(false);
-    expect(isSimulatedOrder("my-preview-order")).toBe(false);
+  it("does not treat an unknown order id as measured, since no partner is connected", () => {
+    expect(isSimulatedOrder("ord_01H8XGJWBWBAQ4ZP")).toBe(true);
+    expect(isSimulatedOrder("my-preview-order")).toBe(true);
   });
 
   it("classifies every kind of order id", () => {
@@ -38,7 +38,10 @@ describe("simulated payouts", () => {
     expect(payoutKind("preview-3-1")).toBe("simulated");
     expect(payoutKind("e2e-order-1-2")).toBe("simulated");
     expect(payoutKind(fystackOrderId(hash))).toBe("mpc-settled");
-    expect(payoutKind("ord_01H8XGJWBWBAQ4ZP")).toBe("measured");
+    expect(payoutKind("ord_01H8XGJWBWBAQ4ZP")).toBe("unverified");
+    expect(payoutKind("my-preview-order")).toBe("unverified");
+    expect(payoutKind("fystack-nothex")).toBe("unverified");
+    expect(payoutKind(`fystack-${"a".repeat(63)}`)).toBe("unverified");
   });
 
   it("counts an MPC-settled payout as not measured, since the baht leg is simulated", () => {

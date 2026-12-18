@@ -21,16 +21,20 @@ const EARLIER_SIMULATED_PREFIXES = ["e2e-order-", "arb-"];
  * What stands behind a payout record:
  * - "simulated": nothing was sent, so the spread is only the quoted spread.
  * - "mpc-settled": a Fystack MPC wallet sent the USDC on chain, but the baht leg is still simulated.
- * - "measured": any other id, i.e. a payout partner's own order id.
+ * - "unverified": any other id, including a malformed Fystack one. No payout partner is connected,
+ *   so nothing can vouch for it.
+ * - "measured": a payout partner's own order id. Nothing returns it until a partner is connected
+ *   and its ids can be recognised.
  */
-export type PayoutKind = "simulated" | "mpc-settled" | "measured";
+export type PayoutKind = "simulated" | "mpc-settled" | "measured" | "unverified";
 
 export function payoutKind(orderId: string | null | undefined): PayoutKind {
   if (!orderId) return "simulated";
-  if (orderId.startsWith(FYSTACK_ORDER_PREFIX)) return "mpc-settled";
+  if (orderId.startsWith(FYSTACK_ORDER_PREFIX))
+    return fystackTxHash(orderId) ? "mpc-settled" : "unverified";
   if ([SIMULATED_ORDER_PREFIX, ...EARLIER_SIMULATED_PREFIXES].some((p) => orderId.startsWith(p)))
     return "simulated";
-  return "measured";
+  return "unverified";
 }
 
 /** The order id recorded when a Fystack wallet settled the USDC leg; `txHash` is the on-chain hash. */
@@ -46,8 +50,8 @@ export function fystackTxHash(orderId: string | null | undefined): string | null
 }
 
 /**
- * True when the baht leg was not paid by a partner: it covers "simulated" and "mpc-settled" (a
- * missing id counts: nothing was measured). Only "measured" payouts count in the spread average.
+ * True when the baht leg was not measured: it covers every kind but "measured" (a missing id
+ * counts: nothing was measured). Only "measured" payouts count in the spread average.
  */
 export function isSimulatedOrder(orderId: string | null | undefined): boolean {
   return payoutKind(orderId) !== "measured";

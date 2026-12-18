@@ -3,9 +3,10 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useState, type ReactNode } from "react";
 import { txUrl } from "@/lib/chain";
-import { fystackTxHash, isSimulatedOrder } from "@tuladhara/sdk";
+import { fystackTxHash, payoutKind } from "@tuladhara/sdk";
 import { formatThb, formatTime, formatUsdc } from "@/lib/format";
 import type { Transfer, TransferState } from "@/lib/journey";
+import { refundOf } from "@/lib/rate";
 import type { Journey } from "../Experience";
 import { AnimatedNumber, Button, EASE, Icon, Pill, SplitHeadline } from "../ui";
 
@@ -54,18 +55,28 @@ function steps(t: Transfer, now: number): Step[] {
           ? "The payout partner did not pay within the window."
           : `Pay window ends ${formatTime(t.payWindowEndsAt)}.`,
     });
-    list.push(s("Refunded", "Funds returned", `Your ${formatUsdc(t.usdc)} is back with you.`));
+    list.push(
+      s(
+        "Refunded",
+        t.at.Refunded ? "Funds returned" : "Funds return to you",
+        t.at.Refunded
+          ? `${formatUsdc(refundOf(t.usdc).net)} is back with you, less the 0.3% escrow fee.`
+          : `If the payout does not happen, you can reclaim ${formatUsdc(refundOf(t.usdc).net)}: the escrow keeps 0.3%.`,
+      ),
+    );
   } else {
     list.push(
       s(
         "Paid",
         t.at.Paid ? "Paid out" : "Paying out",
         t.at.Paid
-          ? isSimulatedOrder(t.payoutOrderId)
-            ? t.mode === "testnet"
-              ? `${formatThb(t.paidMinor ?? 0n)} reported paid${fystackTxHash(t.payoutOrderId) ? ", and a Fystack MPC wallet sent the USDC leg on the testnet" : ""}. The contract re-checked it against the market; the baht transfer itself is simulated, so the spread stays the quoted one.`
-              : `${formatThb(t.paidMinor ?? 0n)} reported paid in this preview. Nothing was sent; the payout is simulated.`
-            : `${formatThb(t.paidMinor ?? 0n)} paid by the payout partner (order ${t.payoutOrderId}).`
+          ? payoutKind(t.payoutOrderId) === "unverified"
+            ? `${formatThb(t.paidMinor ?? 0n)} reported paid, but the payout is not verified (order ${t.payoutOrderId}); no payout partner is connected.`
+            : payoutKind(t.payoutOrderId) !== "measured"
+              ? t.mode === "testnet"
+                ? `${formatThb(t.paidMinor ?? 0n)} reported paid${fystackTxHash(t.payoutOrderId) ? ", and a Fystack MPC wallet sent the USDC leg on the testnet" : ""}. The contract re-checked it against the market; the baht transfer itself is simulated, so the spread stays the quoted one.`
+                : `${formatThb(t.paidMinor ?? 0n)} reported paid in this preview. Nothing was sent; the payout is simulated.`
+              : `${formatThb(t.paidMinor ?? 0n)} paid by the payout partner (order ${t.payoutOrderId}).`
           : `The payout partner is sending ${formatThb(t.quotedMinor)}.`,
       ),
     );
@@ -278,9 +289,9 @@ export function TrackScene({ j }: { j: Journey }) {
               >
                 {windowEnded ? (
                   <>
-                    You can reclaim your funds now.
+                    You can reclaim your funds now, less the 0.3% escrow fee.
                     <Button className="side-action" icon="refund" onClick={j.reclaim}>
-                      Reclaim {formatUsdc(t.usdc)}
+                      Reclaim {formatUsdc(refundOf(t.usdc).net)}
                     </Button>
                   </>
                 ) : (
@@ -306,8 +317,8 @@ export function TrackScene({ j }: { j: Journey }) {
               </SidePanel>
             ) : (
               <SidePanel key="wait" icon="lock" title="Held, not spent">
-                Your funds move only when your family is paid, or come back to you if the payout
-                does not happen.
+                Your funds move only when your family is paid, or come back to you, less the 0.3%
+                escrow fee, if the payout does not happen.
               </SidePanel>
             )}
           </AnimatePresence>

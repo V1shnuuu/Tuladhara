@@ -32,6 +32,18 @@ export function usdcToStroops(usdc: number): bigint {
   return BigInt(Math.round(usdc * 100)) * 10n ** BigInt(USDC_DECIMALS - 2);
 }
 
+/** The Trustless Work escrow keeps 0.3% when it settles a refund (rounded down, as the contract tests do). */
+export function escrowFeeStroops(amount: bigint): bigint {
+  return (amount * 30n) / 10_000n;
+}
+
+/** What a refund of `usdc` returns to the sender, and the escrow fee kept, as numbers for display. */
+export function refundOf(usdc: number): { net: number; fee: number } {
+  const gross = usdcToStroops(usdc);
+  const fee = escrowFeeStroops(gross);
+  return { net: Number(gross - fee) / 1e7, fee: Number(fee) / 1e7 };
+}
+
 export type Verdict = "within" | "at-limit" | "beyond";
 
 export interface Assessment {

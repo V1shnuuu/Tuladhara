@@ -9,6 +9,7 @@ import {
   spreadStats,
   suggestions,
   type Market,
+  type ReceiptView,
   type Transfer,
 } from "./journey";
 
@@ -91,8 +92,12 @@ describe("chain receipts", () => {
     expect(chainReceiptView(wire).settledTx).toBeNull();
   });
 
-  it("does not mark a receipt simulated when a payout partner order backs it", () => {
-    expect(chainReceiptView({ ...wire, orderId: "ord_01H8XGJWBWBAQ4ZP" }).simulated).toBe(false);
+  it("marks an id it cannot vouch for as unverified, not simulated", () => {
+    const r = chainReceiptView({ ...wire, orderId: "ord_01H8XGJWBWBAQ4ZP" });
+    expect(r.simulated).toBe(false);
+    expect(r.unverified).toBe(true);
+    expect(chainReceiptView({ ...wire, orderId: "fystack-nothex" }).unverified).toBe(true);
+    expect(chainReceiptView(wire).unverified).toBe(false);
   });
 
   it("keeps this session's copy of a payment the chain also lists, newest first", () => {
@@ -141,7 +146,9 @@ describe("session receipts", () => {
   it("is simulated until a payout partner order is recorded", () => {
     expect(receiptOf({ ...base, payoutOrderId: null }, 1).simulated).toBe(true);
     expect(receiptOf({ ...base, payoutOrderId: "preview-3-1" }, 1).simulated).toBe(true);
-    expect(receiptOf({ ...base, payoutOrderId: "ord_01H8" }, 1).simulated).toBe(false);
+    const unknown = receiptOf({ ...base, payoutOrderId: "ord_01H8" }, 1);
+    expect(unknown.simulated).toBe(false);
+    expect(unknown.unverified).toBe(true);
   });
 });
 
@@ -174,14 +181,23 @@ describe("spread statistics", () => {
     orderId: "ord_real" as string | null,
   };
 
-  it("averages only receipts backed by a payout partner order, weighted by volume", () => {
-    const measured = chainReceiptView(wire); // 2 USDC, 50 bps
-    const bigger = chainReceiptView({
-      ...wire,
-      id: "2",
-      usdcStroops: "60000000",
-      deliveredMinor: "9900",
-    }); // 6 USDC, 100 bps
+  // No partner is connected, so no order id is measured yet: build measured receipts directly.
+  const asMeasured = (r: ReceiptView): ReceiptView => ({
+    ...r,
+    simulated: false,
+    unverified: false,
+  });
+
+  it("averages only measured receipts, weighted by volume", () => {
+    const measured = asMeasured(chainReceiptView(wire)); // 2 USDC, 50 bps
+    const bigger = asMeasured(
+      chainReceiptView({
+        ...wire,
+        id: "2",
+        usdcStroops: "60000000",
+        deliveredMinor: "9900",
+      }),
+    ); // 6 USDC, 100 bps
     const simulated = chainReceiptView({
       ...wire,
       id: "3",
@@ -192,6 +208,7 @@ describe("spread statistics", () => {
     expect(s).toEqual({
       measured: 2,
       simulated: 1,
+      unverified: 0,
       volume: 8,
       averageBps: Math.round((2 * 50 + 6 * 100) / 8),
     });
@@ -202,6 +219,19 @@ describe("spread statistics", () => {
       chainReceiptView({ ...wire, orderId: "preview-1-1" }),
       chainReceiptView({ ...wire, id: "2", orderId: null }),
     ]);
-    expect(s).toEqual({ measured: 0, simulated: 2, volume: 0, averageBps: null });
+    expect(s).toEqual({ measured: 0, simulated: 2, unverified: 0, volume: 0, averageBps: null });
+  });
+
+  it("keeps an unknown order id out of the average and counts it apart from simulated", () => {
+    const measured = asMeasured(chainReceiptView(wire)); // 2 USDC, 50 bps
+    const unknown = chainReceiptView({ ...wire, id: "4", deliveredMinor: "9000" }); // order "ord_real"
+    expect(unknown.unverified).toBe(true);
+    expect(spreadStats([measured, unknown])).toEqual({
+      measured: 1,
+      simulated: 0,
+      unverified: 1,
+      volume: 2,
+      averageBps: 50,
+    });
   });
 });

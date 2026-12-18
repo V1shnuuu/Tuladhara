@@ -96,7 +96,7 @@ test("payout times out and the sender reclaims", async ({ page }) => {
   await page.getByRole("button", { name: /^Reclaim/ }).click({ timeout: 30_000 });
   await page.getByRole("button", { name: "View receipt" }).click({ timeout: 10_000 });
   await expect(page.getByRole("heading", { name: "Your money came back." })).toBeVisible();
-  await expect(page.getByRole("img", { name: "refunded in full" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "refunded less fee" })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

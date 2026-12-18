@@ -6,6 +6,7 @@ import { accountUrl, txUrl } from "@/lib/chain";
 import { CONTRACTS, NETWORK } from "@/lib/config";
 import { formatDate, formatPercent, formatThb, formatUsdc, shortId } from "@/lib/format";
 import type { ReceiptView } from "@/lib/journey";
+import { refundOf } from "@/lib/rate";
 import type { Journey } from "../Experience";
 import { SpreadMeter } from "../SpreadMeter";
 import { Button, SplitHeadline } from "../ui";
@@ -14,7 +15,7 @@ const STAMPS = {
   Recipient: { lines: ["CONFIRMED", "BY FAMILY"], tone: "accent" },
   Optimistic: { lines: ["CONFIRMED", "AUTOMATICALLY"], tone: "info" },
   Arbiter: { lines: ["DECIDED BY", "REVIEWER"], tone: "caution" },
-  Refunded: { lines: ["REFUNDED", "IN FULL"], tone: "neutral" },
+  Refunded: { lines: ["REFUNDED", "LESS FEE"], tone: "neutral" },
 } as const;
 
 function Stamp({ kind }: { kind: keyof typeof STAMPS }) {
@@ -71,7 +72,7 @@ export function ReceiptScene({ j }: { j: Journey }) {
           text={
             r.refunded
               ? "Your money came back."
-              : r.simulated
+              : r.simulated || r.unverified
                 ? "Here is the record of this payment."
                 : "Here is what really arrived."
           }
@@ -100,7 +101,7 @@ export function ReceiptScene({ j }: { j: Journey }) {
             {r.refunded ? "Returned to you" : `${r.recipient.holderName ?? "Your family"} received`}
           </p>
           <p className="receipt__amount tabular">
-            {r.refunded ? formatUsdc(r.usdc) : formatThb(r.deliveredMinor ?? 0n)}
+            {r.refunded ? formatUsdc(refundOf(r.usdc).net) : formatThb(r.deliveredMinor ?? 0n)}
           </p>
           <Stamp kind={kind} />
           <div className="receipt__rows">
@@ -111,13 +112,22 @@ export function ReceiptScene({ j }: { j: Journey }) {
               v={`${formatThb(r.quotedMinor)} · ${formatPercent(r.spreadOpenBps)} under`}
             />
             <Line k="Guaranteed at least" v={formatThb(r.floorMinor)} />
+            {r.refunded ? (
+              <Line k="Escrow fee (0.3%)" v={formatUsdc(refundOf(r.usdc).fee)} />
+            ) : null}
             {r.paidMinor !== null ? <Line k="Paid out" v={formatThb(r.paidMinor)} /> : null}
             {r.deliveredMinor !== null ? (
               <Line k="Arrived" v={formatThb(r.deliveredMinor)} />
             ) : null}
             {r.spreadPaidBps !== null ? (
               <Line
-                k={r.simulated ? "Quoted spread (payout simulated)" : "Real spread"}
+                k={
+                  r.simulated
+                    ? "Quoted spread (payout simulated)"
+                    : r.unverified
+                      ? "Spread (payout not verified)"
+                      : "Real spread"
+                }
                 v={formatPercent(r.spreadPaidBps)}
                 strong
               />
@@ -197,6 +207,14 @@ export function ReceiptScene({ j }: { j: Journey }) {
           </p>
         ) : null}
 
+        {r.unverified && r.deliveredMinor !== null ? (
+          <p className="footnote receipt__chain">
+            The payout is not verified: its order id is not one this app can confirm, and no payout
+            partner is connected. The spread above is not a confirmed measurement, and this receipt
+            is left out of the Spread Board average.
+          </p>
+        ) : null}
+
         {r.settledTx ? (
           <p className="footnote receipt__chain">
             The USDC leg was sent on the Stellar testnet by a Fystack MPC wallet (two of three nodes
@@ -210,7 +228,13 @@ export function ReceiptScene({ j }: { j: Journey }) {
 
         {r.deliveredMinor !== null && r.spreadPaidBps !== null ? (
           <SpreadMeter
-            title={r.simulated ? "The quoted spread (payout simulated)" : "The real spread"}
+            title={
+              r.simulated
+                ? "The quoted spread (payout simulated)"
+                : r.unverified
+                  ? "The spread (payout not verified)"
+                  : "The real spread"
+            }
             marketMinor={r.marketMinor}
             quotedMinor={r.deliveredMinor}
             spreadBps={r.spreadPaidBps}
@@ -255,7 +279,7 @@ function summary(r: ReceiptView): string {
     `Tuladhara receipt ${r.id}`,
     `Sent ${formatUsdc(r.usdc)}; market ${formatThb(r.marketMinor)}; offer ${formatThb(r.quotedMinor)} (${formatPercent(r.spreadOpenBps)} under)`,
     r.deliveredMinor !== null
-      ? `Arrived ${formatThb(r.deliveredMinor)}; ${r.simulated ? "quoted spread (payout simulated)" : "real spread"} ${formatPercent(r.spreadPaidBps ?? 0)}`
-      : "Refunded in full",
+      ? `Arrived ${formatThb(r.deliveredMinor)}; ${r.simulated ? "quoted spread (payout simulated)" : r.unverified ? "spread (payout not verified)" : "real spread"} ${formatPercent(r.spreadPaidBps ?? 0)}`
+      : `Refunded ${formatUsdc(refundOf(r.usdc).net)}, less the ${formatUsdc(refundOf(r.usdc).fee)} (0.3%) escrow fee`,
   ].join("\n");
 }

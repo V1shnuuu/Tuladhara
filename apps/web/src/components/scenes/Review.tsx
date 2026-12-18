@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CONTRACTS, LIMITS, NETWORK, REFLECTOR_FIAT_TESTNET } from "@/lib/config";
 import { formatDate, formatPercent, formatThb, formatUsdc, shortId } from "@/lib/format";
 import { thbPerUsd } from "@/lib/journey";
+import { refundOf } from "@/lib/rate";
 import type { Journey } from "../Experience";
 import { SpreadMeter } from "../SpreadMeter";
 import { AnimatedNumber, Button, Countdown, EASE, Icon, SplitHeadline } from "../ui";
@@ -76,7 +77,9 @@ export function ReviewScene({ j }: { j: Journey }) {
         <p>
           <strong>If it fails, you can reclaim your funds.</strong> Your {formatUsdc(j.usdc)} is
           held, not spent, until your family is paid. If the payout does not happen within 1 hour,
-          you can take it back{j.mode === "testnet" ? " from the contract yourself" : ""}.
+          you can take it back{j.mode === "testnet" ? " from the contract yourself" : ""}. The
+          escrow keeps a 0.3% fee on a refund ({formatUsdc(refundOf(j.usdc).fee)}), so{" "}
+          {formatUsdc(refundOf(j.usdc).net)} comes back.
         </p>
       </div>
 

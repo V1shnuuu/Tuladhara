@@ -1,4 +1,4 @@
-import { fystackTxHash, isSimulatedOrder } from "@tuladhara/sdk";
+import { fystackTxHash, payoutKind } from "@tuladhara/sdk";
 import type { Recipient } from "./promptpay";
 import { oracleLocalMinor, spreadBps, usdcToStroops } from "./rate";
 import { CORRIDOR, DEMO_SPREAD_BPS } from "./config";
@@ -97,6 +97,8 @@ export interface ReceiptView {
   spreadPaidBps: number | null;
   /** True when the baht payout was simulated: then the spread is the quoted spread, not a measured one. */
   simulated: boolean;
+  /** True when the payout order id is not one this app can vouch for: neither simulated nor from a connected partner. */
+  unverified: boolean;
   /** The Stellar tx hash of the USDC leg when a Fystack MPC wallet sent it; the baht leg is still simulated. */
   settledTx: string | null;
   basis: DeliveryBasis | null;
@@ -125,6 +127,11 @@ export interface ChainReceiptWire {
   orderId: string | null;
 }
 
+function isSimulated(orderId: string | null): boolean {
+  const kind = payoutKind(orderId);
+  return kind === "simulated" || kind === "mpc-settled";
+}
+
 export function chainReceiptId(id: bigint | string): string {
   return `#${id.toString()}`;
 }
@@ -146,7 +153,8 @@ export function chainReceiptView(w: ChainReceiptWire): ReceiptView {
     deliveredMinor: delivered,
     spreadOpenBps: w.spreadOpenBps,
     spreadPaidBps: Number(spreadBps(market, delivered)),
-    simulated: isSimulatedOrder(w.orderId),
+    simulated: isSimulated(w.orderId),
+    unverified: payoutKind(w.orderId) === "unverified",
     settledTx: fystackTxHash(w.orderId),
     basis: w.basis,
     refunded: false,
@@ -181,6 +189,8 @@ export interface SpreadStats {
   measured: number;
   /** Receipts closed with a simulated payout: their spread is the quoted spread, so they are left out of the average. */
   simulated: number;
+  /** Receipts whose payout order id could not be verified: also left out of the average. */
+  unverified: number;
   /** USDC sent in the measured receipts. */
   volume: number;
   /** Volume-weighted average spread of the measured receipts, in bps; null when there are none. */
@@ -190,10 +200,15 @@ export interface SpreadStats {
 export function spreadStats(receipts: ReceiptView[]): SpreadStats {
   let measured = 0;
   let simulated = 0;
+  let unverified = 0;
   let volume = 0;
   let weighted = 0;
   for (const r of receipts) {
     if (r.spreadPaidBps === null) continue;
+    if (r.unverified) {
+      unverified += 1;
+      continue;
+    }
     if (r.simulated) {
       simulated += 1;
       continue;
@@ -205,6 +220,7 @@ export function spreadStats(receipts: ReceiptView[]): SpreadStats {
   return {
     measured,
     simulated,
+    unverified,
     volume,
     averageBps: volume > 0 ? Math.round(weighted / volume) : null,
   };
@@ -251,7 +267,8 @@ export function receiptOf(t: Transfer, closedAt: number): ReceiptView {
     deliveredMinor: delivered,
     spreadOpenBps: t.spreadOpenBps,
     spreadPaidBps: delivered === null ? null : Number(spreadBps(t.marketMinor, delivered)),
-    simulated: isSimulatedOrder(t.payoutOrderId),
+    simulated: isSimulated(t.payoutOrderId),
+    unverified: payoutKind(t.payoutOrderId) === "unverified",
     settledTx: fystackTxHash(t.payoutOrderId),
     basis: t.basis,
     refunded: t.state === "Refunded",

@@ -34,7 +34,8 @@ export function BoardScene({ j }: { j: Journey }) {
           Every confirmed payment leaves a receipt with its spread: what arrived, measured against
           the market rate at send. A receipt is marked simulated when the baht payout was not made
           by the payout partner; its spread is then the quoted spread, so it is left out of the
-          average.
+          average. A receipt whose payout order id cannot be verified is marked not verified and is
+          left out too.
         </p>
       </div>
 
@@ -69,6 +70,12 @@ export function BoardScene({ j }: { j: Journey }) {
             <p className="alert alert--info">
               <Icon name="info" /> {stats.simulated} of {settled.length} receipts used a simulated
               payout. They are listed below but not counted in the average.
+            </p>
+          ) : null}
+          {stats.unverified > 0 ? (
+            <p className="alert alert--info">
+              <Icon name="info" /> {stats.unverified} of {settled.length} receipts have a payout
+              that is not verified. They are listed below but not counted in the average.
             </p>
           ) : null}
           {stats.measured > 0 && stats.measured < 20 ? (
@@ -116,16 +123,16 @@ export function BoardScene({ j }: { j: Journey }) {
               <div
                 className="bars"
                 role="img"
-                aria-label={`Spreads: ${shown.map((r) => `${formatPercent(r.spreadPaidBps ?? 0)}${r.simulated ? " (simulated payout)" : ""}`).join(", ")}`}
+                aria-label={`Spreads: ${shown.map((r) => `${formatPercent(r.spreadPaidBps ?? 0)}${r.simulated ? " (simulated payout)" : r.unverified ? " (payout not verified)" : ""}`).join(", ")}`}
               >
                 {[...shown].reverse().map((r, i) => (
                   <motion.span
                     key={r.id}
-                    className={`bars__bar ${(r.spreadPaidBps ?? 0) > r.spreadOpenBps ? "is-worse" : ""} ${r.simulated ? "is-simulated" : ""}`}
+                    className={`bars__bar ${(r.spreadPaidBps ?? 0) > r.spreadOpenBps ? "is-worse" : ""} ${r.simulated || r.unverified ? "is-simulated" : ""}`}
                     initial={{ scaleY: 0 }}
                     animate={{ scaleY: Math.max(0.04, Math.abs(r.spreadPaidBps ?? 0) / maxBps) }}
                     transition={{ duration: 0.8, ease: EASE, delay: i * 0.05 }}
-                    title={`${formatPercent(r.spreadPaidBps ?? 0)}${r.simulated ? " (simulated payout)" : ""}`}
+                    title={`${formatPercent(r.spreadPaidBps ?? 0)}${r.simulated ? " (simulated payout)" : r.unverified ? " (payout not verified)" : ""}`}
                   />
                 ))}
               </div>
@@ -155,6 +162,7 @@ export function BoardScene({ j }: { j: Journey }) {
                       <td className="tabular">
                         {formatPercent(r.spreadPaidBps ?? 0)}
                         {r.simulated ? <span className="muted"> · simulated</span> : null}
+                        {r.unverified ? <span className="muted"> · not verified</span> : null}
                         {r.settledTx ? (
                           <>
                             {" · "}
