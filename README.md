@@ -8,7 +8,7 @@ Tuladhara sends USDC on Stellar to a family member in Thailand, paid out in Thai
 
 [![CI](https://github.com/V1shnuuu/Tuladhara/actions/workflows/ci.yml/badge.svg)](https://github.com/V1shnuuu/Tuladhara/actions/workflows/ci.yml) ![Rust](https://img.shields.io/badge/contracts-Rust%20%2F%20Soroban-B7410E) ![TypeScript](https://img.shields.io/badge/app-TypeScript%20%2F%20React-3178C6) ![Network](https://img.shields.io/badge/network-Stellar%20testnet-0E7A5F) ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
-**Live demo: [tuladhara.vercel.app](https://tuladhara.vercel.app/)** (the instant preview runs in your browser; real Stellar testnet transfers need the operator key, see [Deploy the web app](#deploy-the-web-app)). Demo video: [watch on YouTube](https://youtu.be/zOD0Uz90a98). Fystack MPC leg: [how it works and how to run it](docs/FYSTACK.md).
+**Live demo: [tuladhara.vercel.app](https://tuladhara.vercel.app/)** (runs real Stellar testnet transfers, or an instant preview in your browser). **What is real, what is simulated, and how to check: [docs/EVIDENCE.md](docs/EVIDENCE.md).** Demo video: [watch on YouTube](https://youtu.be/zOD0Uz90a98). Fystack MPC leg: [how it works and how to run it](docs/FYSTACK.md).
 
 ![Home: the live market rate and a spread check against it](docs/screenshots/01-home.webp)
 
@@ -30,15 +30,15 @@ A real transfer on Stellar testnet, through the web app: every step is a transac
 | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | ![How you'll approve: passkey, test wallet or Freighter](docs/screenshots/12-passkey-review.webp) | ![Home on a phone in the dark theme](docs/screenshots/09-mobile-dark.webp) |
 
-The first transfer, step by step (2 USDC, quoted ฿67.39 against a ฿67.73 market, 0.51% under):
+The first transfer, on the previous contracts, step by step (2 USDC, quoted ฿67.39 against a ฿67.73 market, 0.51% under):
 [open](https://stellar.expert/explorer/testnet/tx/c9c93578bd5ed3af98cb90c9dada0319c032d6bec7f9d016e1dd1a7123c17188) ·
 [attach escrow](https://stellar.expert/explorer/testnet/tx/1345e9065d67c32612aa7f3666d54442c3f84bf4a9ee0a94e3672925958f0ae9) ·
 [fund](https://stellar.expert/explorer/testnet/tx/486ee9f8962817551b0c12c2366f465cfd7f9156ad562a6251ebee129eb8025e) ·
 [mark paid](https://stellar.expert/explorer/testnet/tx/0a0605ae216ab77ea2fabd9090b61630904298eaf999208510930707b6a0aff4) ·
 [family confirms](https://stellar.expert/explorer/testnet/tx/eb1509df1490803ec7dbc5548c4011647d9d07fc2e556247d0c016ad6b11e09c) ·
 [finalize and receipt](https://stellar.expert/explorer/testnet/tx/cd6bea8114b2a7b4775560b9d26e6f5fe7fce4fa1c16e758f1be3a106b3a4c84).
-A shortfall resolved by the arbiter: [resolve](https://stellar.expert/explorer/testnet/tx/12f9019ab8cb9148bfd59337ee36e9c2667c5336386f5eac3329d973e8c95e9f).
-Every receipt so far: [receipts contract](https://stellar.expert/explorer/testnet/contract/CC3KW6EQAYABRERGKESUE2VLWJAFA7LXDU7DVIJXDTU3VQEHKCOZZMTR).
+A shortfall resolved by the arbiter, also on the previous contracts: [resolve](https://stellar.expert/explorer/testnet/tx/12f9019ab8cb9148bfd59337ee36e9c2667c5336386f5eac3329d973e8c95e9f).
+Receipts since the Dec 17 redeploy: [receipts contract](https://stellar.expert/explorer/testnet/contract/CC3KW6EQAYABRERGKESUE2VLWJAFA7LXDU7DVIJXDTU3VQEHKCOZZMTR).
 The latest scripted run, with every transaction it sent: [docs/DEMO.md](docs/DEMO.md).
 
 Why it is built this way: [architecture decision records](docs/adr/README.md).
@@ -198,7 +198,7 @@ flowchart LR
 
 **Runs on Stellar testnet:** with the operator key configured, Approve runs a real transfer against the deployed contracts. On the Review screen, _How you'll approve_ offers three wallets. A **passkey** creates a smart wallet contract that only your device's Face ID, fingerprint or security key can move: no seed phrase, no XLM, the operator pays every fee ([ADR-007](docs/adr/007-passkey-smart-wallets-with-fee-sponsorship.md)). A **test wallet** kept in the browser is funded by friendbot and buys test USDC on the testnet DEX. **[Freighter](https://freighter.app)** signs with your own account on Testnet. The sender signs `open` and `fund`, the server-side operator signs `attach_escrow`, `mark_paid` and `finalize`, and the family signs `attest_delivery`, with their own passkey wallet or a test wallet (_Your family confirms with_). The family never holds XLM either: for a passkey wallet the operator submits the call and pays the fee; for a test wallet it sponsors the account's reserve and pays the fee with a fee bump ([ADR-009](docs/adr/009-the-family-needs-no-xlm.md)). Each step on the Track screen links to its transaction. The Spread Board reads the receipts contract, and its live feed shows the remittance contract's events from Soroban RPC as they land. A full send takes about a minute on a first run.
 
-**Still simulated:** the baht payout itself. Until the payout partner (Gaian) is connected ([ADR-010](docs/adr/010-gaian-is-the-payout-partner.md)), the operator reports the quoted amount as paid, and the contract still re-checks it against the oracle. Because the paid amount is the quoted amount, a simulated receipt's spread is the quoted spread, not a measured one. The offer is an estimate, not a partner quote: the live market rate less a fixed 0.60% demo spread that nobody collects in this build. With a self-hosted Fystack testnet MPC wallet configured ([ADR-011](docs/adr/011-fystack-mpc-signs-the-usdc-leg.md); local only, so the live site does not use it), the USDC leg is sent by that wallet on the testnet and the receipt links to the transaction; the baht leg is still simulated and the receipt says so (receipt 46 on testnet was closed this way: [the MPC-signed transfer](https://stellar.expert/explorer/testnet/tx/e039a254413f3c52f4797a37fd33afb9ecbecdcf75f8861bdcc55989273deb99)). "Instant preview" (under the hood on Review) runs the whole journey in the browser with compressed timings, for the 1 hour and 24 hour windows.
+**Still simulated:** the baht payout itself. Until the payout partner (Gaian) is connected ([ADR-010](docs/adr/010-gaian-is-the-payout-partner.md)), the operator reports the quoted amount as paid, and the contract still re-checks it against the oracle. Because the paid amount is the quoted amount, a simulated receipt's spread is the quoted spread, not a measured one. The offer is an estimate, not a partner quote: the live market rate less a fixed 0.60% demo spread that nobody collects in this build. With a self-hosted Fystack testnet MPC wallet configured ([ADR-011](docs/adr/011-fystack-mpc-signs-the-usdc-leg.md); local only, so the live site does not use it), the USDC leg is sent by that wallet on the testnet and the receipt links to the transaction; the baht leg is still simulated and the receipt says so (receipt 46 on the previous contracts was closed this way: [the MPC-signed transfer](https://stellar.expert/explorer/testnet/tx/e039a254413f3c52f4797a37fd33afb9ecbecdcf75f8861bdcc55989273deb99)). "Instant preview" (under the hood on Review) runs the whole journey in the browser with compressed timings, for the 1 hour and 24 hour windows.
 
 ---
 
@@ -239,12 +239,12 @@ printf 'OPERATOR_SECRET_KEY=%s\n' "$(stellar keys secret tuladhara-operator)" > 
 
 ```bash
 pnpm --filter @tuladhara/scripts e2e        # two real transfers on testnet, logged to docs/DEMO.md
-pnpm --filter @tuladhara/operator start     # watcher: finalizes silent payments after 24 h, refunds unpaid ones after 1 h
+pnpm --filter @tuladhara/operator start     # watcher: finalizes silent payments after 24 h, refunds unpaid ones after 1 h and disputes left open for 7 days
 pnpm --filter @tuladhara/scripts arbiter    # list disputes; `arbiter <id> <usdc>` returns <usdc> to the sender
 ```
 
 ```bash
-cargo test --workspace                  # 63 contract tests: golden, property, transition, auth, budget
+cargo test --workspace                  # 64 contract tests: golden, property, transition, auth, budget
 pnpm test                               # unit tests: rate math, PromptPay, receipts, SDK, operator schedule
 pnpm --filter @tuladhara/web e2e        # browser journeys, a real testnet transfer, and axe WCAG 2.1 AA checks in both themes
 bash scripts/bindings.sh                # rebuild wasm and regenerate TypeScript clients
@@ -267,7 +267,7 @@ contracts/      Soroban contracts (Rust) and the pinned escrow wasm
 apps/web        Single-page web app (TypeScript, React)
 apps/operator   Operator watcher: time-based settlement (TypeScript)
 packages/sdk    Typed client for the deployed contracts, test wallets, error messages
-packages/       Generated bindings; config and payout-partner client (not written yet)
+packages/       Generated contract clients (bindings/); config/ is an empty placeholder
 scripts/        Deploy, on-chain e2e, arbiter console, golden vectors, bindings
 docs/           Decision records (adr/), versions, design system, spike evidence, screenshots
 ```
@@ -280,7 +280,7 @@ docs/           Decision records (adr/), versions, design system, spike evidence
 | Funds sit in an escrow that releases to the operator only after the recipient confirms or the challenge window passes unchallenged, and returns to the sender if the pay window ends unpaid. | The oracle's own sources. Reflector aggregates them off chain.                                                        |
 | The receipt's numbers are the ones the contract checked.                                                                                                                                     | The identity behind a recipient's key.                                                                                |
 
-Dispute amounts are decided by a named arbiter, and the escrow takes a 0.3% fee on release and on resolution.
+Dispute amounts are decided by a named arbiter, and the sender is refunded if the arbiter does not decide within 7 days. The escrow keeps a 0.3% fee whenever it pays out, refunds included, so a refunded sender gets back 99.7% of what they sent.
 
 Security policy, trusted roles and how to report a vulnerability: [SECURITY.md](SECURITY.md).
 

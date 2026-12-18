@@ -10,7 +10,7 @@ The chain cannot see a PromptPay transfer ([ADR-005](005-recipient-attests-deliv
 
 - **Gaian pays the baht.** At payout time the operator asks Gaian for a quote (single use, 120 s), places the order, signs the unsigned Stellar transaction Gaian returns with its own key, sends it, calls `verify`, and waits for the order to complete. Only then does it call `mark_paid` with Gaian's real order id and the real baht amount, so the spread on the receipt is measured.
 - **Funding.** The operator pays Gaian in USDC from its own balance. The escrowed USDC reaches the operator when the payment finalizes ([ADR-004](004-one-escrow-per-remittance-no-key-can-alter-it.md)). Before signing, the server refuses if Gaian's USDC cost exceeds the escrowed amount by more than a fixed margin.
-- **Failure path.** If Gaian rejects the QR, times out or fails, the operator does not call `mark_paid`. The pay window lapses and anyone may call `refund_unpaid`, which returns everything to the sender. Nothing is half-paid on chain.
+- **Failure path.** If Gaian rejects the QR, times out or fails, the operator does not call `mark_paid`. The pay window lapses and anyone may call `refund_unpaid`, which returns the USDC to the sender, less the escrow's 0.3% fee. Nothing is half-paid on chain.
 - **Sandbox only.** The client refuses any base URL that is not a sandbox host. The project never uses Gaian's production API.
 - **Secrets.** `GAIAN_API_KEY` and `GAIAN_API_SECRET` exist only on the server. The browser never sees them.
 

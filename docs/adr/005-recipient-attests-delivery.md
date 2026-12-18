@@ -12,7 +12,7 @@ The chain cannot see a PromptPay transfer. The operator says it paid; only the f
   - At or above the guaranteed minimum: `Delivered`, then `finalize` releases the escrow to the operator and writes a receipt.
   - Below it: the escrow goes to dispute; a named **arbiter** splits it between sender and operator (`resolve`, amounts must sum to the escrow).
 - If the recipient says nothing for the **24 h challenge window**, anyone may call `finalize_unchallenged` (receipt basis: Optimistic).
-- If the operator does not report a payout within the **1 h pay window**, anyone may call `refund_unpaid` and the sender gets everything back.
+- If the operator does not report a payout within the **1 h pay window**, anyone may call `refund_unpaid` and the sender gets their USDC back, less the escrow's 0.3% fee.
 
 ## Consequences
 

@@ -4,7 +4,7 @@ A 2-of-3 MPC wallet from Fystack's open-source [stellar-wallet](https://github.c
 
 ## Evidence
 
-Receipt 46 on the testnet receipts contract was closed through it: [the MPC-signed 100 USDC transfer](https://stellar.expert/explorer/testnet/tx/e039a254413f3c52f4797a37fd33afb9ecbecdcf75f8861bdcc55989273deb99) (memo `tuladhara 46`).
+Receipt 46 on the previous testnet [receipts contract](https://stellar.expert/explorer/testnet/contract/CCEIVRN3VCL2A3BIFH7MMTJWPSYH2LINHJO4Q3ATIU63KT4Z5L3PTZUB) was closed through it, before the Dec 17 redeploy, so the live Spread Board does not list it: [the MPC-signed 100 USDC transfer](https://stellar.expert/explorer/testnet/tx/e039a254413f3c52f4797a37fd33afb9ecbecdcf75f8861bdcc55989273deb99) (memo `tuladhara 46`).
 
 ## Start the wallet
 
@@ -26,3 +26,9 @@ The override runs the backend as root and drops some container hardening on the 
 3. Set `FYSTACK_BASE_URL`, `FYSTACK_EMAIL`, `FYSTACK_PASSWORD`, `FYSTACK_WALLET_ID` and `FYSTACK_PARTNER_ADDRESS` in `apps/web/.env.local` (see `.env.example`).
 4. `pnpm --filter @tuladhara/scripts exec tsx fystack-spike.ts` checks the login and balances without sending anything.
 5. Run a testnet transfer in the app. The receipt and the Spread Board link to the MPC-signed transaction.
+
+Optionally set `FYSTACK_TREASURY_ADDRESS` to the treasury's public address, and the app also checks that the transaction came from it.
+
+## If a payout is blocked
+
+Each payout is recorded in `apps/web/.data/payouts` before it is sent, and is never sent twice. If the app says a payout may already have been sent, look for its memo in the treasury wallet and on the ledger. Delete that payment's file only when you are sure that nothing was sent.
