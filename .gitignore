@@ -11,6 +11,8 @@ dist/
 *.tsbuildinfo
 # operator journal (runtime data)
 apps/operator/data/
+# Fystack payout journal (runtime data)
+apps/web/.data/
 
 # framework-generated notes
 AGENTS.md

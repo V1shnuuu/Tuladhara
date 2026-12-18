@@ -21,7 +21,7 @@ import {
 } from "@tuladhara/sdk";
 import { type Account, Keypair, rpc, scValToNative } from "@stellar/stellar-sdk";
 import { DEPLOYMENT, tuladhara, TESTNET } from "./chain";
-import { CONTRACTS } from "./config";
+import { CONTRACTS, NETWORK } from "./config";
 import { fystackConfig } from "./fystack";
 import { SettleRefused, settleWithFystack } from "./fystackPayout";
 import { gaianConfig } from "./gaian";
@@ -193,6 +193,7 @@ async function operate(
             id,
             r.usdc_amount,
             BigInt(DEPLOYMENT.params.maxUsdcAmount),
+            { network: NETWORK.name, contract: CONTRACTS.remittance },
           );
         } catch (e) {
           if (e instanceof SettleRefused) throw new Refused(e.status, e.message);

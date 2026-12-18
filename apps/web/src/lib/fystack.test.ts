@@ -64,6 +64,43 @@ function cfg(f: typeof fetch): FystackConfig {
 
 const login: Reply = { body: { data: { id: "u1" } }, cookie: "session=abc" };
 
+describe("fystackConfig treasury", () => {
+  const TREASURY = "GDQP2KPQGKIHYJGXNUIYOMHARUARCA7DJT5FO2FFOOKY3B2WSQHG4W37";
+  it("is optional", () => {
+    expect(fystackConfig(ISSUER, env)!.treasury).toBeUndefined();
+    expect(
+      fystackConfig(ISSUER, { ...env, FYSTACK_TREASURY_ADDRESS: "" })!.treasury,
+    ).toBeUndefined();
+  });
+  it("is kept when it is a Stellar account", () => {
+    expect(fystackConfig(ISSUER, { ...env, FYSTACK_TREASURY_ADDRESS: TREASURY })!.treasury).toBe(
+      TREASURY,
+    );
+  });
+  it("makes the config null when it is not a Stellar account", () => {
+    expect(fystackConfig(ISSUER, { ...env, FYSTACK_TREASURY_ADDRESS: "nope" })).toBeNull();
+  });
+});
+
+describe("login", () => {
+  it("opens the session before any payment and reuses it", async () => {
+    const { f, seen } = fake([
+      login,
+      { status: 201, body: { data: { transaction: { id: "t1", status: "signing" } } } },
+    ]);
+    const c = fystack(cfg(f));
+    await c.login();
+    expect(seen).toHaveLength(1);
+    await c.sendUsdc("1", "a");
+    expect(seen.filter((s) => s.url.endsWith("/auth/login"))).toHaveLength(1);
+  });
+
+  it("fails with AUTH_FAILED on a refused login", async () => {
+    const { f } = fake([{ status: 401, body: { error: { code: "invalid", message: "no" } } }]);
+    await expect(fystack(cfg(f)).login()).rejects.toMatchObject({ code: "AUTH_FAILED" });
+  });
+});
+
 describe("sendUsdc", () => {
   it("logs in, then sends USDC with the session cookie", async () => {
     const { f, seen } = fake([

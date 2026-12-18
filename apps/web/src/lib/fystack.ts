@@ -15,6 +15,8 @@ export interface FystackConfig {
   /** The USDC asset this project uses on testnet. */
   assetCode: string;
   assetIssuer: string;
+  /** The treasury's public G... address. When set, the ledger check also requires it to be the sender. */
+  treasury?: string;
   fetch?: typeof fetch;
 }
 
@@ -38,7 +40,18 @@ export function fystackConfig(
   if (!base || !email || !password || !walletId || !partner) return null;
   if (!LOCAL_HOST.test(base)) return null;
   if (!STELLAR_ACCOUNT.test(partner)) return null;
-  return { base, email, password, walletId, partner, assetCode: "USDC", assetIssuer: issuer };
+  const treasury = env.FYSTACK_TREASURY_ADDRESS || undefined;
+  if (treasury && !STELLAR_ACCOUNT.test(treasury)) return null;
+  return {
+    base,
+    email,
+    password,
+    walletId,
+    partner,
+    assetCode: "USDC",
+    assetIssuer: issuer,
+    ...(treasury ? { treasury } : {}),
+  };
 }
 
 export class FystackError extends Error {
@@ -80,6 +93,8 @@ export interface FystackTx {
 }
 
 export interface FystackClient {
+  /** Open a session now, so a wallet that is down or refuses the login fails before anything is sent. */
+  login(): Promise<void>;
   /** Send `amount` USDC (a decimal string such as "12.5") to the partner address. */
   sendUsdc(amount: string, memo: string): Promise<FystackTx>;
   get(transactionId: string): Promise<FystackTx>;
@@ -145,6 +160,7 @@ export function fystack(cfg: FystackConfig): FystackClient {
   }
 
   return {
+    login: ensureLogin,
     async sendUsdc(amount, memo) {
       const out = await authed<{ transaction?: FystackTx; request?: unknown }>(
         "POST",
