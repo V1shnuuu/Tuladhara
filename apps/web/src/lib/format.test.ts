@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ago, formatDate, formatPercent, formatThb, formatTime, shortId } from "./format";
+import { ago, formatDate, formatPercent, formatThb, formatTime, parseThb, shortId } from "./format";
 
 describe("format", () => {
   it("formats baht from satang with a true minus sign", () => {
@@ -25,6 +25,26 @@ describe("format", () => {
 
   it("shortens ids", () => {
     expect(shortId("ABCDEF123456")).toBe("ABCD…3456");
+  });
+});
+
+describe("parseThb", () => {
+  it("reads typed baht as satang", () => {
+    expect(parseThb("3300")).toBe(330_000n);
+    expect(parseThb("3300.5")).toBe(330_050n);
+    expect(parseThb("3300.")).toBe(330_000n);
+    expect(parseThb(".5")).toBe(50n);
+    expect(parseThb("0")).toBe(0n);
+    expect(parseThb("3,300")).toBe(330_000n);
+    expect(parseThb("3,399.50")).toBe(339_950n);
+    expect(parseThb("1,234,567.89")).toBe(123_456_789n);
+    expect(parseThb("  42.07 ")).toBe(4_207n);
+    expect(parseThb("90071992547409.93")).toBe(9_007_199_254_740_993n);
+  });
+
+  it("returns null for anything that is not an amount", () => {
+    const bad = ["", " ", ".", "abc", "-5", "3,30", "3,3000", ",300", "1e999", "Infinity", "1.234"];
+    for (const text of bad) expect(parseThb(text), text).toBeNull();
   });
 });
 

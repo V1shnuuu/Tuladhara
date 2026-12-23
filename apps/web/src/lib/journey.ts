@@ -83,6 +83,18 @@ export interface Transfer {
   error: string | null;
 }
 
+/**
+ * Whether the payment is on the timeout-and-refund path: the demo's failing payout, a refund that
+ * happened, or funds held after the pay window ended or a step failed.
+ */
+export function refundPath(t: Transfer, now: number): boolean {
+  return (
+    t.scenario === "payout-fails" ||
+    t.at.Refunded !== undefined ||
+    (t.state === "Funded" && (now >= t.payWindowEndsAt || t.error !== null))
+  );
+}
+
 export interface ReceiptView {
   id: string;
   usdc: number;

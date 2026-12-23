@@ -6,6 +6,7 @@ import {
   mergeReceipts,
   previewQuote,
   receiptOf,
+  refundPath,
   spreadStats,
   suggestions,
   type Market,
@@ -149,6 +150,36 @@ describe("session receipts", () => {
     const unknown = receiptOf({ ...base, payoutOrderId: "ord_01H8" }, 1);
     expect(unknown.simulated).toBe(false);
     expect(unknown.unverified).toBe(true);
+  });
+});
+
+describe("refund path", () => {
+  const funded = {
+    scenario: "on-time",
+    state: "Funded",
+    at: {},
+    payWindowEndsAt: 1000,
+    error: null,
+    progress: null,
+  } as unknown as Transfer;
+
+  it("stays off while a normal payout is in its window", () => {
+    expect(refundPath(funded, 999)).toBe(false);
+    expect(refundPath({ ...funded, state: "Paid" }, 2000)).toBe(false);
+  });
+
+  it("opens when the payout step fails or the window ends", () => {
+    expect(refundPath({ ...funded, error: "no" }, 999)).toBe(true);
+    expect(refundPath(funded, 1000)).toBe(true);
+  });
+
+  it("stays on while the reclaim runs and after it", () => {
+    expect(refundPath({ ...funded, progress: "Returning" }, 1000)).toBe(true);
+    expect(refundPath({ ...funded, state: "Refunded", at: { Refunded: 1500 } }, 2000)).toBe(true);
+  });
+
+  it("is always on for the failing-payout demo", () => {
+    expect(refundPath({ ...funded, scenario: "payout-fails" }, 0)).toBe(true);
   });
 });
 

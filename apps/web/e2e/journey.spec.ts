@@ -115,6 +115,25 @@ test("a shortfall goes to a reviewer", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("a mistyped amount does not break the page, and a comma amount is read", async ({ page }) => {
+  const errors = watchConsole(page);
+  await toAmount(page);
+  await approve(page);
+  await runIn(page, "Instant preview");
+  await page.getByRole("button", { name: "Approve this payment" }).click();
+  await page.getByRole("button", { name: "It was less" }).click({ timeout: 20_000 });
+  const amount = page.getByRole("textbox", { name: /^How much arrived\?/ });
+  await amount.fill(".");
+  await expect(page.getByText("Did ฿")).toBeVisible();
+  await expect(amount).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByText("Enter an amount like 3,300.50.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Confirm this amount" })).toBeDisabled();
+  await amount.fill("1,234.50");
+  await page.getByRole("button", { name: "Send to a reviewer" }).click();
+  await expect(page.getByText(/฿1,234\.50 arrived/)).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("a real transfer on Stellar testnet: open, escrow, fund, payout, confirm, receipt", async ({
   page,
   request,

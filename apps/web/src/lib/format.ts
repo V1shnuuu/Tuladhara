@@ -8,6 +8,15 @@ export function formatThb(minor: bigint | number): string {
   return `${sign}฿${thb.format(Math.abs(n) / 100)}`;
 }
 
+/** Satang from a typed baht amount ("3,399.50"), or null when the text is not a valid amount. */
+export function parseThb(text: string): bigint | null {
+  const m = /^(\d*|[1-9]\d{0,2}(?:,\d{3})+)(?:\.(\d{0,2}))?$/.exec(text.trim());
+  if (!m) return null;
+  const [, baht = "", satang = ""] = m;
+  if (!baht && !satang) return null;
+  return BigInt(baht.replaceAll(",", "")) * 100n + BigInt(satang.padEnd(2, "0"));
+}
+
 export function formatUsdc(amount: number): string {
   return `${usdc.format(amount)} USDC`;
 }

@@ -4,8 +4,8 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState, type ReactNode } from "react";
 import { txUrl } from "@/lib/chain";
 import { fystackTxHash, payoutKind } from "@tuladhara/sdk";
-import { formatThb, formatTime, formatUsdc } from "@/lib/format";
-import type { Transfer, TransferState } from "@/lib/journey";
+import { formatThb, formatTime, formatUsdc, parseThb } from "@/lib/format";
+import { refundPath, type Transfer, type TransferState } from "@/lib/journey";
 import { refundOf } from "@/lib/rate";
 import type { Journey } from "../Experience";
 import { AnimatedNumber, Button, EASE, Icon, Pill, SplitHeadline } from "../ui";
@@ -45,7 +45,7 @@ function steps(t: Transfer, now: number): Step[] {
         : "Moving your USDC into holding. Usually under a minute.",
     ),
   ];
-  if (t.scenario === "payout-fails") {
+  if (refundPath(t, now)) {
     list.push({
       key: "Timeout",
       at: windowEnded || t.at.Refunded ? t.payWindowEndsAt : undefined,
@@ -281,11 +281,17 @@ export function TrackScene({ j }: { j: Journey }) {
                 The difference between what was paid and what arrived is being reviewed. If it is
                 confirmed, the gap comes back to you in USDC.
               </SidePanel>
-            ) : t.scenario === "payout-fails" && t.state === "Funded" ? (
+            ) : t.state === "Funded" && refundPath(t, j.now) ? (
               <SidePanel
                 key="window"
                 icon={windowEnded ? "alert" : "clock"}
-                title={windowEnded ? "The payout took too long" : "Waiting for the payout"}
+                title={
+                  windowEnded
+                    ? "The payout took too long"
+                    : t.error
+                      ? "The payout did not go through"
+                      : "Waiting for the payout"
+                }
               >
                 {windowEnded ? (
                   <>
@@ -356,8 +362,11 @@ function SidePanel({
 
 function FamilyPhone({ j, t }: { j: Journey; t: Transfer }) {
   const [less, setLess] = useState(false);
-  const [text, setText] = useState(((Number(t.paidMinor ?? 0n) - 50_000) / 100).toFixed(2));
-  const typed = BigInt(Math.max(0, Math.round(Number(text) * 100)));
+  const [text, setText] = useState(
+    (Math.max(0, Number(t.paidMinor ?? 0n) - 50_000) / 100).toFixed(2),
+  );
+  const typed = parseThb(text);
+  const short = typed !== null && typed < t.floorMinor;
   return (
     <motion.div
       className="phone"
@@ -387,18 +396,30 @@ function FamilyPhone({ j, t }: { j: Journey; t: Transfer }) {
               <span className="field__label">How much arrived?</span>
               <span className="field__control">
                 <span className="field__unit field__unit--pre">฿</span>
-                <input inputMode="decimal" value={text} onChange={(e) => setText(e.target.value)} />
+                <input
+                  inputMode="decimal"
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  aria-invalid={typed === null}
+                  aria-describedby={typed === null ? "arrived-help" : undefined}
+                />
               </span>
+              {typed === null ? (
+                <span id="arrived-help" className="field__help is-error">
+                  Enter an amount like 3,300.50.
+                </span>
+              ) : null}
             </label>
             <div className="phone__actions">
               <Button variant="secondary" onClick={() => setLess(false)}>
                 Back
               </Button>
               <Button
-                variant={typed < t.floorMinor ? "danger" : "primary"}
-                onClick={() => j.familyConfirm(typed)}
+                variant={short ? "danger" : "primary"}
+                disabled={typed === null}
+                onClick={() => typed !== null && j.familyConfirm(typed)}
               >
-                {typed < t.floorMinor ? "Send to a reviewer" : "Confirm this amount"}
+                {short ? "Send to a reviewer" : "Confirm this amount"}
               </Button>
             </div>
           </motion.div>
