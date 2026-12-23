@@ -25,7 +25,7 @@ import { CONTRACTS, NETWORK } from "./config";
 import { fystackConfig } from "./fystack";
 import { SettleRefused, settleWithFystack } from "./fystackPayout";
 import { gaianConfig } from "./gaian";
-import { freshEnough } from "./guard";
+import { Budget, certainlyNotSent, freshEnough } from "./guard";
 import { parsePromptPay } from "./promptpay";
 import { checkPayoutProof, type PayoutProof } from "./qrCommit";
 
@@ -340,6 +340,9 @@ export async function passkeyDeploy(
   }
 }
 
+// Test USDC handed out per rolling hour. Kept in memory, so it is per server instance.
+const topUps = new Budget(toStroops("1000"), 3_600_000);
+
 /** Make sure a passkey wallet holds `usdc`, sending the shortfall from the operator. */
 export async function passkeyTopUp(wallet: string, usdc: string): Promise<{ hash: string | null }> {
   const op = ready();
@@ -355,14 +358,28 @@ export async function passkeyTopUp(wallet: string, usdc: string): Promise<{ hash
   if (want <= 0n || want > BigInt(DEPLOYMENT.params.maxUsdcAmount))
     throw new Refused(400, "That amount is outside the testnet limit.");
   const token = DEPLOYMENT.external.usdcSac;
-  const have = await tokenBalance(TESTNET, token, wallet, op.address);
-  if (have >= want) return { hash: null };
-  const { usdc: operatorUsdc } = await balances(TESTNET, DEPLOYMENT, op.address);
-  if ((operatorUsdc ?? 0n) < want - have)
-    throw new Refused(503, "The testnet operator is out of test USDC. Try the test wallet.");
-  const hash = await serial(() => transferToken(TESTNET, token, op, wallet, want - have));
-  fuel = null;
-  return { hash };
+  // In the lane, so two requests for one wallet do not both pay its shortfall.
+  return serial(async () => {
+    const have = await tokenBalance(TESTNET, token, wallet, op.address);
+    if (have >= want) return { hash: null };
+    const { usdc: operatorUsdc } = await balances(TESTNET, DEPLOYMENT, op.address);
+    if ((operatorUsdc ?? 0n) < want - have)
+      throw new Refused(503, "The testnet operator is out of test USDC. Try the test wallet.");
+    const release = topUps.reserve(want - have);
+    if (!release)
+      throw new Refused(
+        503,
+        "Passkey wallets have had this hour's test USDC. Use the test wallet for now.",
+      );
+    try {
+      const hash = await transferToken(TESTNET, token, op, wallet, want - have);
+      fuel = null;
+      return { hash };
+    } catch (e) {
+      if (certainlyNotSent(e)) release();
+      throw e;
+    }
+  });
 }
 
 /** Submit a remittance call a passkey wallet authorized, the operator as source and fee payer. */

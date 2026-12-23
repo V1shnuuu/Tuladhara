@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { clientKey, freshEnough, MAX_OPEN_AGE_SECS, RateLimiter, sameOrigin } from "./guard";
+import {
+  Budget,
+  certainlyNotSent,
+  clientKey,
+  freshEnough,
+  MAX_OPEN_AGE_SECS,
+  RateLimiter,
+  sameOrigin,
+} from "./guard";
 
 describe("RateLimiter", () => {
   it("allows up to the limit per window, per key", () => {
@@ -13,6 +21,47 @@ describe("RateLimiter", () => {
     expect(rl.take("a")).toBe(600);
     t = 1000;
     expect(rl.take("a")).toBe(0);
+  });
+});
+
+describe("Budget", () => {
+  it("hands out up to the limit per window", () => {
+    let t = 0;
+    const b = new Budget(100n, 1000, () => t);
+    expect(b.reserve(60n)).not.toBeNull();
+    expect(b.reserve(41n)).toBeNull();
+    expect(b.reserve(40n)).not.toBeNull();
+    t = 999;
+    expect(b.reserve(1n)).toBeNull();
+    t = 1000;
+    expect(b.reserve(100n)).not.toBeNull();
+  });
+
+  it("lets only what fits through when requests run in parallel", async () => {
+    const b = new Budget(100n, 1000, () => 0);
+    const take = async () => {
+      const release = b.reserve(60n);
+      await Promise.resolve();
+      return release !== null;
+    };
+    expect(await Promise.all([take(), take(), take()])).toEqual([true, false, false]);
+  });
+
+  it("gives back a released reservation once", () => {
+    const b = new Budget(100n, 1000, () => 0);
+    const release = b.reserve(60n)!;
+    b.reserve(40n);
+    release();
+    release();
+    expect(b.reserve(61n)).toBeNull();
+    expect(b.reserve(60n)).not.toBeNull();
+  });
+
+  it("releases only when nothing can have been sent", () => {
+    const sure = ["the network refused the transaction (ERROR)", "transaction ab12 failed"];
+    for (const m of sure) expect(certainlyNotSent(new Error(m)), m).toBe(true);
+    const unsure = ["transaction ab12 was not confirmed in time", "fetch failed", "socket hang up"];
+    for (const m of unsure) expect(certainlyNotSent(new Error(m)), m).toBe(false);
   });
 });
 

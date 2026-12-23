@@ -128,6 +128,10 @@ test("a mistyped amount does not break the page, and a comma amount is read", as
   await expect(amount).toHaveAttribute("aria-invalid", "true");
   await expect(page.getByText("Enter an amount like 3,300.50.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Confirm this amount" })).toBeDisabled();
+  await amount.fill("999,999");
+  await expect(amount).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByText(/^That is more than the ฿[\d,.]+ that was paid\.$/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Confirm this amount" })).toBeDisabled();
   await amount.fill("1,234.50");
   await page.getByRole("button", { name: "Send to a reviewer" }).click();
   await expect(page.getByText(/฿1,234\.50 arrived/)).toBeVisible();

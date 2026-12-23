@@ -5,7 +5,7 @@ import { motion } from "motion/react";
 import { useState } from "react";
 import { CORRIDOR, NETWORK } from "@/lib/config";
 import { formatDate, formatPercent, formatUsdc } from "@/lib/format";
-import { spreadStats } from "@/lib/journey";
+import { barHeights, spreadStats } from "@/lib/journey";
 import type { Journey } from "../Experience";
 import { LiveFeed } from "../LiveFeed";
 import { Button, EASE, Icon, SplitHeadline } from "../ui";
@@ -23,7 +23,8 @@ export function BoardScene({ j }: { j: Journey }) {
   const settled = j.receipts.filter((r) => r.spreadPaidBps !== null);
   const shown = settled.slice(0, win);
   const stats = spreadStats(j.receipts);
-  const maxBps = Math.max(100, ...shown.map((r) => Math.abs(r.spreadPaidBps ?? 0)));
+  const bars = [...shown].reverse();
+  const heights = barHeights(bars.map((r) => r.spreadPaidBps ?? 0));
 
   return (
     <section className="panel-scene panel-scene--wide" aria-labelledby="board-title">
@@ -125,12 +126,12 @@ export function BoardScene({ j }: { j: Journey }) {
                 role="img"
                 aria-label={`Spreads: ${shown.map((r) => `${formatPercent(r.spreadPaidBps ?? 0)}${r.simulated ? " (simulated payout)" : r.unverified ? " (payout not verified)" : ""}`).join(", ")}`}
               >
-                {[...shown].reverse().map((r, i) => (
+                {bars.map((r, i) => (
                   <motion.span
                     key={r.id}
                     className={`bars__bar ${(r.spreadPaidBps ?? 0) > r.spreadOpenBps ? "is-worse" : ""} ${r.simulated || r.unverified ? "is-simulated" : ""}`}
                     initial={{ scaleY: 0 }}
-                    animate={{ scaleY: Math.max(0.04, Math.abs(r.spreadPaidBps ?? 0) / maxBps) }}
+                    animate={{ scaleY: heights[i] ?? 0 }}
                     transition={{ duration: 0.8, ease: EASE, delay: i * 0.05 }}
                     title={`${formatPercent(r.spreadPaidBps ?? 0)}${r.simulated ? " (simulated payout)" : r.unverified ? " (payout not verified)" : ""}`}
                   />

@@ -33,6 +33,41 @@ export class RateLimiter {
   }
 }
 
+/** Rolling-window budget: at most `limit` handed out per `windowMs`. */
+export class Budget {
+  private spent: { at: number; amount: bigint }[] = [];
+
+  constructor(
+    readonly limit: bigint,
+    readonly windowMs: number,
+    private readonly now: () => number = Date.now,
+  ) {}
+
+  /**
+   * Take `amount` if it fits, or return null. Synchronous, so parallel requests cannot pass
+   * together. The returned function gives it back.
+   */
+  reserve(amount: bigint): (() => void) | null {
+    const t = this.now();
+    this.spent = this.spent.filter((s) => t - s.at < this.windowMs);
+    if (this.spent.reduce((sum, s) => sum + s.amount, amount) > this.limit) return null;
+    const entry = { at: t, amount };
+    this.spent.push(entry);
+    return () => {
+      this.spent = this.spent.filter((s) => s !== entry);
+    };
+  }
+}
+
+/**
+ * True only when a failed send certainly moved nothing: the network turned it away, or it ran and
+ * failed. A timeout or a lost connection may still have gone through.
+ */
+export function certainlyNotSent(e: unknown): boolean {
+  const message = e instanceof Error ? e.message : "";
+  return /^(the network refused the transaction \(|transaction [0-9a-f]+ failed$)/.test(message);
+}
+
 /** First address in X-Forwarded-For (set by the hosting proxy), else a shared bucket. */
 export function clientKey(headers: Headers): string {
   return (

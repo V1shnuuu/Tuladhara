@@ -46,10 +46,16 @@ function steps(t: Transfer, now: number): Step[] {
     ),
   ];
   if (refundPath(t, now)) {
+    const failed = t.state === "Funded" && !windowEnded && t.error !== null;
     list.push({
       key: "Timeout",
       at: windowEnded || t.at.Refunded ? t.payWindowEndsAt : undefined,
-      title: windowEnded || t.at.Refunded ? "Payout took too long" : "Paying out",
+      title:
+        windowEnded || t.at.Refunded
+          ? "Payout took too long"
+          : failed
+            ? "Payout did not go through"
+            : "Paying out",
       body:
         windowEnded || t.at.Refunded
           ? "The payout partner did not pay within the window."
@@ -203,7 +209,11 @@ export function TrackScene({ j }: { j: Journey }) {
               <p>
                 <strong>That step did not go through.</strong> {t.error}
               </p>
-              {t.state === "Opened" && !t.at.Opened ? (
+              {t.mode === "testnet" && t.chain?.id != null ? (
+                <Button variant="secondary" icon="refresh" onClick={j.retry}>
+                  Try again
+                </Button>
+              ) : t.state === "Opened" && !t.at.Opened ? (
                 <Button variant="secondary" icon="arrowLeft" onClick={() => j.go("amount")}>
                   Back to the amount
                 </Button>
@@ -366,7 +376,9 @@ function FamilyPhone({ j, t }: { j: Journey; t: Transfer }) {
     (Math.max(0, Number(t.paidMinor ?? 0n) - 50_000) / 100).toFixed(2),
   );
   const typed = parseThb(text);
-  const short = typed !== null && typed < t.floorMinor;
+  const over = typed !== null && t.paidMinor !== null && typed > t.paidMinor;
+  const invalid = typed === null || over;
+  const short = !invalid && typed < t.floorMinor;
   return (
     <motion.div
       className="phone"
@@ -400,13 +412,15 @@ function FamilyPhone({ j, t }: { j: Journey; t: Transfer }) {
                   inputMode="decimal"
                   value={text}
                   onChange={(e) => setText(e.target.value)}
-                  aria-invalid={typed === null}
-                  aria-describedby={typed === null ? "arrived-help" : undefined}
+                  aria-invalid={invalid}
+                  aria-describedby={invalid ? "arrived-help" : undefined}
                 />
               </span>
-              {typed === null ? (
+              {invalid ? (
                 <span id="arrived-help" className="field__help is-error">
-                  Enter an amount like 3,300.50.
+                  {over
+                    ? `That is more than the ${formatThb(t.paidMinor ?? 0n)} that was paid.`
+                    : "Enter an amount like 3,300.50."}
                 </span>
               ) : null}
             </label>
@@ -416,7 +430,7 @@ function FamilyPhone({ j, t }: { j: Journey; t: Transfer }) {
               </Button>
               <Button
                 variant={short ? "danger" : "primary"}
-                disabled={typed === null}
+                disabled={invalid}
                 onClick={() => typed !== null && j.familyConfirm(typed)}
               >
                 {short ? "Send to a reviewer" : "Confirm this amount"}
@@ -451,7 +465,8 @@ function FamilyPhone({ j, t }: { j: Journey; t: Transfer }) {
         </button>
       ) : (
         <p className="phone__skip muted small">
-          If they do not answer within 24 hours, the payment settles on its own.
+          If they do not answer within 24 hours, the payment can be settled without them. Someone
+          has to start that.
         </p>
       )}
     </motion.div>

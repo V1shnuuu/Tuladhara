@@ -1,7 +1,7 @@
-import { fystackTxHash, payoutKind } from "@tuladhara/sdk";
+import { fystackTxHash, payoutKind, type RemittanceView } from "@tuladhara/sdk";
 import type { Recipient } from "./promptpay";
 import { oracleLocalMinor, spreadBps, usdcToStroops } from "./rate";
-import { CORRIDOR, DEMO_SPREAD_BPS } from "./config";
+import { CORRIDOR, DEMO_SPREAD_BPS, LIMITS } from "./config";
 
 export type Scene =
   "home" | "recipient" | "amount" | "refused" | "review" | "track" | "receipt" | "board";
@@ -93,6 +93,109 @@ export function refundPath(t: Transfer, now: number): boolean {
     t.at.Refunded !== undefined ||
     (t.state === "Funded" && (now >= t.payWindowEndsAt || t.error !== null))
   );
+}
+
+export type ChainStep = "attach" | "fund" | "payout" | "finalize";
+
+/** The step this app runs next for a testnet payment, or null when it is waiting on someone else. */
+export function nextStep(
+  state: TransferState,
+  scenario: Scenario,
+  payWindowEndsAt: number,
+  now: number,
+): ChainStep | null {
+  switch (state) {
+    case "Opened":
+      return "attach";
+    case "EscrowReady":
+      return "fund";
+    case "Funded":
+      return scenario === "on-time" && now <= payWindowEndsAt ? "payout" : null;
+    case "Delivered":
+      return "finalize";
+    default:
+      return null;
+  }
+}
+
+/** The states a payment went through to reach the state the chain records. */
+function statesPassed(r: RemittanceView): TransferState[] {
+  const funded: TransferState[] = ["Opened", "EscrowReady", "Funded"];
+  switch (r.state) {
+    case "Opened":
+    case "EscrowReady":
+    case "Funded":
+      return funded.slice(0, funded.indexOf(r.state) + 1);
+    case "Paid":
+      return [...funded, "Paid"];
+    case "Delivered":
+    case "Disputed":
+      return [...funded, "Paid", r.state];
+    case "Finalized":
+      // With no amount from the family, it was settled without them.
+      return r.delivered_local_minor > 0n
+        ? [...funded, "Paid", "Delivered", "Finalized"]
+        : [...funded, "Paid", "Finalized"];
+    case "Resolved":
+      return [...funded, "Paid", "Disputed", "Resolved"];
+    case "Refunded":
+      return r.gaian_order_id
+        ? [...funded, "Paid", "Disputed", "Refunded"]
+        : [...funded, "Refunded"];
+  }
+}
+
+/** Bring a testnet transfer up to what the chain records. Known times and tx hashes are kept. */
+export function syncFromChain(t: Transfer, r: RemittanceView, now: number): Partial<Transfer> {
+  const passed = statesPassed(r);
+  const ms = (secs: bigint) => Number(secs) * 1000;
+  const disputed = passed.includes("Disputed");
+  const chainTimes: Partial<Record<TransferState, number>> = { Opened: ms(r.opened_at) };
+  if (r.pay_deadline > 0n) chainTimes.Funded = ms(r.pay_deadline) - LIMITS.payWindowSecs * 1000;
+  // Once disputed, `challenge_deadline` is the reviewer's deadline, 7 days after the dispute.
+  if (r.challenge_deadline > 0n) {
+    if (disputed) chainTimes.Disputed = ms(r.challenge_deadline) - 7 * 86_400_000;
+    else chainTimes.Paid = ms(r.challenge_deadline) - LIMITS.challengeWindowSecs * 1000;
+  }
+  if (r.closed_at > 0n) chainTimes[r.state] = ms(r.closed_at);
+
+  // A state the record has no time for takes the next later one.
+  const at = { ...t.at };
+  let later = now;
+  for (const state of [...passed].reverse()) later = at[state] ??= chainTimes[state] ?? later;
+
+  const paid = r.gaian_order_id ? r.paid_local_minor : null;
+  const unanswered = r.state === "Finalized" && r.delivered_local_minor === 0n;
+  return {
+    state: r.state,
+    at,
+    payWindowEndsAt: r.pay_deadline > 0n ? ms(r.pay_deadline) : t.payWindowEndsAt,
+    paidMinor: paid,
+    payoutOrderId: r.gaian_order_id ?? null,
+    deliveredMinor: unanswered
+      ? paid
+      : passed.includes("Delivered") || disputed
+        ? r.delivered_local_minor
+        : null,
+    basis:
+      r.state === "Finalized"
+        ? unanswered
+          ? "Optimistic"
+          : "Recipient"
+        : r.state === "Resolved"
+          ? "Arbiter"
+          : null,
+    chain: t.chain && { ...t.chain, escrow: r.escrow ?? t.chain.escrow },
+  };
+}
+
+/** The most the Spread Board's bars are scaled to: the limit slider's maximum. */
+const BOARD_MAX_BPS = 300;
+
+/** Bar heights from 0 to 1. A spread past the maximum fills its bar and does not flatten the rest. */
+export function barHeights(spreadsBps: number[]): number[] {
+  const max = Math.min(BOARD_MAX_BPS, Math.max(100, ...spreadsBps.map(Math.abs)));
+  return spreadsBps.map((bps) => Math.max(0.04, Math.min(1, Math.abs(bps) / max)));
 }
 
 export interface ReceiptView {

@@ -41,6 +41,7 @@ import {
   type Transfer,
   type TransferState,
 } from "@/lib/journey";
+import { once, retryPayment, runSteps, type ChainSteps } from "@/lib/testnet";
 import type { Recipient } from "@/lib/promptpay";
 import { assess, usdcToStroops, type Assessment } from "@/lib/rate";
 import { useMarket, useNow, type MarketStatus } from "@/lib/useMarket";
@@ -129,6 +130,8 @@ export interface Journey {
   familyConfirm: (deliveredMinor: bigint) => void;
   finishOptimistically: () => void;
   reclaim: () => void;
+  /** After a failed testnet step: read the payment from chain, then carry on from there. */
+  retry: () => void;
   receipts: ReceiptView[];
   receipt: ReceiptView | null;
   openReceipt: (id: string) => void;
@@ -515,6 +518,19 @@ export function Experience() {
     [update],
   );
 
+  const chainSteps = useCallback(
+    (my: number): ChainSteps => ({
+      read: (id) => tuladhara().get(id),
+      operator: callOperator,
+      sender: senderFor,
+      progress: (text) => progress(my, text),
+      reach: (state, hash, patch) => reach(my, state, hash, patch),
+      update: (patch) => update(my, () => patch),
+      current: () => run.current === my,
+    }),
+    [progress, reach, update],
+  );
+
   const runTestnet = useCallback(
     async (my: number, t: Transfer, q: Quote) => {
       try {
@@ -542,32 +558,12 @@ export function Experience() {
         });
         const id = opened.id;
         reach(my, "Opened", opened.hash, { id: chainReceiptId(id), chain: { ...t.chain!, id } });
-        progress(my, "Setting up escrow for this payment");
-        const attached = await callOperator("attach", id);
-        reach(my, "EscrowReady", attached.hash, {
-          chain: { ...t.chain!, id, escrow: attached.escrow ?? null },
-        });
-        progress(my, `Moving your USDC into escrow.${ask}`);
-        const funded = await sender.fund(id);
-        reach(my, "Funded", funded.hash, {
-          payWindowEndsAt: Date.now() + LIMITS.payWindowSecs * 1000,
-        });
-        if (t.scenario !== "on-time") return;
-        progress(my, "The payout partner is paying");
-        const paid = await callOperator(
-          "payout",
-          id,
-          t.recipient.qr && t.payoutSalt ? { qr: t.recipient.qr, salt: t.payoutSalt } : undefined,
-        );
-        reach(my, "Paid", paid.hash, {
-          paidMinor: BigInt(paid.paidMinor ?? t.quotedMinor.toString()),
-          payoutOrderId: paid.orderId ?? null,
-        });
+        await runSteps({ ...t, chain: { ...t.chain!, id } }, chainSteps(my));
       } catch (e) {
         fail(my, e);
       }
     },
-    [progress, reach, fail],
+    [progress, reach, fail, chainSteps],
   );
 
   // A disputed testnet payment waits for the reviewer (scripts/arbiter.ts).
@@ -660,6 +656,8 @@ export function Experience() {
   const familyConfirm = useCallback(
     (deliveredMinor: bigint) => {
       if (!transfer || transfer.state !== "Paid" || transfer.progress) return;
+      // No more than was paid can have arrived.
+      if (transfer.paidMinor !== null && deliveredMinor > transfer.paidMinor) return;
       const ok = deliveredMinor >= transfer.floorMinor;
       if (transfer.mode === "preview" || transfer.chain?.id == null) {
         advance(ok ? "Delivered" : "Disputed", { deliveredMinor });
@@ -685,16 +683,13 @@ export function Experience() {
             ? await passkeyAttest(family, id, deliveredMinor)
             : await sponsoredAttest(id, deliveredMinor);
           reach(my, ok ? "Delivered" : "Disputed", attested.hash, { deliveredMinor });
-          if (!ok) return;
-          progress(my, "Releasing escrow and publishing the receipt");
-          const done = await callOperator("finalize", id);
-          reach(my, "Finalized", done.hash, { basis: "Recipient" });
+          if (ok) await runSteps({ ...transfer, state: "Delivered" }, chainSteps(my));
         } catch (e) {
           fail(my, e);
         }
       })();
     },
-    [transfer, advance, progress, reach, fail],
+    [transfer, advance, progress, reach, fail, chainSteps],
   );
 
   const finishOptimistically = useCallback(() => {
@@ -731,6 +726,15 @@ export function Experience() {
       }
     })();
   }, [transfer, advance, progress, reach, fail]);
+
+  const retrying = useRef<number | null>(null);
+  const retry = useCallback(() => {
+    if (transfer?.mode !== "testnet" || transfer.chain?.id == null || transfer.progress) return;
+    const my = run.current;
+    void once(retrying, my, () => retryPayment(transfer, chainSteps(my))).catch((e: unknown) =>
+      fail(my, e),
+    );
+  }, [transfer, chainSteps, fail]);
 
   const sendAgain = useCallback(() => {
     run.current++;
@@ -796,6 +800,7 @@ export function Experience() {
     familyConfirm,
     finishOptimistically,
     reclaim,
+    retry,
     receipts: allReceipts,
     receipt,
     openReceipt,
