@@ -56,6 +56,27 @@ export const CONTRACT_ERRORS: Record<number, { name: string; message: string }> 
   403: { name: "NotBound", message: "The escrow agent is not set up yet." },
 };
 
+// contracts/passkey_wallet, raised while the wallet checks a signature. The numbers overlap the
+// escrow agent's above, so these apply only when the error is known to come from the wallet.
+const PASSKEY_ERRORS: Record<number, { name: string; message: string }> = {
+  401: {
+    name: "BadAuthenticatorData",
+    message: "Your device's passkey answer could not be read. Try again.",
+  },
+  402: {
+    name: "NotPresent",
+    message: "Your device did not confirm that you were there. Try again and approve the prompt.",
+  },
+  403: {
+    name: "ChallengeMismatch",
+    message: "The passkey signed something other than this step. Try again.",
+  },
+  404: {
+    name: "ClientDataTooLong",
+    message: "Your browser's passkey answer is too long for the wallet to check.",
+  },
+};
+
 export class ContractError extends Error {
   constructor(
     readonly code: number,
@@ -94,4 +115,22 @@ export function asContractError(e: unknown): unknown {
     known?.name ?? `Error${code}`,
     known?.message ?? `Contract error ${code}.`,
   );
+}
+
+/**
+ * `asContractError` for a call a passkey wallet signed. The host names the account whose
+ * signature check failed; without that, a 401-404 could be the wallet's or the escrow agent's.
+ */
+export function asPasskeyError(e: unknown, wallet: string): unknown {
+  const code = contractErrorCode(e);
+  if (code === null || !(code in PASSKEY_ERRORS)) return asContractError(e);
+  const text = e instanceof Error ? e.message : String(e);
+  const own = new RegExp(
+    `"failed account authentication with error",\\s*${wallet},\\s*Error\\(Contract, #(\\d+)\\)`,
+  ).exec(text);
+  const ownCode = own ? Number(own[1]) : 0;
+  const known = PASSKEY_ERRORS[ownCode];
+  return known
+    ? new ContractError(ownCode, known.name, known.message)
+    : new ContractError(code, `Error${code}`, "A contract refused this step, so nothing was sent.");
 }

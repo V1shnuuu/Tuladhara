@@ -1,6 +1,6 @@
 import type { RemittanceView } from "@tuladhara/sdk";
 import { describe, expect, it, vi } from "vitest";
-import { barHeights, nextStep, syncFromChain, type Transfer } from "./journey";
+import { barHeights, nextStep, refundPath, syncFromChain, type Transfer } from "./journey";
 import { once, retryPayment, type ChainSteps } from "./testnet";
 
 const future = () => BigInt(Math.floor(Date.now() / 1000) + 3600);
@@ -201,6 +201,16 @@ describe("sync from chain", () => {
     const refunded = sync(record({ state: "Refunded", closed_at: 20n }));
     expect(refunded).toMatchObject({ paidMinor: null, deliveredMinor: null });
     expect(refunded.at!.Paid).toBeUndefined();
+  });
+});
+
+describe("a dispute nobody reviewed", () => {
+  it("is not shown as a payout that took too long", () => {
+    const r = record({ state: "Refunded", closed_at: 900_000n, ...paidOnChain });
+    const t = transfer({ state: "Disputed", at: { Disputed: 7 } });
+    const synced = { ...t, ...syncFromChain(t, r, 9_000_000_000_000) };
+    expect(synced.at).toMatchObject({ Disputed: 7, Refunded: 900_000_000 });
+    expect(refundPath(synced, 9_000_000_000_000)).toBe(false);
   });
 });
 

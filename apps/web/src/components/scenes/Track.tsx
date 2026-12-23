@@ -87,21 +87,30 @@ function steps(t: Transfer, now: number): Step[] {
       ),
     );
     if (t.at.Disputed) {
+      const refunded = t.at.Refunded !== undefined;
       list.push(
         s(
           "Disputed",
           "Shortfall reported",
-          `${name} said ${formatThb(t.deliveredMinor ?? 0n)} arrived. A reviewer is checking.`,
+          `${name} said ${formatThb(t.deliveredMinor ?? 0n)} arrived.${t.at.Resolved || refunded ? "" : " A reviewer is checking."}`,
         ),
       );
       list.push(
-        s(
-          "Resolved",
-          "Reviewer decided",
-          t.compensationUsdc !== null
-            ? `${formatUsdc(t.compensationUsdc)} returned to you for the gap.`
-            : "Usually within 5 days.",
-        ),
+        refunded
+          ? s(
+              "Refunded",
+              "Funds returned",
+              `The reviewer did not decide in time. ${formatUsdc(refundOf(t.usdc).net)} is back with you, less the 0.3% escrow fee.`,
+            )
+          : s(
+              "Resolved",
+              "Reviewer decided",
+              t.compensationUsdc !== null
+                ? `${formatUsdc(t.compensationUsdc)} returned to you for the gap.`
+                : t.at.Resolved
+                  ? "The reviewer has decided and the escrow was split."
+                  : "Usually within 5 days.",
+            ),
       );
     } else {
       list.push(
@@ -120,7 +129,7 @@ function steps(t: Transfer, now: number): Step[] {
   return list.map((x) => {
     const problem =
       (x.key === "Timeout" && x.at !== undefined) ||
-      (x.key === "Disputed" && x.at !== undefined && !t.at.Resolved);
+      (x.key === "Disputed" && x.at !== undefined && !t.at.Resolved && !t.at.Refunded);
     if (problem) return { ...x, status: "problem" };
     if (x.at !== undefined) return { ...x, status: "done" };
     if (!currentGiven) {

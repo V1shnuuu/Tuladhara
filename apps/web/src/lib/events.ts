@@ -85,25 +85,24 @@ async function refresh(): Promise<ChainEvent[]> {
       limit: PAGE,
     };
   }
-  const fresh: ChainEvent[] = [];
   for (let page = 0; page < 20; page++) {
     const res = await server.getEvents(request);
-    for (const e of res.events) {
-      const ev = toChainEvent(e);
-      if (ev) fresh.push(ev);
-    }
-    cache.cursor = res.cursor;
+    const seen = new Set(cache.events.map((e) => e.key));
+    const fresh = res.events
+      .map(toChainEvent)
+      .filter((e): e is ChainEvent => e !== null && !seen.has(e.key));
+    // The cursor moves only with the events it passed, so a later page that throws loses nothing.
+    cache = {
+      ...cache,
+      cursor: res.cursor,
+      events: [...fresh.reverse(), ...cache.events].slice(0, KEEP),
+    };
     // RPC scans a bounded range of ledgers per request, so a short page does
     // not mean the end: keep going until the cursor reaches the latest ledger.
     if (cursorLedger(res.cursor) >= res.latestLedger) break;
     request = { filters, cursor: res.cursor, limit: PAGE };
   }
-  const seen = new Set(cache.events.map((e) => e.key));
-  cache = {
-    cursor: cache.cursor,
-    at: Date.now(),
-    events: [...fresh.filter((e) => !seen.has(e.key)).reverse(), ...cache.events].slice(0, KEEP),
-  };
+  cache = { ...cache, at: Date.now() };
   return cache.events;
 }
 

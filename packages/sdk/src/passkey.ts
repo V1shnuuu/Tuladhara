@@ -20,7 +20,7 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 import { unwrapResult, type Signer } from "./chain.js";
-import { asContractError } from "./errors.js";
+import { asContractError, asPasskeyError } from "./errors.js";
 import type { NetworkConfig } from "./network.js";
 import { coSign, sendAndWaitResult } from "./sponsor.js";
 
@@ -138,7 +138,8 @@ export async function signWithPasskey<T>(
     });
     await tx.simulate();
     const again = tx.simulation;
-    if (again && rpc.Api.isSimulationError(again)) throw asContractError(new Error(again.error));
+    if (again && rpc.Api.isSimulationError(again))
+      throw asPasskeyError(new Error(again.error), wallet);
   }
   if (!tx.built) throw new Error("transaction was not built");
   return tx.built.toXDR();

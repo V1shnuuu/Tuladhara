@@ -31,6 +31,7 @@ import {
   newId,
   previewQuote,
   receiptOf,
+  syncFromChain,
   type ChainReceiptWire,
   type Market,
   type Mode,
@@ -576,12 +577,14 @@ export function Experience() {
       void tuladhara()
         .get(id)
         .then((r) => {
-          if (r.state === "Resolved") reach(my, "Resolved", null, { basis: "Arbiter" });
+          // Refunded: the reviewer said nothing for 7 days and someone returned the funds.
+          if (r.state === "Resolved" || r.state === "Refunded")
+            update(my, (t) => ({ ...syncFromChain(t, r, Date.now()), error: null }));
         })
         .catch(() => undefined);
     }, 8000);
     return () => clearInterval(poll);
-  }, [transfer?.mode, transfer?.state, transfer?.chain?.id, reach]);
+  }, [transfer?.mode, transfer?.state, transfer?.chain?.id, update]);
 
   const approve = useCallback(async (): Promise<"ok" | "expired" | "refused"> => {
     if (!quote || !recipient || !ready || !assessment) return "expired";

@@ -15,6 +15,19 @@ const config: NextConfig = {
   turbopack: { root },
   agentRules: false,
   experimental: { agentUpgrade: false },
+  // No other site may frame the app. Not a full CSP, and no Permissions-Policy: the camera and
+  // passkeys are used.
+  headers: async () => [
+    {
+      source: "/:path*",
+      headers: [
+        { key: "X-Frame-Options", value: "DENY" },
+        { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      ],
+    },
+  ],
 };
 
 export default config;
