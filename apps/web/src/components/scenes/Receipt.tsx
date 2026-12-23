@@ -115,7 +115,9 @@ export function ReceiptScene({ j }: { j: Journey }) {
             {r.refunded ? (
               <Line k="Escrow fee (0.3%)" v={formatUsdc(refundOf(r.usdc).fee)} />
             ) : null}
-            {r.paidMinor !== null ? <Line k="Paid out" v={formatThb(r.paidMinor)} /> : null}
+            {r.paidMinor !== null && !r.refunded ? (
+              <Line k="Paid out" v={formatThb(r.paidMinor)} />
+            ) : null}
             {r.deliveredMinor !== null ? (
               <Line k="Arrived" v={formatThb(r.deliveredMinor)} />
             ) : null}
@@ -168,16 +170,23 @@ export function ReceiptScene({ j }: { j: Journey }) {
 
         {r.chain ? (
           <p className="footnote receipt__chain">
-            Recorded on {NETWORK.name} as receipt {r.chain.id} in the{" "}
-            <a
-              className="link"
-              href={`${NETWORK.explorer}/contract/${CONTRACTS.receipts}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              receipts contract
-            </a>
-            .
+            {r.refunded && r.paidMinor !== null ? (
+              // A refunded dispute: the contract writes no receipt for a refund.
+              `Payment ${r.chain.id} on ${NETWORK.name}. A refund writes no receipt to the receipts contract.`
+            ) : (
+              <>
+                Recorded on {NETWORK.name} as receipt {r.chain.id} in the{" "}
+                <a
+                  className="link"
+                  href={`${NETWORK.explorer}/contract/${CONTRACTS.receipts}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  receipts contract
+                </a>
+                .
+              </>
+            )}
             {(r.chain.txs.Finalized ?? r.chain.txs.Refunded ?? r.chain.txs.Resolved) ? (
               <>
                 {" "}

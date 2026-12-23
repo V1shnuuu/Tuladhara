@@ -6,6 +6,7 @@ import {
   mergeReceipts,
   previewQuote,
   receiptOf,
+  settledReceipts,
   refundPath,
   spreadStats,
   suggestions,
@@ -264,5 +265,52 @@ describe("spread statistics", () => {
       volume: 2,
       averageBps: 50,
     });
+  });
+});
+
+describe("receipt of a finished payment", () => {
+  const payment = (patch: Partial<Transfer>) =>
+    receiptOf(
+      {
+        id: "A",
+        usdc: 100,
+        marketMinor: 330_000n,
+        paidMinor: 328_000n,
+        deliveredMinor: 328_000n,
+        payoutOrderId: "preview-7",
+        compensationUsdc: null,
+        chain: null,
+        recipient: {},
+        ...patch,
+      } as unknown as Transfer,
+      0,
+    );
+  const dispute = { state: "Refunded", deliveredMinor: 100n } as const;
+
+  it("shows a refunded dispute as a refund, not a delivery", () => {
+    const r = payment(dispute);
+    expect(r).toMatchObject({ refunded: true, deliveredMinor: null, spreadPaidBps: null });
+    expect(settledReceipts([r])).toEqual([]);
+    expect(spreadStats([r])).toEqual({
+      measured: 0,
+      simulated: 0,
+      unverified: 0,
+      volume: 0,
+      averageBps: null,
+    });
+  });
+
+  it("leaves an unpaid refund as it was", () => {
+    const r = payment({ state: "Refunded", paidMinor: null, deliveredMinor: null });
+    expect(r).toMatchObject({ refunded: true, paidMinor: null, spreadPaidBps: null });
+  });
+
+  it("keeps what arrived on resolved and delivered payments", () => {
+    for (const state of ["Resolved", "Finalized"] as const) {
+      const r = payment({ state });
+      expect(r, state).toMatchObject({ refunded: false, deliveredMinor: 328_000n });
+      expect(r.spreadPaidBps, state).toBe(61);
+      expect(settledReceipts([r]), state).toHaveLength(1);
+    }
   });
 });

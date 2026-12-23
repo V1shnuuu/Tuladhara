@@ -151,8 +151,25 @@ async function save(file: string, next: Entry): Promise<Entry> {
   } finally {
     await fh.close();
   }
-  await fs.rename(tmp, file);
+  await replace(tmp, file);
   return entry;
+}
+
+const BUSY = new Set(["EPERM", "EACCES", "EBUSY"]);
+
+/**
+ * Atomic rename over `file`. Windows refuses it while another call has the file open for reading
+ * (`recover`), so that is retried briefly; anything else, or a file that stays busy, throws.
+ */
+async function replace(tmp: string, file: string): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fs.rename(tmp, file);
+    } catch (e) {
+      if (attempt >= 5 || !BUSY.has((e as NodeJS.ErrnoException).code ?? "")) throw e;
+      await new Promise((r) => setTimeout(r, 50));
+    }
+  }
 }
 
 /** An entry exists: only a settled payout for the same amount and destination is handed back, never sent again. */

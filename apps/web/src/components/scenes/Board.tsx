@@ -5,7 +5,7 @@ import { motion } from "motion/react";
 import { useState } from "react";
 import { CORRIDOR, NETWORK } from "@/lib/config";
 import { formatDate, formatPercent, formatUsdc } from "@/lib/format";
-import { barHeights, spreadStats } from "@/lib/journey";
+import { barHeights, settledReceipts, spreadStats } from "@/lib/journey";
 import type { Journey } from "../Experience";
 import { LiveFeed } from "../LiveFeed";
 import { Button, EASE, Icon, SplitHeadline } from "../ui";
@@ -20,7 +20,7 @@ const BASIS = { Recipient: "Family", Optimistic: "Auto", Arbiter: "Reviewer" } a
 
 export function BoardScene({ j }: { j: Journey }) {
   const [win, setWin] = useState<number>(12);
-  const settled = j.receipts.filter((r) => r.spreadPaidBps !== null);
+  const settled = settledReceipts(j.receipts);
   const shown = settled.slice(0, win);
   const stats = spreadStats(j.receipts);
   const bars = [...shown].reverse();

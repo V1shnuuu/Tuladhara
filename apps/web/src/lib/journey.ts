@@ -312,6 +312,11 @@ export interface SpreadStats {
   averageBps: number | null;
 }
 
+/** The receipts the Spread Board lists: those with a paid spread, so no refunds. */
+export function settledReceipts(receipts: ReceiptView[]): ReceiptView[] {
+  return receipts.filter((r) => r.spreadPaidBps !== null);
+}
+
 export function spreadStats(receipts: ReceiptView[]): SpreadStats {
   let measured = 0;
   let simulated = 0;
@@ -369,7 +374,8 @@ export function receiptOf(t: Transfer, closedAt: number): ReceiptView {
     t.chain && t.chain.id !== null
       ? { id: t.chain.id.toString(), recipient: t.chain.recipient, txs: t.chain.txs }
       : null;
-  const delivered = t.deliveredMinor;
+  // A refunded dispute has the family's reported amount, but the money came back: nothing was delivered.
+  const delivered = t.state === "Refunded" ? null : t.deliveredMinor;
   return {
     id: t.id,
     usdc: t.usdc,

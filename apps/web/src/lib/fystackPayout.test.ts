@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { promises, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -209,6 +209,45 @@ describe("settleWithFystack", () => {
     const results = await Promise.allSettled([settle(7n, AMOUNT, d), settle(7n, AMOUNT, d)]);
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     expect(c.sendUsdc).toHaveBeenCalledTimes(1);
+  });
+
+  describe("a journal rename that fails", () => {
+    afterEach(() => vi.restoreAllMocks());
+    const failure = (code: string) => Object.assign(new Error(code), { code });
+    const state = () => JSON.parse(readFileSync(path.join(dir, journal()[0]!), "utf8")).state;
+
+    it.each(["EPERM", "EACCES", "EBUSY"])(
+      "is retried after %s without sending again",
+      async (code) => {
+        const rename = vi.spyOn(promises, "rename").mockRejectedValueOnce(failure(code));
+        const c = client();
+        await expect(settle(7n, AMOUNT, deps({ client: c }))).resolves.toBe(`fystack-${HASH}`);
+        expect(c.sendUsdc).toHaveBeenCalledTimes(1);
+        expect(rename).toHaveBeenCalledTimes(3); // the failure, its retry, then "settled"
+        expect(state()).toBe("settled");
+      },
+    );
+
+    it("blocks the payout when it keeps failing, after one send", async () => {
+      const rename = vi.spyOn(promises, "rename").mockRejectedValue(failure("EPERM"));
+      const c = client();
+      await expect(settle(7n, AMOUNT, deps({ client: c }))).rejects.toMatchObject({ status: 502 });
+      expect(c.sendUsdc).toHaveBeenCalledTimes(1);
+      expect(rename).toHaveBeenCalledTimes(5);
+      vi.restoreAllMocks();
+      expect(state()).toBe("sending");
+      const again = client();
+      await expect(settle(7n, AMOUNT, deps({ client: again }))).rejects.toMatchObject({
+        status: 409,
+      });
+      expect(again.sendUsdc).not.toHaveBeenCalled();
+    });
+
+    it("is not retried for another error", async () => {
+      const rename = vi.spyOn(promises, "rename").mockRejectedValue(failure("ENOSPC"));
+      await expect(settle()).rejects.toMatchObject({ status: 502 });
+      expect(rename).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("treats the same payment id under another contract as a separate payment", async () => {
