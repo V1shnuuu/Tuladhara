@@ -11,7 +11,7 @@ You will get a reply within 7 days. Fixes are made on `main` and redeployed to t
 ## What is in scope
 
 - The Soroban contracts in `contracts/` (`remittance`, `rate_guard`, `receipts`, `escrow_agent`, `passkey_wallet`, `landed_types`).
-- The web app's server routes in `apps/web/src/app/api/`, above all `/api/chain/operator`, `/api/chain/sponsor` and `/api/chain/passkey`, which sign with the operator key.
+- The web app's server routes in `apps/web/src/app/api/`, above all `/api/chain/operator`, `/api/chain/sponsor`, `/api/chain/passkey` and `/api/chain/cctp`, which sign with the operator key.
 - The SDK in `packages/sdk` and the operator watcher in `apps/operator`.
 
 Out of scope: the vendored Trustless Work escrow wasm (report to Trustless Work), the Reflector oracle (report to Reflector), Stellar testnet itself, and the browser test wallets described below.
@@ -44,13 +44,14 @@ These keep the demo usable without a wallet install or a banking partner ([ADR-0
 
 ## Abuse limits on the operator's routes
 
-`/api/chain/operator`, `/api/chain/sponsor` and `/api/chain/passkey` spend the operator's testnet XLM, so together they:
+`/api/chain/operator`, `/api/chain/sponsor`, `/api/chain/passkey` and `/api/chain/cctp` spend the operator's testnet XLM, so together they:
 
 - accepts only same-origin requests. This is a convenience, not authentication: the `Origin` header is set by the caller, so a script can send any value. Browsers cannot be driven by other sites, which is all it protects against;
 - allows 45 calls a minute per client and 300 an hour in total, answering `429` with `Retry-After` past either limit. The counters live in each server instance's memory, so on serverless hosting every instance counts separately and a restart resets them. They bound the damage per instance, not globally. The operator's account sequence is also shared by all instances, so two simultaneous steps on different instances can collide. Only creating the family's sponsored account is retried automatically; any other step fails with an error. Once the payment is open on chain, the sender can press Try again;
 - acts only on transfers opened in the last 15 minutes and in the state the step expects;
 - co-signs only two exact transaction shapes ([ADR-009](docs/adr/009-the-family-needs-no-xlm.md)): the creation of a new account with a sponsored reserve and a zero balance, and a fee bump around one `attest_delivery` call, signed by the recipient it names, for a payment awaiting confirmation, bidding at most 1 XLM. Each sponsored account locks 1 XLM of the operator's reserve;
 - for passkey wallets ([ADR-007](docs/adr/007-passkey-smart-wallets-with-fee-sponsorship.md)), deploy only `passkey_wallet` contracts from the pinned wasm, top up only those wallets, only up to the testnet amount limit and at most 2,000 test USDC in any hour per server instance, and submit only `open`, `fund` or `refund_unpaid` calls the sender's wallet authorized, or an `attest_delivery` the payment's own recipient wallet authorized while the payment awaits confirmation. The operator is the source and fee payer, never an authorizer, and bids at most 2 XLM;
+- for USDC from Ethereum (Circle CCTP), accept only the hash of a Sepolia transaction. The message, its attestation, the amount and the recipient are read from Circle's sandbox, never from the caller. A message is minted only if it burns Sepolia USDC to Stellar through Circle's forwarder, is for at most 200 USDC, has not been minted, and names a recipient that can receive it (an account with the USDC trustline, or an existing contract). The operator signs only `mint_and_forward` on that forwarder, authorizes nothing, and bids at most 1 XLM; it never spends its own USDC here. A mint costs it about 0.004 XLM. Any valid burn is delivered, including one not made on this site, so someone sending many tiny burns can have the operator pay their fees, within the limits above. Each status check also counts towards those limits;
 - pauses testnet mode for everyone once the operator's balance falls below `OPERATOR_MIN_XLM` (default 100 XLM).
 
 These limit spending; they do not authenticate visitors. An abuser can use up test XLM and pause testnet mode, which leaves the instant preview working. They can also use up the operator's test USDC through passkey top-ups, now limited to 2,000 USDC an hour per server instance, which would stop passkey payments while the test wallet and the preview keep working. That limit is per instance, not global: every instance counts its own, and a restart resets it.

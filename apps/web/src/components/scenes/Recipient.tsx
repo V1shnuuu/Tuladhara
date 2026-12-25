@@ -183,6 +183,11 @@ export function RecipientScene({ j }: { j: Journey }) {
             Use a different code
           </Button>
         ) : null}
+        {parsed && ((j.chainEnabled && j.mode === "testnet") || j.unfinishedBridge) ? (
+          <Button variant="secondary" onClick={() => j.go("bridge")}>
+            Bring USDC from Ethereum
+          </Button>
+        ) : null}
         <Button size="lg" icon="arrowRight" disabled={!parsed} onClick={() => j.go("amount")}>
           Continue
         </Button>

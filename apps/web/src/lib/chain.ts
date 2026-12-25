@@ -1,5 +1,7 @@
 import {
   accountExists,
+  balances,
+  contractWasmHash,
   ensureUsdc,
   fundWithFriendbot,
   sponsoredAccount,
@@ -131,6 +133,30 @@ export function prepareWallets(usdc: number, sender: Signer = wallets().sender):
     await Promise.all([fundWithFriendbot(TESTNET, sender.address), ensureFamily(w.family)]);
     await ensureUsdc(TESTNET, DEPLOYMENT, sender, toStroops(usdc.toFixed(2)), USDC_HEADROOM);
   };
+  const next = (preparing ?? Promise.resolve()).catch(() => undefined).then(run);
+  preparing = next;
+  return next;
+}
+
+/**
+ * Make sure USDC sent from Ethereum can arrive at `address`: the test wallet exists
+ * with a USDC trustline (nothing is bought), or the passkey wallet is deployed.
+ */
+export function prepareReceiver(address: string): Promise<void> {
+  const run = async () => {
+    if (address.startsWith("C")) {
+      if ((await contractWasmHash(TESTNET, address)) !== DEPLOYMENT.passkeyWalletWasmHash)
+        throw new Error("This is not a passkey wallet.");
+      return;
+    }
+    const signer = wallets().sender;
+    if (signer.address !== address) throw new Error("This is not the test wallet.");
+    await fundWithFriendbot(TESTNET, address);
+    await ensureUsdc(TESTNET, DEPLOYMENT, signer, 0n);
+    if ((await balances(TESTNET, DEPLOYMENT, address)).usdc === null)
+      throw new Error("The USDC trustline was not added.");
+  };
+  // The same queue as prepareWallets: both change the test wallet's account.
   const next = (preparing ?? Promise.resolve()).catch(() => undefined).then(run);
   preparing = next;
   return next;

@@ -88,6 +88,11 @@ export function Home({ j }: { j: Journey }) {
             <Button size="lg" variant="secondary" onClick={() => j.go("board")}>
               See the Spread Board
             </Button>
+            {j.unfinishedBridge ? (
+              <Button size="lg" variant="secondary" onClick={() => j.go("bridge")}>
+                Finish your transfer from Ethereum
+              </Button>
+            ) : null}
           </motion.div>
         </motion.div>
 

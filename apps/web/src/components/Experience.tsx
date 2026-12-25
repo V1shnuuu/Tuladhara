@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { LIMITS } from "@/lib/config";
 import { ContractError } from "@tuladhara/sdk";
 import type { ChainEvent } from "@/lib/events";
+import { loadRecord } from "@/lib/cctp";
 import { newSalt, qrCommitment } from "@/lib/qrCommit";
 import {
   callOperator,
@@ -52,6 +53,7 @@ import { EASE } from "./ui";
 import { Home } from "./scenes/Home";
 import { RecipientScene } from "./scenes/Recipient";
 import { AmountScene } from "./scenes/Amount";
+import { BridgeScene } from "./scenes/Bridge";
 import { RefusedScene } from "./scenes/Refused";
 import { ReviewScene } from "./scenes/Review";
 import { TrackScene } from "./scenes/Track";
@@ -61,6 +63,7 @@ import { BoardScene } from "./scenes/Board";
 const ORDER: Record<Scene, number> = {
   home: 0,
   recipient: 1,
+  bridge: 1.5,
   amount: 2,
   refused: 2.5,
   review: 3,
@@ -138,6 +141,9 @@ export interface Journey {
   openReceipt: (id: string) => void;
   sendAgain: () => void;
   go: (s: Scene) => void;
+  /** A transfer from Ethereum is saved in this browser and not finished. */
+  unfinishedBridge: boolean;
+  syncBridge: () => void;
 }
 
 function readHash(): Scene {
@@ -174,6 +180,9 @@ export function Experience() {
   const [walletError, setWalletError] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(false);
   const [passkeys, setPasskeys] = useState(false);
+  const [unfinishedBridge, setUnfinishedBridge] = useState(false);
+  const syncBridge = useCallback(() => setUnfinishedBridge(loadRecord() !== null), []);
+  useEffect(syncBridge, [syncBridge]);
   useEffect(() => setPasskeys(passkeysAvailable()), []);
   const [chainReceipts, setChainReceipts] = useState<ReceiptView[]>([]);
   const [events, setEvents] = useState<ChainEvent[]>([]);
@@ -343,6 +352,10 @@ export function Experience() {
   const allowed = useCallback(
     (s: Scene): boolean => {
       switch (s) {
+        case "bridge":
+          return (
+            loadRecord() !== null || (recipient !== null && chainEnabled && mode === "testnet")
+          );
         case "amount":
           return recipient !== null;
         case "review":
@@ -365,7 +378,18 @@ export function Experience() {
           return true;
       }
     },
-    [recipient, quote, assessment, stale, transfer, receiptId, chainReceipts, receipts],
+    [
+      recipient,
+      chainEnabled,
+      mode,
+      quote,
+      assessment,
+      stale,
+      transfer,
+      receiptId,
+      chainReceipts,
+      receipts,
+    ],
   );
 
   const sceneRef = useRef<Scene>("home");
@@ -385,7 +409,8 @@ export function Experience() {
 
   useEffect(() => {
     const initial = readHash();
-    if (initial !== "home" && initial !== "recipient" && initial !== "board")
+    const kept = initial === "bridge" && loadRecord() !== null;
+    if (initial !== "home" && initial !== "recipient" && initial !== "board" && !kept)
       history.replaceState(null, "", "#");
     else show(initial, false);
     const onPop = () => {
@@ -809,6 +834,8 @@ export function Experience() {
     openReceipt,
     sendAgain,
     go,
+    unfinishedBridge,
+    syncBridge,
   };
 
   const mood: Mood =
@@ -827,6 +854,7 @@ export function Experience() {
   const scenes: Record<Scene, ReactNode> = {
     home: <Home j={j} />,
     recipient: <RecipientScene j={j} />,
+    bridge: <BridgeScene j={j} />,
     amount: <AmountScene j={j} />,
     refused: <RefusedScene j={j} />,
     review: <ReviewScene j={j} />,

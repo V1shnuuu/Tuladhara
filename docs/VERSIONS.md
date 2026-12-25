@@ -14,4 +14,4 @@
 
 JavaScript packages resolved from npm on this date, to be pinned exactly at install: @stellar/stellar-sdk 17.5.0, next 16.5.0, react/react-dom 19.3.1, tailwindcss 4.3.5, @tanstack/react-query 5.108.6, zod 4.6.7, tsx 4.23.15, pino 10.4.0, vitest 5.1.2, eslint 10.16.0, prettier 3.10.2, @playwright/test 1.65.2, typescript 6.0.3 (7.x is outside the typescript-eslint 8.74 peer range), smart-account-kit 0.11.0 (U5 candidate). The Trustless Work escrow is used as a pinned wasm (contracts/vendor, sha256 d7b5b8d4f00e654b51b117a0c656cf6e43db73026d80c900480cef1e2c4bff50, built from Trustless-Work-Smart-Escrow single-release-develop-v2 at a61ca9e); no REST client is used.
 
-Full Orbit, added 2026-12-25: viem 2.58.15 (pinned exactly; Sepolia side of the CCTP transfer in scripts/).
+Full Orbit, added 2026-12-25: viem 2.58.15 (pinned exactly; Sepolia side of the CCTP transfer, in scripts/ and apps/web, where it is loaded only for that step).

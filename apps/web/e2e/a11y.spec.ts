@@ -1,26 +1,10 @@
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
-import { runIn, toAmount, waitForQuote } from "./helpers";
+import { expect, test } from "@playwright/test";
+import { runIn, scan, toAmount, waitForQuote } from "./helpers";
 
 // Every scene is scanned against WCAG 2.1 A and AA in both themes. Reduced
 // motion makes scenes render in their final state, so contrast is never
 // measured halfway through a fade.
 test.use({ reducedMotion: "reduce" });
-
-async function scan(page: Page, scene: string): Promise<void> {
-  await page.waitForTimeout(300);
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-    .analyze();
-  const summary = violations.map(
-    (v) =>
-      `${scene}: ${v.id} (${v.impact}) ${v.help}\n    ${v.nodes
-        .map((n) => n.target.join(" "))
-        .slice(0, 4)
-        .join("\n    ")}`,
-  );
-  expect(summary, summary.join("\n")).toEqual([]);
-}
 
 for (const theme of ["light", "dark"] as const) {
   test(`every scene meets WCAG 2.1 AA (${theme})`, async ({ page }) => {

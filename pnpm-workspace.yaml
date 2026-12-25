@@ -7,5 +7,5 @@ packages:
 # GHSA-rfgr-cjwv-66j6: @stellar/freighter-api pins a semver with a ReDoS; take the patched 7.x.
 overrides:
   "semver@>=7.0.0 <7.8.6": ^7.8.6
-  # GHSA-6746-99mh-37fc: @stellar/stellar-sdk pins an axios that can crash on a polluted prototype.
-  "axios@>=1.7.6 <1.21.0": 1.21.0
+  # GHSA-6746-99mh-37fc and GHSA-26pv-57r2-4g6r: @stellar/stellar-sdk pins a vulnerable axios.
+  "axios@>=1.0.0 <1.22.0": 1.22.0

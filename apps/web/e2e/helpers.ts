@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 
 export const shots = "test-results/scenes";
@@ -64,4 +65,20 @@ export async function approve(page: Page) {
   await waitForQuote(page);
   await page.getByRole("button", { name: "Review", exact: true }).click();
   await expect(page.getByRole("heading", { name: "SOMCHAI JAIDEE receives" })).toBeVisible();
+}
+
+/** No WCAG 2.1 A or AA violations on the page as it stands. */
+export async function scan(page: Page, scene: string): Promise<void> {
+  await page.waitForTimeout(300);
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+  const summary = violations.map(
+    (v) =>
+      `${scene}: ${v.id} (${v.impact}) ${v.help}\n    ${v.nodes
+        .map((n) => n.target.join(" "))
+        .slice(0, 4)
+        .join("\n    ")}`,
+  );
+  expect(summary, summary.join("\n")).toEqual([]);
 }

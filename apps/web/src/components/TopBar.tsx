@@ -26,7 +26,8 @@ interface Props {
 
 export function TopBar({ scene, reached, theme, onTheme, onNavigate, live }: Props) {
   const [about, setAbout] = useState(false);
-  const flowScene = scene === "refused" ? "amount" : scene;
+  // Side scenes keep the step they belong to.
+  const flowScene = scene === "refused" ? "amount" : scene === "bridge" ? "recipient" : scene;
   const index = FLOW.indexOf(flowScene as (typeof FLOW)[number]);
   return (
     <header className="topbar">

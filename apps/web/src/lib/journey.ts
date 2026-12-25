@@ -4,7 +4,7 @@ import { oracleLocalMinor, spreadBps, usdcToStroops } from "./rate";
 import { CORRIDOR, DEMO_SPREAD_BPS, LIMITS } from "./config";
 
 export type Scene =
-  "home" | "recipient" | "amount" | "refused" | "review" | "track" | "receipt" | "board";
+  "home" | "recipient" | "bridge" | "amount" | "refused" | "review" | "track" | "receipt" | "board";
 
 export const FLOW = [
   "recipient",

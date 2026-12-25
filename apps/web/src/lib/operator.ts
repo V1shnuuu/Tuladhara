@@ -8,7 +8,9 @@ import {
   contractWasmHash,
   deployPasskeyWallet,
   feeBump,
+  isMinted,
   keypairSigner,
+  mintAndForward,
   rebuildForSource,
   sendAndWait,
   sendAndWaitResult,
@@ -17,9 +19,19 @@ import {
   tokenBalance,
   toStroops,
   transferToken,
+  waitForAttestation,
   type Signer,
 } from "@tuladhara/sdk";
-import { type Account, Keypair, rpc, scValToNative } from "@stellar/stellar-sdk";
+import {
+  type Account,
+  Contract,
+  extractBaseAddress,
+  Keypair,
+  rpc,
+  scValToNative,
+  StrKey,
+} from "@stellar/stellar-sdk";
+import { MintRefused, mintBurn, mintSigner, type CctpAnswer } from "./cctpMint";
 import { DEPLOYMENT, tuladhara, TESTNET } from "./chain";
 import { CONTRACTS, NETWORK } from "./config";
 import { fystackConfig } from "./fystack";
@@ -430,4 +442,55 @@ export async function passkeyCall(
   fuel = null;
   const value = sent.returnValue ? (scValToNative(sent.returnValue) as unknown) : null;
   return { hash: sent.hash, value: typeof value === "bigint" ? value.toString() : null };
+}
+
+// ---- USDC from Ethereum (CCTP) ----------------------------------------------
+// Anyone may submit a mint and only the burn's own recipient is paid, so the
+// operator's part is to pay the fee. It never spends its own USDC here.
+
+/** How long one request waits for Iris, well under the route's limit. */
+const IRIS_MS = 8_000;
+const mintHashes = new Map<string, string>();
+
+/** Throws unless `recipient` can be paid, so no fee is spent on a mint that would fail. */
+async function canReceive(recipient: string): Promise<void> {
+  if (StrKey.isValidContract(recipient)) {
+    const server = new rpc.Server(TESTNET.rpcUrl);
+    const found = await server.getLedgerEntries(new Contract(recipient).getFootprint());
+    if (found.entries.length === 0)
+      throw new MintRefused(409, "The receiving wallet does not exist on Stellar testnet.");
+    return;
+  }
+  const holder = extractBaseAddress(recipient);
+  const trusts =
+    (await accountExists(TESTNET, holder)) &&
+    (await balances(TESTNET, DEPLOYMENT, holder)).usdc !== null;
+  if (!trusts)
+    throw new MintRefused(
+      409,
+      "The receiving account has no USDC trustline on Stellar testnet. Add it, then try again.",
+    );
+}
+
+export async function cctpMint(burnHash: string): Promise<CctpAnswer> {
+  const op = ready();
+  try {
+    return await mintBurn(burnHash, {
+      // One request: the page does the polling.
+      attest: (hash) => waitForAttestation(hash, { timeoutMs: IRIS_MS, pollMs: IRIS_MS }),
+      isMinted,
+      canReceive,
+      mint: async (message, attestation) => {
+        await fueled();
+        const hash = await mintAndForward(message, attestation, mintSigner(op));
+        fuel = null;
+        return hash;
+      },
+      serial,
+      hashes: mintHashes,
+    });
+  } catch (e) {
+    if (e instanceof MintRefused) throw new Refused(e.status, e.message);
+    throw e;
+  }
 }
