@@ -341,7 +341,7 @@ export async function passkeyDeploy(
 }
 
 // Test USDC handed out per rolling hour. Kept in memory, so it is per server instance.
-const topUps = new Budget(toStroops("1000"), 3_600_000);
+const topUps = new Budget(toStroops("2000"), 3_600_000);
 
 /** Make sure a passkey wallet holds `usdc`, sending the shortfall from the operator. */
 export async function passkeyTopUp(wallet: string, usdc: string): Promise<{ hash: string | null }> {
