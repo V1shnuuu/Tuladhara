@@ -234,6 +234,22 @@ export async function sendAndWaitResult(
   throw new Error(`transaction ${sent.hash} was not confirmed in time`);
 }
 
+/** Run one Soroban operation with `signer` as source and fee payer, and wait for it. */
+export async function submitOperation(
+  net: NetworkConfig,
+  signer: Signer,
+  op: xdr.Operation,
+): Promise<{ hash: string; returnValue: xdr.ScVal | undefined }> {
+  const server = new rpc.Server(net.rpcUrl);
+  const source = await server.getAccount(signer.address);
+  const tx = new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: net.passphrase })
+    .addOperation(op)
+    .setTimeout(60)
+    .build();
+  const prepared = await server.prepareTransaction(tx);
+  return sendAndWaitResult(net, await coSign(net, prepared, signer));
+}
+
 /**
  * Rebuild a single-operation Soroban call for `source` at its current
  * sequence, keeping the operation (with any signed auth entries), its

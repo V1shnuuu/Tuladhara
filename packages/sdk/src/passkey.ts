@@ -22,7 +22,7 @@ import {
 import { unwrapResult, type Signer } from "./chain.js";
 import { asContractError, asPasskeyError } from "./errors.js";
 import type { NetworkConfig } from "./network.js";
-import { coSign, sendAndWaitResult } from "./sponsor.js";
+import { submitOperation } from "./sponsor.js";
 
 /** A WebAuthn assertion, with the signature already as raw r || s in low-S form. */
 export interface PasskeyAssertion {
@@ -147,21 +147,6 @@ export async function signWithPasskey<T>(
 
 // ---- operator side ------------------------------------------------------------
 
-async function invoke(
-  net: NetworkConfig,
-  operator: Signer,
-  op: xdr.Operation,
-): Promise<{ hash: string; returnValue: xdr.ScVal | undefined }> {
-  const server = new rpc.Server(net.rpcUrl);
-  const source = await server.getAccount(operator.address);
-  const tx = new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: net.passphrase })
-    .addOperation(op)
-    .setTimeout(60)
-    .build();
-  const prepared = await server.prepareTransaction(tx);
-  return sendAndWaitResult(net, await coSign(net, prepared, operator));
-}
-
 const hexBytes = (hex: string): Uint8Array =>
   Uint8Array.from(hex.match(/../g) ?? [], (h) => parseInt(h, 16));
 
@@ -173,7 +158,7 @@ export async function deployPasskeyWallet(
   publicKey: Uint8Array,
   salt: Uint8Array,
 ): Promise<{ hash: string; wallet: string }> {
-  const { hash, returnValue } = await invoke(
+  const { hash, returnValue } = await submitOperation(
     net,
     operator,
     Operation.createCustomContract({
@@ -201,7 +186,7 @@ export async function transferToken(
     nativeToScVal(to, { type: "address" }),
     nativeToScVal(amount, { type: "i128" }),
   );
-  return (await invoke(net, operator, op)).hash;
+  return (await submitOperation(net, operator, op)).hash;
 }
 
 /** A token balance, read by simulation. */
