@@ -71,6 +71,9 @@ importers:
       '@tuladhara/mpp':
         specifier: workspace:*
         version: link:../../packages/mpp
+      '@tuladhara/receipt-proof':
+        specifier: workspace:*
+        version: link:../../packages/receipt-proof
       '@tuladhara/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk

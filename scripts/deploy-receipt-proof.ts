@@ -18,7 +18,7 @@ import {
   TransactionBuilder,
 } from "@stellar/stellar-sdk";
 import { receiptProofAbi, receiptProofBytecode } from "@tuladhara/receipt-proof";
-import { balances, fromStroops, TESTNET, toStroops, type Deployment } from "@tuladhara/sdk";
+import { AXELAR, balances, fromStroops, TESTNET, toStroops, type Deployment } from "@tuladhara/sdk";
 import {
   createWalletClient,
   encodeDeployData,
@@ -30,7 +30,6 @@ import {
   type Hex,
 } from "viem";
 import { sepolia } from "viem/chains";
-import { AXELAR } from "./axelar.js";
 import {
   etherscan,
   sepoliaAccount,

@@ -7,7 +7,10 @@ import {
   contractCall,
   contractWasmHash,
   deployPasskeyWallet,
+  estimateFeeStroops,
   feeBump,
+  feeWithMargin,
+  findDelivery,
   isMinted,
   keypairSigner,
   mintAndForward,
@@ -16,6 +19,7 @@ import {
   sendAndWaitResult,
   simulatedOrderId,
   SponsorRefused,
+  submitOperation,
   tokenBalance,
   toStroops,
   transferToken,
@@ -24,9 +28,11 @@ import {
 } from "@tuladhara/sdk";
 import {
   type Account,
+  Address,
   Contract,
   extractBaseAddress,
   Keypair,
+  nativeToScVal,
   rpc,
   scValToNative,
   StrKey,
@@ -39,6 +45,14 @@ import { SettleRefused, settleWithFystack } from "./fystackPayout";
 import { gaianConfig } from "./gaian";
 import { Budget, certainlyNotSent, freshEnough } from "./guard";
 import { parsePromptPay } from "./promptpay";
+import { readProof } from "./proofRead";
+import {
+  proveReceipt,
+  proveSigner,
+  ProveRefused,
+  type Attempt,
+  type ProveAnswer,
+} from "./proveSend";
 import { checkPayoutProof, type PayoutProof } from "./qrCommit";
 
 // The payout operator runs here, server side, with OPERATOR_SECRET_KEY from
@@ -491,6 +505,55 @@ export async function cctpMint(burnHash: string): Promise<CctpAnswer> {
     });
   } catch (e) {
     if (e instanceof MintRefused) throw new Refused(e.status, e.message);
+    throw e;
+  }
+}
+
+// ---- proving a receipt on Ethereum (Axelar) ----------------------------------
+// The record is read from the chain by the sender contract; the operator only pays Axelar to carry
+// it, at most once at a time per receipt.
+
+// Gas paid to Axelar per rolling hour. Kept in memory, so it is per server instance.
+const proofGas = new Budget(toStroops("5"), 3_600_000);
+const proofs = new Map<string, Attempt>();
+
+// The only error `get` returns is NotFound; a failed read throws instead.
+async function receiptExists(id: bigint): Promise<boolean> {
+  return (await tuladhara().receipts().get({ id })).result.isOk();
+}
+
+export async function proveOnEthereum(id: bigint): Promise<ProveAnswer> {
+  const to = DEPLOYMENT.receiptProof;
+  if (!to) throw new Refused(503, "Proofs on Ethereum are not set up here.");
+  try {
+    return await proveReceipt(id, {
+      proven: async (receipt) => (await readProof(to.proof, receipt)) !== null,
+      receiptExists,
+      failed: async (hash) => (await findDelivery(hash).catch(() => undefined))?.status === "error",
+      gas: async () => feeWithMargin(await estimateFeeStroops()),
+      send: async (receipt, gas, signed) => {
+        const op = ready();
+        await fueled();
+        const call = new Contract(to.sender).call(
+          "send",
+          new Address(op.address).toScVal(),
+          nativeToScVal(receipt, { type: "u64" }),
+          nativeToScVal(gas, { type: "i128" }),
+        );
+        try {
+          await submitOperation(TESTNET, proveSigner(op, receipt, to, signed), call);
+        } finally {
+          fuel = null;
+        }
+      },
+      certainlyNotSent,
+      serial,
+      budget: proofGas,
+      sends: proofs,
+      now: Date.now,
+    });
+  } catch (e) {
+    if (e instanceof ProveRefused) throw new Refused(e.status, e.message);
     throw e;
   }
 }

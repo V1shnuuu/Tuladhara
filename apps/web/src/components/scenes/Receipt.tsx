@@ -2,12 +2,13 @@
 
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
 import { useState } from "react";
-import { accountUrl, txUrl } from "@/lib/chain";
+import { accountUrl, DEPLOYMENT, txUrl } from "@/lib/chain";
 import { CONTRACTS, NETWORK } from "@/lib/config";
 import { formatDate, formatPercent, formatThb, formatUsdc, shortId } from "@/lib/format";
 import type { ReceiptView } from "@/lib/journey";
 import { refundOf } from "@/lib/rate";
 import type { Journey } from "../Experience";
+import { ProofPanel } from "../ProofPanel";
 import { SpreadMeter } from "../SpreadMeter";
 import { Button, SplitHeadline } from "../ui";
 
@@ -252,6 +253,11 @@ export function ReceiptScene({ j }: { j: Journey }) {
             quoteLabel="Arrived"
             verdict={r.deliveredMinor >= r.floorMinor ? "within" : "beyond"}
           />
+        ) : null}
+
+        {/* Only a receipt the receipts contract holds: a basis, and no preview or refund. */}
+        {DEPLOYMENT.receiptProof && r.chain && r.basis && !r.refunded ? (
+          <ProofPanel key={r.chain.id} id={r.chain.id} canSend={j.chainEnabled} />
         ) : null}
       </div>
 

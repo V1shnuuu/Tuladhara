@@ -2041,3 +2041,32 @@ p {
     animation-duration: 2.4s;
   }
 }
+
+/* receipt proof on Ethereum */
+.proof {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 520px;
+  width: 100%;
+  margin: 0 auto;
+  padding: var(--space-6);
+}
+.proof__title {
+  margin: 0;
+  font-size: 18px;
+}
+.proof__value {
+  overflow-wrap: anywhere;
+}
+.proof__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+.proof > .btn {
+  justify-self: start;
+}
+.proof > .btn[aria-disabled="true"] {
+  cursor: progress;
+  opacity: 0.7;
+}

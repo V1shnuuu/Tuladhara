@@ -10,26 +10,28 @@ import { readFileSync } from "node:fs";
 import { Address, Contract, Keypair, nativeToScVal } from "@stellar/stellar-sdk";
 import { receiptProofAbi } from "@tuladhara/receipt-proof";
 import {
+  axelarscanLink,
+  estimateFeeStroops,
+  feeWithMargin,
+  findDelivery,
   fromStroops,
   fundWithFriendbot,
   keypairSigner,
+  proofRecord,
   submitOperation,
   TESTNET,
   toStroops,
   Tuladhara,
   type Deployment,
+  type ProofRecord,
 } from "@tuladhara/sdk";
-import { BaseError, ContractFunctionRevertedError, toHex, type Hex } from "viem";
-import { axelarscanLink, estimateFeeStroops, findDelivery } from "./axelar.js";
+import { BaseError, ContractFunctionRevertedError, type Hex } from "viem";
 import { etherscan, sepoliaClient, shortError } from "./sepolia.js";
 
 const USAGE = "receipt-to-ethereum.ts [--check] <receipt id>";
-/** Over the estimate, so a price move does not strand the message. Axelar refunds what is unused. */
-const feeWithMargin = (estimate: bigint) => (estimate * 3n) / 2n;
 const MAX_FEE = toStroops("5"); // XLM has seven decimals, as USDC does
 const DELIVERY_MS = 5 * 60_000;
 const POLL_MS = 5_000;
-const BASIS = ["Recipient", "Optimistic", "Arbiter"];
 const PAYOUT_KINDS = ["simulated", "Fystack id (USDC leg only; baht simulated)", "unverified"];
 
 const deployment = JSON.parse(
@@ -38,34 +40,12 @@ const deployment = JSON.parse(
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** The first 32 bytes of `text`, zero-padded: what the sender puts in a bytes32. */
-function bytes32(text: string): Hex {
-  const word = new Uint8Array(32);
-  word.set(new TextEncoder().encode(text).subarray(0, 32));
-  return toHex(word);
-}
-
 /** The receipt as ReceiptProof should hold it, read from Stellar. */
-async function fromStellar(id: bigint) {
+async function fromStellar(id: bigint): Promise<ProofRecord> {
   const tuladhara = new Tuladhara(TESTNET, deployment);
   const [receipt, remittance] = await Promise.all([tuladhara.receipt(id), tuladhara.get(id)]);
-  return {
-    id: receipt.id,
-    usdcAmount: receipt.usdc_amount,
-    marketLocalMinor: receipt.oracle_local_open,
-    quotedLocalMinor: receipt.quoted_local_minor,
-    paidLocalMinor: receipt.paid_local_minor,
-    deliveredLocalMinor: receipt.delivered_local_minor,
-    spreadOpenBps: receipt.spread_open_bps,
-    spreadPaidBps: receipt.spread_paid_bps,
-    basis: BASIS.indexOf(receipt.basis),
-    finalizedAt: receipt.finalized_at,
-    currency: bytes32(receipt.local),
-    payoutOrderId: bytes32(remittance.gaian_order_id ?? ""),
-  };
+  return proofRecord(receipt, remittance.gaian_order_id);
 }
-
-type Expected = Awaited<ReturnType<typeof fromStellar>>;
 
 async function fromSepolia(proof: Hex, id: bigint) {
   try {
@@ -90,12 +70,12 @@ function revertName(e: unknown): string | undefined {
 }
 
 /** Print each field as Ethereum holds it, and exit non-zero on any difference. */
-async function compare(proof: Hex, expected: Expected): Promise<void> {
+async function compare(proof: Hex, expected: ProofRecord): Promise<void> {
   const found = await fromSepolia(proof, expected.id);
   if (!found) throw new Error(`Sepolia has no receipt ${expected.id}.`);
   let different = 0;
   for (const [field, want] of Object.entries(expected)) {
-    const got = found.receipt[field as keyof Expected];
+    const got = found.receipt[field as keyof ProofRecord];
     const same = String(got).toLowerCase() === String(want).toLowerCase();
     if (!same) different++;
     console.log(`  ${field.padEnd(20)} ${String(got)}${same ? "" : `   STELLAR: ${String(want)}`}`);

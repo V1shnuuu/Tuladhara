@@ -6,6 +6,7 @@ export * from "./sponsor.js";
 export * from "./passkey.js";
 export * from "./limit.js";
 export * from "./payout.js";
+export * from "./axelar.js";
 export * from "./cctp.js";
 export * from "./cctp-mint.js";
 export * from "./iris.js";
