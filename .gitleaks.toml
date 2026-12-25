@@ -7,3 +7,14 @@ id = "stellar-secret-seed"
 description = "Stellar secret seed"
 regex = '''\bS[A-Z2-7]{55}\b'''
 keywords = ["s"]
+
+[allowlist]
+description = "Public values that look like secrets"
+regexes = [
+  # Public Stellar contract addresses.
+  '''^C[A-Z2-7]{55}$''',
+  # Circle's TokenMessenger on Ethereum Sepolia, a public address.
+  '''^0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA$''',
+  # Public wasm hash of the passkey wallet, recorded in deployments/testnet.json.
+  '''^5d388558656b2748b7adfc97055b0e709a49ab262874a3f150458c9c34e6149f$''',
+]
