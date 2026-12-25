@@ -14,6 +14,73 @@ Tuladhara sends USDC on Stellar to a family member in Thailand, paid out in Thai
 
 **Everything here is testnet or free tier:** Stellar testnet with test USDC, the Reflector and Trustless Work testnet deployments, an x402 testnet payment, and free hosting. No mainnet endpoint is configured. The baht payout is still simulated; the Gaian sandbox client is written but not connected yet ([ADR-010](docs/adr/010-gaian-is-the-payout-partner.md)), and it refuses any non-sandbox URL.
 
+## New for Stellar Hacks: Full Orbit
+
+Built on Dec 25, 2026, on the `full-orbit` branch. Three additions connect Tuladhara to money, buyers and records outside Stellar:
+
+- **For a sender whose USDC is on Ethereum:** bring it to Stellar through Circle CCTP, then send as usual.
+- **For a program or AI agent that needs a fair USDC to THB rate:** buy one quote for 0.001 USDC, with no sign-up or API key.
+- **For anyone who wants to check a payment from Ethereum:** copy its receipt there through Axelar and compare every field.
+
+| Feature                                                                   | Status           | Proof                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------------------------------------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| USDC from Ethereum Sepolia to Stellar over CCTP V2, by script             | **works**        | [burn on Sepolia](https://sepolia.etherscan.io/tx/0x96c6bfcca212da1506ee4c0c217054e67eb1836ec771e173d748ef7eccbbd547), [arrival on Stellar](https://stellar.expert/explorer/testnet/tx/02ecfb368984a971803e2c843fecd437cea9f9629a4dd372f09b5951dd30aec5)                                                                                                                            |
+| The same transfer from the web app ("Bring USDC from Ethereum")           | **not finished** | Built and covered by tests with stubbed networks. No real transfer has been made from the browser yet.                                                                                                                                                                                                                                                                              |
+| Paid quote over the Machine Payments Protocol (MPP), `GET /api/mpp/quote` | **works**        | [a 0.001 USDC payment](https://stellar.expert/explorer/testnet/tx/d7b211caa4ef3aa610d90941c291821389789580d8ad79e644641d564153d106)                                                                                                                                                                                                                                                 |
+| A receipt copied to Ethereum Sepolia through Axelar, by script            | **works**        | receipt 11: [sent from Stellar](https://stellar.expert/explorer/testnet/tx/bcf5047cb4345a40d213fe37bb9a9ca8979d6b2676c3f2a37321afced42635bc), [Axelar](https://testnet.axelarscan.io/gmp/bcf5047cb4345a40d213fe37bb9a9ca8979d6b2676c3f2a37321afced42635bc), [stored on Sepolia](https://sepolia.etherscan.io/tx/0x32f335e8d06e8af216c197dac415e01837186fc41b5a8b024973a227a591b069) |
+| The same proof from the receipt page, with one button                     | **works**        | receipt 10: [sent from Stellar](https://stellar.expert/explorer/testnet/tx/001531ab87d2f7cfd7ca860eee59360d778ad575633adade925e78b942be4c7c), [Axelar](https://testnet.axelarscan.io/gmp/001531ab87d2f7cfd7ca860eee59360d778ad575633adade925e78b942be4c7c), [stored on Sepolia](https://sepolia.etherscan.io/tx/0x190849f8a15ecfcf482dc4455892f89ab4c4d3d09b44a66b632aed1a4b03a11b) |
+
+New contracts: `receipt_sender` on Stellar testnet, [`CDCKPLCM…PHLJA`](https://stellar.expert/explorer/testnet/contract/CDCKPLCMWJG4LGXDMYLIXUN6B54JZRYDIDXH4VTFLN46JIPEYXIPHLJA), and `ReceiptProof` on Ethereum Sepolia, [`0x6aDfd5A4…Ece2D`](https://sepolia.etherscan.io/address/0x6aDfd5A4913F2877Fe258BE2f04C06fcfB9Ece2D). The payment contracts did not change. All transactions: [docs/EVIDENCE.md](docs/EVIDENCE.md#full-orbit-additions-2026-12-25).
+
+**The live site runs the `main` branch, so it does not have these features.** Run this branch to see them.
+
+### How to run
+
+These need no keys. Use Node 26, pnpm 10 and a bash shell (Git Bash on Windows).
+
+```bash
+# Read receipt 11 from Stellar and from Ethereum, and compare them. Sends nothing.
+pnpm install && pnpm build && pnpm --filter @tuladhara/scripts exec tsx receipt-to-ethereum.ts --check 11
+```
+
+```bash
+# Start the app. This secret only signs payment challenges, so any 32 random characters work.
+MPP_SECRET_KEY=$(openssl rand -hex 32) pnpm --filter @tuladhara/web start
+
+# In a second terminal: a throwaway testnet account buys one quote.
+pnpm --filter @tuladhara/scripts exec tsx mpp-client.ts
+```
+
+With the app running, open the Spread Board and choose receipt 2, 10 or 11. The receipt page shows the copy read from Ethereum beside the Stellar record.
+
+- **Copy another receipt to Ethereum:** run `receipt-to-ethereum.ts <receipt id>`. A throwaway testnet account pays.
+- **Bring USDC from Ethereum by script:** run `cctp-send.ts <usdc> <Stellar address>`. It needs your own Sepolia test wallet with test ETH and USDC, with its key in `SEPOLIA_PRIVATE_KEY`.
+- **Use the web transfer or the "Prove it on Ethereum" button:** both need `OPERATOR_SECRET_KEY` for the deployed operator account, which is not public. Without it, the app still shows proofs already made.
+
+### How each one stays safe
+
+- **CCTP:** the server accepts only a Sepolia transaction hash. It reads the amount and the recipient from Circle, never from the caller, and will not deliver the same transfer twice.
+- **MPP:** the amount and the oracle are checked before the buyer is asked to pay, and a used payment is refused.
+- **Axelar:** `receipt_sender` reads the receipt from the `receipts` contract itself, so a caller cannot supply false numbers. `ReceiptProof` accepts messages only from that contract.
+
+### What was there before
+
+Before Dec 14: the contracts, the web app, passkey wallets, the x402 quote and the first Fystack work. From Dec 14 to 23: the refund for disputes left open for 7 days, a contract redeploy, the evidence page and bug fixes. Only the table above is claimed as new for Full Orbit.
+
+### Limits
+
+- **The baht payout is still simulated.** No baht has been paid to anyone, and the copy on Ethereum says so too.
+- Everything is testnet, and the new contracts have not been audited.
+- A proof on Ethereum is only as trustworthy as Axelar, which carries the message.
+- The MPP endpoint remembers used payments in the memory of one server. If that server stops between payment and answer, the buyer can pay and get no quote.
+- Circle's approval for a CCTP transfer expires after about a day. This app cannot renew an expired one.
+
+### Considered and left out
+
+- **Mainnet rate check:** Reflector's mainnet fiat feed did not list THB on Dec 25.
+- **Second price source:** RedStone and Band had no THB feed we could use. Pyth has USD/THB, but needs an API key and a signed update inside each payment.
+- **Stellar Wallets Kit:** version 3 is a beta. Its install brought 36 audit warnings, 15 of them high.
+
 ## See it work
 
 A real transfer on Stellar testnet, through the web app: every step is a transaction on the deployed contracts, and the receipt is written to the receipts contract.
@@ -244,7 +311,7 @@ pnpm --filter @tuladhara/scripts arbiter    # list disputes; `arbiter <id> <usdc
 ```
 
 ```bash
-cargo test --workspace                  # 64 contract tests: golden, property, transition, auth, budget
+cargo test --workspace                  # 82 contract tests: golden, property, transition, auth, budget
 pnpm test                               # unit tests: rate math, PromptPay, receipts, SDK, operator schedule
 pnpm --filter @tuladhara/web e2e        # browser journeys, a real testnet transfer, and axe WCAG 2.1 AA checks in both themes
 bash scripts/bindings.sh                # rebuild wasm and regenerate TypeScript clients

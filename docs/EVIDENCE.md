@@ -76,3 +76,51 @@ The contracts were redeployed to add a deadline for disputes the arbiter leaves 
 - `refund_disputed`, the refund after the arbiter is silent for 7 days. The contract tests cover it. The contracts have not been live long enough to run it.
 - A measured spread. That needs a payout partner that really pays baht.
 - The contracts have not been audited.
+
+## Full Orbit additions (2026-12-25)
+
+Added for Stellar Hacks: Full Orbit, on the `full-orbit` branch. The live site runs `main` and does not have these features. Every transaction below was looked up on its own network on 2026-12-25 and succeeded there.
+
+### USDC from Ethereum to Stellar (Circle CCTP V2)
+
+1 test USDC left Ethereum Sepolia and 0.9999 arrived on Stellar testnet, after Circle's fee.
+
+| What it shows                                       | Transaction                                                                                                                | Confirmed (UTC)  |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| Script: 1 USDC is burned on Sepolia                 | [`0x96c6bfcc…`](https://sepolia.etherscan.io/tx/0x96c6bfcca212da1506ee4c0c217054e67eb1836ec771e173d748ef7eccbbd547)        | 2026-12-25 07:50 |
+| Script: the USDC is minted and forwarded on Stellar | [`02ecfb36…`](https://stellar.expert/explorer/testnet/tx/02ecfb368984a971803e2c843fecd437cea9f9629a4dd372f09b5951dd30aec5) | 2026-12-25 07:51 |
+| Web app: a real transfer from the browser           | **Not done yet**                                                                                                           |                  |
+
+### Paid quote over MPP
+
+Each is a payment of 0.001 test USDC for one quote. The same payment sent a second time was refused.
+
+| What it shows                                       | Transaction                                                                                                                | Confirmed (UTC)  |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| Paid quote                                          | [`9ff72d99…`](https://stellar.expert/explorer/testnet/tx/9ff72d99a8276ec3908760ea0776c5f4e3bb06ccdb34f4666f21bd01cd6219a7) | 2026-12-25 08:28 |
+| Paid quote                                          | [`1d0798ea…`](https://stellar.expert/explorer/testnet/tx/1d0798ea6a83ff58bcf8d333ae2f39e74c9b2bbae98fabd75dc944a0f3cc9d79) | 2026-12-25 08:29 |
+| Paid quote                                          | [`e371ef7e…`](https://stellar.expert/explorer/testnet/tx/e371ef7ed6b3344818d27ce92260de2fb6e931f28e36a625df7f67f97941754d) | 2026-12-25 08:34 |
+| Paid quote, from a fresh clone with no operator key | [`d7b211ca…`](https://stellar.expert/explorer/testnet/tx/d7b211caa4ef3aa610d90941c291821389789580d8ad79e644641d564153d106) | 2026-12-25 11:26 |
+
+### Receipts copied to Ethereum (Axelar)
+
+For each receipt, all 12 fields read back from Sepolia matched Stellar. Asking for a receipt that does not exist (999) was refused by the contract.
+
+| Receipt                         | Sent from Stellar                                                                                                          | Carried by Axelar                                                                                                | Stored on Sepolia                                                                                                   | Stored (UTC)     |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| 11, by script                   | [`bcf5047c…`](https://stellar.expert/explorer/testnet/tx/bcf5047cb4345a40d213fe37bb9a9ca8979d6b2676c3f2a37321afced42635bc) | [Axelarscan](https://testnet.axelarscan.io/gmp/bcf5047cb4345a40d213fe37bb9a9ca8979d6b2676c3f2a37321afced42635bc) | [`0x32f335e8…`](https://sepolia.etherscan.io/tx/0x32f335e8d06e8af216c197dac415e01837186fc41b5a8b024973a227a591b069) | 2026-12-25 09:19 |
+| 2, by script                    | [`1bc27cb0…`](https://stellar.expert/explorer/testnet/tx/1bc27cb024b1d78b2293c568e82e063f42ba9379870c623aa0984e33bf1e6f55) | [Axelarscan](https://testnet.axelarscan.io/gmp/1bc27cb024b1d78b2293c568e82e063f42ba9379870c623aa0984e33bf1e6f55) | [`0x4a4e758a…`](https://sepolia.etherscan.io/tx/0x4a4e758a91079b70e6cc6544789dd35d411deba58d3b1ff86c5cfd528e9d16bb) | 2026-12-25 09:21 |
+| 10, from the button on its page | [`001531ab…`](https://stellar.expert/explorer/testnet/tx/001531ab87d2f7cfd7ca860eee59360d778ad575633adade925e78b942be4c7c) | [Axelarscan](https://testnet.axelarscan.io/gmp/001531ab87d2f7cfd7ca860eee59360d778ad575633adade925e78b942be4c7c) | [`0x190849f8…`](https://sepolia.etherscan.io/tx/0x190849f8a15ecfcf482dc4455892f89ab4c4d3d09b44a66b632aed1a4b03a11b) | 2026-12-25 10:04 |
+
+Check one yourself, with no key: `pnpm install && pnpm build`, then `pnpm --filter @tuladhara/scripts exec tsx receipt-to-ethereum.ts --check 11`.
+
+These receipts record **simulated** baht payouts, and the copies on Ethereum are marked simulated too. The copies are only as trustworthy as Axelar.
+
+### New contracts
+
+| Contract       | Network          | Address                                                                                                                                                                                                                                            |
+| -------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| receipt_sender | Stellar testnet  | [`CDCKPLCMWJG4LGXDMYLIXUN6B54JZRYDIDXH4VTFLN46JIPEYXIPHLJA`](https://stellar.expert/explorer/testnet/contract/CDCKPLCMWJG4LGXDMYLIXUN6B54JZRYDIDXH4VTFLN46JIPEYXIPHLJA)                                                                            |
+| ReceiptProof   | Ethereum Sepolia | [`0x6aDfd5A4913F2877Fe258BE2f04C06fcfB9Ece2D`](https://sepolia.etherscan.io/address/0x6aDfd5A4913F2877Fe258BE2f04C06fcfB9Ece2D) ([deployment](https://sepolia.etherscan.io/tx/0x68d9856c3f8f046b9ed3188596c5502e7e9bec9c7ed282a7d85d158e329cb2ef)) |
+
+The payment contracts were not redeployed. The new contracts have not been audited. `refund_disputed` still has not been run on chain.
