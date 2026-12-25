@@ -1440,6 +1440,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "receipt_sender"
+version = "0.1.0"
+dependencies = [
+ "escrow_agent",
+ "landed_types",
+ "rate_guard",
+ "receipts",
+ "remittance",
+ "soroban-sdk",
+ "test_support",
+]
+
+[[package]]
 name = "receipts"
 version = "0.1.0"
 dependencies = [

@@ -13,6 +13,8 @@ dist/
 apps/operator/data/
 # Fystack payout journal (runtime data)
 apps/web/.data/
+# resume file of an unfinished receipt proof deployment
+deployments/*.progress.json
 
 # framework-generated notes
 AGENTS.md

@@ -8,6 +8,7 @@ overrides:
   semver@>=7.0.0 <7.8.6: ^7.8.6
   axios@>=1.0.0 <1.22.0: 1.22.0
   '@stellar/stellar-sdk@15.1.0>toml': 5.0.1
+  tmp@>=0.2.6 <0.2.7: ^0.2.7
 
 importers:
 
@@ -159,6 +160,27 @@ importers:
         specifier: 2.58.15
         version: 2.58.15(mppx@0.6.29)(typescript@6.0.3)(zod@4.6.7)
 
+  packages/receipt-proof:
+    devDependencies:
+      '@axelar-network/axelar-gmp-sdk-solidity':
+        specifier: 6.2.0
+        version: 6.2.0
+      '@ethereumjs/common':
+        specifier: 10.2.0
+        version: 10.2.0
+      '@ethereumjs/evm':
+        specifier: 10.2.0
+        version: 10.2.0
+      '@ethereumjs/util':
+        specifier: 10.2.0
+        version: 10.2.0
+      solc:
+        specifier: 0.8.39
+        version: 0.8.39
+      viem:
+        specifier: 2.58.15
+        version: 2.58.15(mppx@0.6.29)(typescript@6.0.3)(zod@4.6.7)
+
   packages/sdk:
     dependencies:
       '@stellar/stellar-sdk':
@@ -185,6 +207,9 @@ importers:
       '@tuladhara/mpp':
         specifier: workspace:*
         version: link:../packages/mpp
+      '@tuladhara/receipt-proof':
+        specifier: workspace:*
+        version: link:../packages/receipt-proof
       '@tuladhara/sdk':
         specifier: workspace:*
         version: link:../packages/sdk
@@ -211,6 +236,10 @@ packages:
     engines: {node: '>=22.12.0'}
     peerDependencies:
       playwright-core: '>= 1.0.0'
+
+  '@axelar-network/axelar-gmp-sdk-solidity@6.2.0':
+    resolution: {integrity: sha512-jiDnCAffb+Xhf4r4FZoVuiS5BY37sSd0lYDVf84qklYfpf761yoncL9H0FWkEKakBH/owQ3FuyeLld6dHqTYhg==}
+    engines: {node: '>=18'}
 
   '@cacheable/memory@2.2.0':
     resolution: {integrity: sha512-CTLKqLItRCEixEAewD3/j9DB3/o96gpTPD4eJ1v+DGOlxZRZncRQkGYqqnAGCscYd6RNeXfGeiuCphsPtqyIfQ==}
@@ -419,6 +448,35 @@ packages:
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
+  '@ethereumjs/binarytree@10.2.0':
+    resolution: {integrity: sha512-yX/0OCTQ8psclrkCia/BOd0bznMoPH2FJRjtfqNmNYX4JQCb+qOM8EbJHBQfSXqjSKOU+xd8QUlWgO8+xXP6Gw==}
+    engines: {node: '>=22'}
+
+  '@ethereumjs/common@10.2.0':
+    resolution: {integrity: sha512-VXFAQdQem25sQbaIMpfFPqay8FRYQJoRnekpKIsSrN3mLDtTAt7L+PRttmNmxffwwp8QO8OOLeJfCw2VHuJ2jw==}
+    engines: {node: '>=22'}
+
+  '@ethereumjs/evm@10.2.0':
+    resolution: {integrity: sha512-PM8zOMXmDchScObPil9cOs0rUqkdakxVr2WmoC8zmXMh1qd534koL9KSCvFL6E7NPiwHaAtHn236z8ohcuGgQg==}
+    engines: {node: '>=22'}
+
+  '@ethereumjs/mpt@10.2.0':
+    resolution: {integrity: sha512-0kyS4PxlufT6QP/Ikp4S5gwo3ajR1JCfJj8gV8m2CnH5JuZuVj6nNxQrqBlJ7IUYbhQf6yUBf10PIVA+CjQhzQ==}
+    engines: {node: '>=22'}
+
+  '@ethereumjs/rlp@10.2.0':
+    resolution: {integrity: sha512-32OQHyAxYg3/MepqppKycSoSZfbtwYtjTQk5yF2XCuEioD6IdvjBxvvpcXZFhYdNLc2wCfzOPtNqJogf0xA5KQ==}
+    engines: {node: '>=22'}
+    hasBin: true
+
+  '@ethereumjs/statemanager@10.2.0':
+    resolution: {integrity: sha512-QSkHICsJtx4QmfsE6L0hpioJjhMA/xKIwNhKBkzcG5BHxig0VLuhxEfzWRBxnvbW1ThzwC8JhBPhZZ4rakJWyQ==}
+    engines: {node: '>=22'}
+
+  '@ethereumjs/util@10.2.0':
+    resolution: {integrity: sha512-o/WcmOirz3zKZhfKjt5t0iQ2GbvxTLF5AlHgXowaxzC34myMvX9fvTVjGD5hR/L2nWWKSqc+cREmk3ko1/EZVA==}
+    engines: {node: '>=22'}
+
   '@exodus/bytes@1.16.0':
     resolution: {integrity: sha512-IcpW84uEn3N7ETtNZMlxKhfl6Pec8rUNGOTBtWbK1FKhJxIFAptZyVrvVRVBimAJxJCgc3PxepxkdWWG4DVzfA==}
     engines: {node: ^20.19.0 || ^22.12.0 || >=24.0.0}
@@ -607,6 +665,9 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
+  '@js-sdsl/ordered-map@4.4.2':
+    resolution: {integrity: sha512-iUKgm52T8HOE/makSxjqoWhe95ZJA1/G1sYsGev2JDKUSS14KAgg1LHb+Ba+IPow0xflbnSkOsZcO08C7w1gYw==}
+
   '@keyv/bigmap@1.3.1':
     resolution: {integrity: sha512-WbzE9sdmQtKy8vrNPa9BRnwZh5UF4s1KTmSK0KUVLo3eff5BlQNNWDnFOouNpKfPKDnms9xynJjsMYjMaT/aFQ==}
     engines: {node: '>= 18'}
@@ -745,6 +806,10 @@ packages:
     resolution: {integrity: sha512-gbKGcRUYIjA3/zCCNaWDciTMFI0dCkvou3TL8Zmy5Nc7sJ47a0jtOeZoTaMxkuqRo9cRhjOdZJXegxYE5FN/xw==}
     engines: {node: ^14.21.3 || >=16}
 
+  '@noble/curves@2.5.2':
+    resolution: {integrity: sha512-3bU/EFdhd0MOqZOtnbY3LleUMT4ZFoGJxSWo8vZkmDnsxcQ3iUPHJ0F9PV6nQHo3RAaAG9VGy/OJYQUCk93meQ==}
+    engines: {node: '>= 20.19.0'}
+
   '@noble/ed25519@3.2.0':
     resolution: {integrity: sha512-criDgRlnUA09hchYrTy/JUWPIEap5rZxQe6wDWzRx51oWWpDRcUpuNzlgPxDJaOK6AsW9c0wKcj3rKRv6t+bPQ==}
 
@@ -758,6 +823,10 @@ packages:
 
   '@noble/hashes@2.5.0':
     resolution: {integrity: sha512-SJV8dKyHXdSX3YveupF9LGoP5fzCZVsB0uC9m30zc0b3/K6yElQq4VKAaCnw06yr2/sznoE7FrBBFRVtiUi7nA==}
+    engines: {node: '>= 20.19.0'}
+
+  '@noble/hashes@2.5.1':
+    resolution: {integrity: sha512-mhnBGOEFngMqupzVZ3fN0kiDrb5SMM9mXnG3FE4FlUSR+wRlaUr1P5GGvTc7aaiZfW5ZtDwPMILuy7IyNpIE4g==}
     engines: {node: '>= 20.19.0'}
 
   '@noble/post-quantum@0.4.1':
@@ -1177,9 +1246,16 @@ packages:
     resolution: {integrity: sha512-FQN4MRfuJeHf7cBbBMJFXhKSDq+2kAArBlmRBvcvFE5BB1HZKXtSFASDhdlz9zOYwxh8lDdnvmMOe/+5cdoEdg==}
     engines: {node: '>= 0.8'}
 
+  command-exists@1.2.10:
+    resolution: {integrity: sha512-qPRJhebRvgRYPX/XKYl+s0Em7+uu6uoXC9t/FALyVpfKuuIOi+bQp2Pb4mm0rZEWSUAMTqwjun5pFHVObG7qKA==}
+
   commander@14.0.3:
     resolution: {integrity: sha512-H+y0Jo/T1RZ9qPP4Eh1pkcQcLRglraJaSLoyOtHxu6AapkjWVCy2Sit1QQ4x3Dng8qDlSsZEet7g5Pq06MvTgw==}
     engines: {node: '>=20'}
+
+  commander@8.3.0:
+    resolution: {integrity: sha512-OkTL9umf+He2DZkUq8f8J9of7yL6RJKI24dVITBmNfZBmri9zYZQrKkuXiKhyfPSu8tUhnVBB1iKXevvnlR4Ww==}
+    engines: {node: '>= 12'}
 
   cross-spawn@7.1.2:
     resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
@@ -1291,6 +1367,9 @@ packages:
 
   eventemitter3@5.0.1:
     resolution: {integrity: sha512-GWkBvjiSZK87ELrYOSESUYeVIc9mvLLf/nXalMOS5dYrgZq9o5OVkbZAVM06CVxYsCwH9BDZFPlQTlPA1j4ahA==}
+
+  eventemitter3@5.0.4:
+    resolution: {integrity: sha512-mlsTRyGaPBjPedk6Bvw+aqbsXDtoAyAzm5MO7JgU+yVRyMQ5O8bD4Kcci7BS85f93veegeCPkL8R4GLClnjLFw==}
 
   eventsource-parser@3.1.1:
     resolution: {integrity: sha512-EKN1vKAMcZ8MlYMpaNuxN6R9yakzH6uajHcHVTqWJzvu5pWw9DyhbP35HH8MVBQ+dZjAfDxk+A8NiR9KWaXiyQ==}
@@ -1490,6 +1569,9 @@ packages:
   jose@5.10.0:
     resolution: {integrity: sha512-s+3Al/p9g32Iq+oqXxkW//7jk2Vig6FF1CFqzVXoTUXt2qz89YWbL+OwS17NFYEvxC35n0FKeGO2LGYSxeM2Gg==}
 
+  js-sha3@0.8.0:
+    resolution: {integrity: sha512-gF1cRrHhIzNfToc802P800N8PpXS+evLLXfsVpowqmAFR9uwbi89WvXg2QspOmXL8QL86J4T1EpFu+yUkwJY3Q==}
+
   json-schema-traverse@0.4.1:
     resolution: {integrity: sha512-xbbCH5dCYU5T8LcEhhuh7HJ88HXuW3qsI3Y0zOZFKfZEHcpWiHU/Jxzk629Brsab/mMiHQti9wMP+845RPe3Vg==}
 
@@ -1580,12 +1662,20 @@ packages:
     resolution: {integrity: sha512-iPZK6eYjbxRu3uB4/WZ3EsEIMJFMqAoopl3R+zuq0UjcAm/MO6KCweDgPfP3elTztoKP3KtnVHxTn2NHBSDVUw==}
     engines: {node: '>=10'}
 
+  lru-cache@11.0.2:
+    resolution: {integrity: sha512-123qHRfJBmo2jXDbo/a5YOQrJoHF/GNQTLzQ5+IdK5pWpceK17yRc6ozlWd25FxvGKQbIUs91fDFkXmDHTKcyA==}
+    engines: {node: 20 || >=22}
+
   magic-string@1.4.5:
     resolution: {integrity: sha512-oLLC2+YvQUfAa+vxoufE/yc1icb87M9iXIRqAoR/2EhE/8cb3SF/+Gi0c2By1B+5Vz2e2vQtUvHiu1+63Znh+w==}
 
   math-intrinsics@1.1.0:
     resolution: {integrity: sha512-/IXtbwEk5HTPyEwyKX6hGkYXxM9nbj64B+ilVJnC/R6B0pH5G4V3b0pVbL7DBj4tkhBAppbQUlf6F6Xl9LHu1g==}
     engines: {node: '>= 0.4'}
+
+  memorystream@0.3.1:
+    resolution: {integrity: sha512-S3UwM3yj5mtUSEfP41UZmt/0SCoVYUcU1rkXv+BQ5Ig8ndL4sPoJNBUJERafdPb5jjHJGuMgytgKvKIf58XNBw==}
+    engines: {node: '>= 0.10.0'}
 
   mime-db@1.52.0:
     resolution: {integrity: sha512-sPU4uV7dYlvtWJxwwxHD0PuihVNiE7TyAbQ5SWxDCB9mUYvOgroQOwYQQOKPJ8CIbE+1ETVlOoK1UC2nU3gYvg==}
@@ -1819,6 +1909,10 @@ packages:
   scheduler@0.28.0:
     resolution: {integrity: sha512-juorfCmIkIw8tT+p5BXSm6PJjQF/ycEYmKyzURCIt/RaZIhL+PulbQ9Yu2z1HdOJDdqDTlxA1+xKBmHXJsczAw==}
 
+  semver@5.7.3:
+    resolution: {integrity: sha512-kM18BPOqTi0+TB68703/GJRpAML5Me+IDQsR1J26YB3EFKKNEyHIVZuWDX7+WKQB3tHwDwgk24BfhdpWUbytvQ==}
+    hasBin: true
+
   semver@7.8.6:
     resolution: {integrity: sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==}
     engines: {node: '>=10'}
@@ -1853,6 +1947,11 @@ packages:
   smol-toml@1.9.1:
     resolution: {integrity: sha512-j7WyPdf0CJoutMzMoPLF/bVXHtKZIT9Rb4eGeEbWw8X2t5oirjPgpL+OpaENZrILYaXqYwnVH+qgUwVbl+pUJQ==}
     engines: {node: '>= 18'}
+
+  solc@0.8.39:
+    resolution: {integrity: sha512-DZgQzDMLd0U+DhaIi9o+W1Kb1GxySJgQRVRHMhbSzfQ5sp6a8sA8ePiAc9ZbgzUxGclUJtjFGcuiGF5X0pt4YA==}
+    engines: {node: '>=16.0.0'}
+    hasBin: true
 
   sonic-boom@4.2.1:
     resolution: {integrity: sha512-w6AxtubXa2wTXAUsZMMWERrsIRAdrK0Sc+FUytWvYAhBJLyuI4llrMIC1DtlNSdI99EI86KZum2MMq3EAZlF9Q==}
@@ -1896,6 +1995,10 @@ packages:
   tinyglobby@0.2.17:
     resolution: {integrity: sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g==}
     engines: {node: '>=12.0.0'}
+
+  tmp@0.2.7:
+    resolution: {integrity: sha512-e0votIpp4Uo2AJYSzVHV6xCcawuiez3DzqDAbrTc3YxBkplN6e+dM13ZeIcZnDg/QpSuU2zfZ3rzwY8ukEnaXw==}
+    engines: {node: '>=14.14'}
 
   to-buffer@1.2.2:
     resolution: {integrity: sha512-db0E3UJjcFhpDhAF4tLo03oli3pwl3dbnzXOUIlRKrp+ldk/VUxzpWYZENsw2SZiuBjHAk7DfB0VU7NKdpb6sw==}
@@ -2104,6 +2207,8 @@ snapshots:
       axe-core: 4.14.1
       playwright-core: 1.65.2
 
+  '@axelar-network/axelar-gmp-sdk-solidity@6.2.0': {}
+
   '@cacheable/memory@2.2.0':
     dependencies:
       '@cacheable/utils': 2.5.0
@@ -2234,6 +2339,65 @@ snapshots:
     dependencies:
       '@eslint/core': 1.2.1
       levn: 0.4.1
+
+  '@ethereumjs/binarytree@10.2.0':
+    dependencies:
+      '@ethereumjs/rlp': 10.2.0
+      '@ethereumjs/util': 10.2.0
+      '@noble/hashes': 2.5.0
+      debug: 4.4.3
+      lru-cache: 11.0.2
+    transitivePeerDependencies:
+      - supports-color
+
+  '@ethereumjs/common@10.2.0':
+    dependencies:
+      '@ethereumjs/util': 10.2.0
+      eventemitter3: 5.0.4
+
+  '@ethereumjs/evm@10.2.0':
+    dependencies:
+      '@ethereumjs/common': 10.2.0
+      '@ethereumjs/statemanager': 10.2.0
+      '@ethereumjs/util': 10.2.0
+      '@noble/curves': 2.5.2
+      '@noble/hashes': 2.5.0
+      debug: 4.4.3
+      eventemitter3: 5.0.4
+    transitivePeerDependencies:
+      - supports-color
+
+  '@ethereumjs/mpt@10.2.0':
+    dependencies:
+      '@ethereumjs/rlp': 10.2.0
+      '@ethereumjs/util': 10.2.0
+      '@noble/hashes': 2.5.0
+      debug: 4.4.3
+      lru-cache: 11.0.2
+    transitivePeerDependencies:
+      - supports-color
+
+  '@ethereumjs/rlp@10.2.0': {}
+
+  '@ethereumjs/statemanager@10.2.0':
+    dependencies:
+      '@ethereumjs/binarytree': 10.2.0
+      '@ethereumjs/common': 10.2.0
+      '@ethereumjs/mpt': 10.2.0
+      '@ethereumjs/rlp': 10.2.0
+      '@ethereumjs/util': 10.2.0
+      '@js-sdsl/ordered-map': 4.4.2
+      '@noble/hashes': 2.5.0
+      debug: 4.4.3
+      lru-cache: 11.0.2
+    transitivePeerDependencies:
+      - supports-color
+
+  '@ethereumjs/util@10.2.0':
+    dependencies:
+      '@ethereumjs/rlp': 10.2.0
+      '@noble/curves': 2.5.2
+      '@noble/hashes': 2.5.0
 
   '@exodus/bytes@1.16.0(@noble/hashes@2.5.0)':
     optionalDependencies:
@@ -2373,6 +2537,8 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
 
+  '@js-sdsl/ordered-map@4.4.2': {}
+
   '@keyv/bigmap@1.3.1(keyv@5.6.0)':
     dependencies:
       hashery: 1.5.1
@@ -2468,6 +2634,10 @@ snapshots:
     dependencies:
       '@noble/hashes': 1.8.0
 
+  '@noble/curves@2.5.2':
+    dependencies:
+      '@noble/hashes': 2.5.1
+
   '@noble/ed25519@3.2.0': {}
 
   '@noble/hashes@1.8.0': {}
@@ -2475,6 +2645,8 @@ snapshots:
   '@noble/hashes@1.8.2': {}
 
   '@noble/hashes@2.5.0': {}
+
+  '@noble/hashes@2.5.1': {}
 
   '@noble/post-quantum@0.4.1':
     dependencies:
@@ -2916,7 +3088,11 @@ snapshots:
     dependencies:
       delayed-stream: 1.0.0
 
+  command-exists@1.2.10: {}
+
   commander@14.0.3: {}
+
+  commander@8.3.0: {}
 
   cross-spawn@7.1.2:
     dependencies:
@@ -3065,6 +3241,8 @@ snapshots:
   esutils@2.0.3: {}
 
   eventemitter3@5.0.1: {}
+
+  eventemitter3@5.0.4: {}
 
   eventsource-parser@3.1.1: {}
 
@@ -3235,6 +3413,8 @@ snapshots:
 
   jose@5.10.0: {}
 
+  js-sha3@0.8.0: {}
+
   json-schema-traverse@0.4.1: {}
 
   json-schema-traverse@1.0.0: {}
@@ -3303,11 +3483,15 @@ snapshots:
     dependencies:
       p-locate: 5.0.0
 
+  lru-cache@11.0.2: {}
+
   magic-string@1.4.5:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
 
   math-intrinsics@1.1.0: {}
+
+  memorystream@0.3.1: {}
 
   mime-db@1.52.0: {}
 
@@ -3536,6 +3720,8 @@ snapshots:
 
   scheduler@0.28.0: {}
 
+  semver@5.7.3: {}
+
   semver@7.8.6: {}
 
   set-function-length@1.2.2:
@@ -3595,6 +3781,18 @@ snapshots:
 
   smol-toml@1.9.1: {}
 
+  solc@0.8.39:
+    dependencies:
+      command-exists: 1.2.10
+      commander: 8.3.0
+      follow-redirects: 1.16.3
+      js-sha3: 0.8.0
+      memorystream: 0.3.1
+      semver: 5.7.3
+      tmp: 0.2.7
+    transitivePeerDependencies:
+      - debug
+
   sonic-boom@4.2.1:
     dependencies:
       atomic-sleep: 1.0.0
@@ -3622,6 +3820,8 @@ snapshots:
     dependencies:
       fdir: 6.5.0(picomatch@4.0.7)
       picomatch: 4.0.7
+
+  tmp@0.2.7: {}
 
   to-buffer@1.2.2:
     dependencies:

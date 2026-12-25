@@ -1,0 +1,29 @@
+{
+  "name": "@tuladhara/receipt-proof",
+  "version": "0.1.0",
+  "private": true,
+  "author": "V1shnuuu",
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && tsx src/build.ts",
+    "test": "vitest run",
+    "lint": "eslint src"
+  },
+  "devDependencies": {
+    "@axelar-network/axelar-gmp-sdk-solidity": "6.2.0",
+    "@ethereumjs/common": "10.2.0",
+    "@ethereumjs/evm": "10.2.0",
+    "@ethereumjs/util": "10.2.0",
+    "solc": "0.8.39",
+    "viem": "2.58.15"
+  }
+}

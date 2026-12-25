@@ -33,6 +33,8 @@ export interface Deployment {
     challengeWindowSecs: number;
     corridor: { local: string; minorDecimals: number };
   };
+  /** The Axelar receipt proof, added by scripts/deploy-receipt-proof.ts. */
+  receiptProof?: { sender: string; proof: string };
 }
 
 export const USDC_DECIMALS = 7;

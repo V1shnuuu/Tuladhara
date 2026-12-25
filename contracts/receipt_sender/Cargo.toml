@@ -1,0 +1,23 @@
+[package]
+name = "receipt_sender"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+landed_types = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+test_support = { workspace = true }
+escrow_agent = { workspace = true }
+rate_guard = { workspace = true }
+receipts = { workspace = true }
+remittance = { workspace = true }

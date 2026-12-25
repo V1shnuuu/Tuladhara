@@ -12,6 +12,8 @@ overrides:
   # toml 3.0.0 advisories (GHSA-82x6-q7mm-w9cf, GHSA-v5mp-jgw5-2x6j and four more): only the old SDK
   # that packages/mpp needs pins it. Nothing here reads a stellar.toml with that SDK.
   "@stellar/stellar-sdk@15.1.0>toml": 5.0.1
+  # GHSA-7c78-jf6q-g5cm: solc pins a tmp with a path traversal; take the patched 0.2.x.
+  "tmp@>=0.2.6 <0.2.7": ^0.2.7
 
 # viem optionally peers on a newer mppx than @stellar/mpp 0.7.1 accepts (^0.6.29). Only viem's Tempo
 # code uses it, and nothing here imports that.

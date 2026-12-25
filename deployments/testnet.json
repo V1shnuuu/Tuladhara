@@ -38,5 +38,22 @@
       "oracle_timestamp": 1797479100,
       "spread_bps": "10000"
     }
+  },
+  "receiptProof": {
+    "deployedAt": "2026-12-25T09:18:16.518Z",
+    "sender": "CDCKPLCMWJG4LGXDMYLIXUN6B54JZRYDIDXH4VTFLN46JIPEYXIPHLJA",
+    "proof": "0x6aDfd5A4913F2877Fe258BE2f04C06fcfB9Ece2D",
+    "proofTx": "0x68d9856c3f8f046b9ed3188596c5502e7e9bec9c7ed282a7d85d158e329cb2ef",
+    "stellar": {
+      "chain": "stellar-2026-q1-2",
+      "gateway": "CB2JYOOZPHO43R57TC5PXV22QICKIDC5NKRF62BZG2J6JYFUIQPIAYY3",
+      "gasService": "CCLZOCGHHC6F6JCZHEUP53LDQHRBPPCNRYXOVFZFS3O63OGRC47CKCGV",
+      "gasToken": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+    },
+    "ethereum": {
+      "chain": "ethereum-sepolia",
+      "chainId": 11155111,
+      "gateway": "0xe432150cce91c13a887f7D836923d5597adD8E31"
+    }
   }
 }
