@@ -1,0 +1,29 @@
+{
+  "name": "@tuladhara/mpp",
+  "version": "0.1.0",
+  "private": true,
+  "author": "V1shnuuu",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    },
+    "./client": {
+      "types": "./dist/client.d.ts",
+      "default": "./dist/client.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests",
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "@stellar/mpp": "0.7.1",
+    "@stellar/stellar-sdk": "15.1.0",
+    "mppx": "0.6.29",
+    "viem": "2.58.15"
+  }
+}

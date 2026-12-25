@@ -17,6 +17,7 @@
   "dependencies": {
     "@stellar/freighter-api": "6.0.1",
     "@stellar/stellar-sdk": "17.5.0",
+    "@tuladhara/mpp": "workspace:*",
     "@tuladhara/sdk": "workspace:*",
     "@x402/core": "2.33.0",
     "@x402/next": "2.33.0",

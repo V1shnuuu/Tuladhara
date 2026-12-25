@@ -9,3 +9,12 @@ overrides:
   "semver@>=7.0.0 <7.8.6": ^7.8.6
   # GHSA-6746-99mh-37fc and GHSA-26pv-57r2-4g6r: @stellar/stellar-sdk pins a vulnerable axios.
   "axios@>=1.0.0 <1.22.0": 1.22.0
+  # toml 3.0.0 advisories (GHSA-82x6-q7mm-w9cf, GHSA-v5mp-jgw5-2x6j and four more): only the old SDK
+  # that packages/mpp needs pins it. Nothing here reads a stellar.toml with that SDK.
+  "@stellar/stellar-sdk@15.1.0>toml": 5.0.1
+
+# viem optionally peers on a newer mppx than @stellar/mpp 0.7.1 accepts (^0.6.29). Only viem's Tempo
+# code uses it, and nothing here imports that.
+peerDependencyRules:
+  allowedVersions:
+    "viem>mppx": "0.6.29"
