@@ -259,6 +259,8 @@ test("proving a receipt: one request, then what Sepolia holds", async ({ page })
   await stub(page, w);
   await openReceipt(page);
   await expect(status(page)).toHaveText("Ethereum does not hold this receipt yet.");
+  // The app moves focus to the new screen's heading after a short delay. Let it happen first.
+  await expect(page.locator('[data-scene="receipt"] h1')).toBeFocused();
   await button(page).focus();
   await page.keyboard.press("Enter");
   await expect(status(page)).toContainText("Approved on Ethereum");
