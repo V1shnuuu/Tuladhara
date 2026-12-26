@@ -34,7 +34,7 @@ Built on Dec 25, 2026, on the `full-orbit` branch. Three additions connect Tulad
 
 New contracts: `receipt_sender` on Stellar testnet, [`CDCKPLCM…PHLJA`](https://stellar.expert/explorer/testnet/contract/CDCKPLCMWJG4LGXDMYLIXUN6B54JZRYDIDXH4VTFLN46JIPEYXIPHLJA), and `ReceiptProof` on Ethereum Sepolia, [`0x6aDfd5A4…Ece2D`](https://sepolia.etherscan.io/address/0x6aDfd5A4913F2877Fe258BE2f04C06fcfB9Ece2D). The payment contracts did not change. All transactions: [docs/EVIDENCE.md](docs/EVIDENCE.md#full-orbit-additions-2026-12-25).
 
-**The live site runs the `main` branch, so it does not have these features.** Run this branch to see them.
+**Try them on [tuladhara-rx34.vercel.app](https://tuladhara-rx34.vercel.app/), which runs this branch.** The original site, tuladhara.vercel.app, runs the `main` branch and does not have these features.
 
 ### How to run
 
