@@ -39,6 +39,11 @@ New contracts: `receipt_sender` on Stellar testnet, [`CDCKPLCM…PHLJA`](https:/
 These need no keys. Use Node 26, pnpm 10 and a bash shell (Git Bash on Windows).
 
 ```bash
+# Clone this branch. The default branch does not have these features.
+git clone --branch full-orbit https://github.com/V1shnuuu/Tuladhara && cd Tuladhara
+```
+
+```bash
 # Read receipt 11 from Stellar and from Ethereum, and compare them. Sends nothing.
 pnpm install && pnpm build && pnpm --filter @tuladhara/scripts exec tsx receipt-to-ethereum.ts --check 11
 ```
@@ -51,7 +56,7 @@ MPP_SECRET_KEY=$(openssl rand -hex 32) pnpm --filter @tuladhara/web start
 pnpm --filter @tuladhara/scripts exec tsx mpp-client.ts
 ```
 
-With the app running, open the Spread Board and choose receipt 2, 10 or 11. The receipt page shows the copy read from Ethereum beside the Stellar record.
+With the app running, open the Spread Board, switch to **All**, and choose receipt 2, 10 or 11. The receipt page shows the copy read from Ethereum beside the Stellar record.
 
 - **Copy another receipt to Ethereum:** run `receipt-to-ethereum.ts <receipt id>`. A throwaway testnet account pays.
 - **Bring USDC from Ethereum by script:** run `cctp-send.ts <usdc> <Stellar address>`. It needs your own Sepolia test wallet with test ETH and USDC, with its key in `SEPOLIA_PRIVATE_KEY`.
