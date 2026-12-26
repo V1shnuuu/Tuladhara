@@ -28,4 +28,4 @@ About 230 words, so there is room to speak slowly.
 - That baht was paid, or that a payout partner is connected.
 - That these features are on the live site or on mainnet.
 - That Ethereum checks the payment itself. It holds a copy that Axelar delivered.
-- That the web transfer works, until one real transfer has gone through. If it has not, show `cctp-send.ts` in the 0:15 scene and say "a script moves it across".
+- That it was tested with MetaMask, until one MetaMask transfer has gone through. The page has been proven with a scripted test wallet. If MetaMask does not work on the day, show `cctp-send.ts` in the 0:15 scene and say "a script moves it across".

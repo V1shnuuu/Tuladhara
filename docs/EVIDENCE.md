@@ -83,13 +83,15 @@ Added for Stellar Hacks: Full Orbit, on the `full-orbit` branch. The live site r
 
 ### USDC from Ethereum to Stellar (Circle CCTP V2)
 
-1 test USDC left Ethereum Sepolia and 0.9999 arrived on Stellar testnet, after Circle's fee.
+Two transfers, one by script and one through the web app. Each time, 1 test USDC left Ethereum Sepolia and 0.9999 arrived on Stellar testnet, after Circle's fee. In the web app transfer, a real browser used the real page and server, and a scripted test wallet stood in for a wallet extension. It shows the page works; it is not a test of MetaMask itself.
 
-| What it shows                                       | Transaction                                                                                                                | Confirmed (UTC)  |
-| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| Script: 1 USDC is burned on Sepolia                 | [`0x96c6bfcc…`](https://sepolia.etherscan.io/tx/0x96c6bfcca212da1506ee4c0c217054e67eb1836ec771e173d748ef7eccbbd547)        | 2026-12-25 07:50 |
-| Script: the USDC is minted and forwarded on Stellar | [`02ecfb36…`](https://stellar.expert/explorer/testnet/tx/02ecfb368984a971803e2c843fecd437cea9f9629a4dd372f09b5951dd30aec5) | 2026-12-25 07:51 |
-| Web app: a real transfer from the browser           | **Not done yet**                                                                                                           |                  |
+| What it shows                                        | Transaction                                                                                                                | Confirmed (UTC)  |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| Script: 1 USDC is burned on Sepolia                  | [`0x96c6bfcc…`](https://sepolia.etherscan.io/tx/0x96c6bfcca212da1506ee4c0c217054e67eb1836ec771e173d748ef7eccbbd547)        | 2026-12-25 07:50 |
+| Script: the USDC is minted and forwarded on Stellar  | [`02ecfb36…`](https://stellar.expert/explorer/testnet/tx/02ecfb368984a971803e2c843fecd437cea9f9629a4dd372f09b5951dd30aec5) | 2026-12-25 07:51 |
+| Web app: approval of 1 USDC                          | [`0xf564a252…`](https://sepolia.etherscan.io/tx/0xf564a252e4bdc1491ae18ce0f6fb7362528ec8342fd98214e05dc65632b4c762)        | 2026-12-25 19:58 |
+| Web app: 1 USDC is burned on Sepolia                 | [`0xf5558532…`](https://sepolia.etherscan.io/tx/0xf5558532dc15429ec8dee2266d015a8f362d487ffb632d08e1e4f04b56bae3eb)        | 2026-12-25 19:58 |
+| Web app: the USDC is minted and forwarded on Stellar | [`7cfc5f41…`](https://stellar.expert/explorer/testnet/tx/7cfc5f41be9580dd6e0e395459bbb89fbdbf21b12b9e09946074b8f71c14336a) | 2026-12-25 19:58 |
 
 ### Paid quote over MPP
 
